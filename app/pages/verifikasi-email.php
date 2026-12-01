@@ -64,7 +64,7 @@ $supabaseKey = (string) env(
                 aria-live="polite"
                 class="mt-5 text-sm leading-7 text-stone-400"
             >
-                Sedang memeriksa hasil konfirmasi email melalui Supabase Auth.
+                Sedang memeriksa hasil konfirmasi email.
             </p>
 
             <a

@@ -181,3 +181,4 @@ with TemporaryDirectory(prefix="putu-dev-test-") as workdir:
             gateway.shutdown()
     assert not re.search(r"PHP (Warning|Fatal error)", (tmp / "php.log").read_text())
     print("PASS: developer code, CSRF, Telegram validation/storage, private WhatsApp QR, Web Push and logout.")
+

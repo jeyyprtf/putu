@@ -341,7 +341,7 @@ try {
                     <?php endif; ?>
                 </section>
 
-                <section class="mt-3">
+                <section class="mt-5">
                     <form action="<?= e(url('logout')) ?>" method="POST" class="lg:hidden" data-logout-confirm>
                         <?= csrf_field() ?>
                         <button type="submit" class="button button-secondary w-full rounded-3xl! text-red-400!">
@@ -355,5 +355,22 @@ try {
         </div>
         <?php keluar_kelas_dialog($user, $profile['kelas']); ?>
         <?php require __DIR__ . '/../components/dock.php'; ?>
+        <script>
+            const tombolSalinKode = document.getElementById('copy-kode-gabung');
+            const statusSalinKode = document.getElementById('copy-kode-status');
+
+            tombolSalinKode?.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(tombolSalinKode.dataset.kode);
+                    statusSalinKode.textContent = 'Tersalin!';
+
+                    setTimeout(() => {
+                        statusSalinKode.textContent = '';
+                    }, 3000);
+                } catch (error) {
+                    statusSalinKode.textContent = 'Gagal menyalin. Salin kode secara manual.';
+                }
+            });
+        </script>
     </body>
 </html>
