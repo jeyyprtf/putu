@@ -63,11 +63,8 @@ if (is_post()) {
 
         } else {
             try {
-                $callback =
-                    'https://putu.juan.web.id/app/pages/verifikasi-email.php';
-
                 $endpoint = 'resend?redirect_to='
-                    . rawurlencode($callback);
+                    . rawurlencode(supabase_auth_email_verification_url());
 
                 // Menggunakan helper yang sudah tersedia.
                 $result = supabase_auth_request(

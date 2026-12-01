@@ -57,7 +57,6 @@ assert code == 200 and b"Sesi form kedaluwarsa" in body
 
 assets = {
     "/resources/css/app.css": "text/css",
-    "/resources/img/macosWallpaper.png": "image/png",
     "/public/assets/images/library-study.jpg": "image/jpeg",
     "/public/assets/js/app.js": "text/javascript",
     "/public/assets/js/web-push.js": "text/javascript",

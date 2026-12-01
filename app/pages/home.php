@@ -51,7 +51,7 @@ require_once __DIR__ . '/../bootstrap.php';
                     </div>
                 </div>
                 <div class="border border-white/40 w-full h-full flex items-center justify-center rounded-3xl bg-lime-900/40">
-                    <img src="<?= e(asset('resources/img/macosWallpaper.png')) ?>" alt="MacOS wallpaper" class="w-full h-full object-cover rounded-3xl">
+                    <img src="<?= e(asset('public/assets/images/library-study.jpg')) ?>" alt="" class="w-full h-full object-cover rounded-3xl">
                 </div>
             </section>
             <div class="h-[1px] w-full bg-white/30 max-w-7xl mx-auto">

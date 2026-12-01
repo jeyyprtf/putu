@@ -117,6 +117,11 @@ function supabase_auth_update_password(string $accessToken, string $password): a
     return supabase_auth_request('user', ['password' => $password], 'PUT', $accessToken);
 }
 
+function supabase_auth_email_verification_url(): string
+{
+    return env('PUTU_EMAIL_VERIFY_URL', 'https://putu.juan.web.id/app/pages/verifikasi-email.php');
+}
+
 /**
  * Mendaftarkan akun ke Supabase Auth.
  * Email konfirmasi dikirim otomatis oleh Supabase.
@@ -126,10 +131,8 @@ function supabase_auth_register(
     string $email,
     string $password
 ): array {
-    $callback = 'https://putu.juan.web.id/app/pages/verifikasi-email.php';
-
     $endpoint = 'signup?redirect_to='
-        . rawurlencode($callback);
+        . rawurlencode(supabase_auth_email_verification_url());
 
     $result = supabase_auth_request($endpoint, [
         'email' => $email,

@@ -1,4 +1,4 @@
-# Foto panel login dan registrasi
+# Foto beranda dan panel autentikasi
 
 - Foto: **Person browsing books on a library shelf** oleh **Austin**.
 - Sumber: https://unsplash.com/photos/person-browsing-books-on-a-library-shelf-pPIalGzMv-k
