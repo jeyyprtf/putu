@@ -105,7 +105,7 @@ function startWhatsApp() {
         console.log('QR WhatsApp siap. Buka terminal lokal dengan --show-qr.');
     });
     client.on('loading_screen', percent => {
-        if (whatsapp !== client) return;
+        if (whatsapp !== client || sender) return;
         qrCode = undefined;
         waState = 'starting';
         waStartedAt = Date.now();
@@ -152,9 +152,9 @@ function startWhatsApp() {
             const child = runPhp('/usr/bin/php', [join(__dirname, '../bin/whatsapp-link.php'), sender, message.from], { timeout: 10000 });
             child.child.stdin.end(command);
             const { stdout } = await child;
-            await client.sendMessage(message.from, stdout.trim());
-        } catch {
-            console.error('Gagal memproses sambungan WhatsApp.');
+            await client.sendMessage(message.from, stdout.trim(), { linkPreview: false, sendSeen: false });
+        } catch (error) {
+            console.error('Gagal memproses sambungan WhatsApp:', String(error?.message || error).replace(/\s+/g, ' ').slice(0, 120));
         }
     });
     client.initialize().catch(async error => {
