@@ -86,12 +86,30 @@ function startWhatsApp() {
         puppeteer: { headless: true, executablePath: process.env.PUTU_CHROME || '/usr/bin/google-chrome', handleSIGTERM: false },
     });
     whatsapp = client;
+    let watchingPage = false;
+    const watchPageErrors = () => {
+        if (watchingPage || typeof client.pupPage?.on !== 'function') return;
+        watchingPage = true;
+        client.pupPage.on('pageerror', error => {
+            if (whatsapp !== client) return;
+            const message = String(error?.message || error).replace(/\s+/g, ' ').slice(0, 200);
+            console.error(`Kesalahan halaman WhatsApp: ${message}`);
+        });
+    };
     client.on('qr', qr => {
         if (whatsapp !== client) return;
+        watchPageErrors();
         sender = '';
         qrCode = qr;
         waState = 'pairing';
         console.log('QR WhatsApp siap. Buka terminal lokal dengan --show-qr.');
+    });
+    client.on('loading_screen', percent => {
+        if (whatsapp !== client) return;
+        qrCode = undefined;
+        waState = 'starting';
+        waStartedAt = Date.now();
+        console.log(`WhatsApp memuat sesi (${percent}%).`);
     });
     client.on('ready', () => {
         if (whatsapp !== client) return;
@@ -103,9 +121,11 @@ function startWhatsApp() {
     });
     client.on('authenticated', () => {
         if (whatsapp !== client) return;
+        watchPageErrors();
         qrCode = undefined;
         waState = 'starting';
         waStartedAt = Date.now();
+        console.log('WhatsApp terautentikasi, menunggu sesi siap.');
     });
     const markOffline = () => {
         if (whatsapp !== client) return;
@@ -113,8 +133,17 @@ function startWhatsApp() {
         qrCode = undefined;
         waState = 'offline';
     };
-    client.on('disconnected', markOffline);
-    client.on('auth_failure', markOffline);
+    client.on('disconnected', reason => {
+        if (whatsapp !== client) return;
+        console.warn(`WhatsApp terputus (${reason || 'unknown'}).`);
+        markOffline();
+        client.destroy().catch(() => {});
+    });
+    client.on('auth_failure', () => {
+        if (whatsapp !== client) return;
+        console.error('Autentikasi WhatsApp gagal.');
+        markOffline();
+    });
     client.on('message', async message => {
         if (whatsapp !== client || !sender || !chatId.test(message.from) || message.fromMe) return;
         const command = message.body.trim();
