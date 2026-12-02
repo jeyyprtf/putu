@@ -1,3 +1,21 @@
+<?php
+// Ambil jumlah tugas aktif dari database untuk pengguna yang login.
+$sidebarJumlahTugas = null;
+$sidebarIdUser = (int) ($user['id_user'] ?? 0);
+$sidebarIdKelas = (int) ($user['id_kelas'] ?? 0);
+
+if ($sidebarIdUser > 0 && $sidebarIdKelas > 0) {
+    try {
+        $sidebarJumlahTugas = tugas_jumlah_aktif(
+            $sidebarIdUser,
+            $sidebarIdKelas
+        );
+    } catch (Throwable $e) {
+        error_log('[sidebar:tugas] ' . $e->getMessage());
+    }
+}
+?>
+
 <aside class="fixed inset-y-3 left-3 z-40 hidden w-60 flex-col overflow-y-auto rounded-3xl border border-stone-800 bg-stone-900/60 p-5 lg:flex">
     <a href="<?= e(url()) ?>" class="flex items-center px-5 py-2" aria-label="PUTU beranda">
         <span class="text-3xl font-extrabold tracking-tighter">putu<span class="text-lime-500">.</span></span>
@@ -24,7 +42,14 @@
             <?= icon('grid') ?><span>Ringkasan</span>
         </a>
         <a href="<?= e(url('tugas')) ?>" class="nav-link" <?= $page === 'tugas' ? 'aria-current="page"' : '' ?>>
-            <?= icon('tasks') ?><span>Daftar Tugas</span> <span data-count="active" class="ml-auto text-xs"><?= $taskCounts['active'] ?></span>
+            <?= icon('tasks') ?>
+            <span>Daftar Tugas</span>
+
+            <?php if ($sidebarJumlahTugas !== null): ?>
+                <span data-count="active" class="ml-auto text-xs">
+                    <?= (int) $sidebarJumlahTugas ?>
+                </span>
+            <?php endif; ?>
         </a>
         <a href="<?= e(url('jadwal')) ?>" class="nav-link" <?= $page === 'jadwal' ? 'aria-current="page"' : '' ?>>
             <?= icon('calendar') ?><span>Jadwal</span>

@@ -39,10 +39,14 @@ if (in_array($path, $pages, true)) {
     return;
 }
 
-// Pertahankan URL aset yang sudah dirujuk halaman dan browser.
 $assets = [
     '/resources/css/app.css' => 'text/css; charset=utf-8',
     '/public/assets/images/library-study.jpg' => 'image/jpeg',
+
+    // Gambar baru untuk hero
+    '/public/assets/images/dashboard-desktop.webp' => 'image/webp',
+    '/public/assets/images/Hero.jpg' => 'image/jpg',
+
     '/public/assets/js/app.js' => 'text/javascript; charset=utf-8',
     '/public/assets/js/web-push.js' => 'text/javascript; charset=utf-8',
     '/notification-sw.js' => 'text/javascript; charset=utf-8',

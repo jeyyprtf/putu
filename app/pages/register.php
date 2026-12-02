@@ -28,19 +28,7 @@ if (is_post()) {
         // Batas bcrypt: lebih dari 72 byte akan terpotong diam-diam.
         $error = 'Password maksimal 72 karakter.';
     } else {
-    try {
-        // Periksa email pada database PUTU yang sudah ada.
-        $existing = db_one(
-            "SELECT id_user
-             FROM users
-             WHERE LOWER(email) = :email",
-            ['email' => $old['email']]
-        );
-
-        if ($existing) {
-            $error = 'Email sudah terdaftar. Silakan masuk.';
-        } else {
-            // Pendaftaran ditangani Supabase Auth.
+        try {
             $result = supabase_auth_register(
                 $old['nama'],
                 $old['email'],
@@ -50,17 +38,18 @@ if (is_post()) {
             if ($result['success']) {
                 $_SESSION['email_verifikasi_pendaftaran'] = $old['email'];
                 redirect(url('cek-email'));
+            } elseif ($result['duplicate']) {
+                $error = 'Email sudah terdaftar. Silakan login untuk masuk ke halaman user.';
             } elseif ($result['status'] === 429) {
                 $error = 'Terlalu banyak permintaan. Coba lagi nanti.';
             } else {
                 $error = 'Pendaftaran belum berhasil. Periksa email dan coba lagi.';
             }
+        } catch (Throwable $e) {
+            error_log('[register] ' . $e->getMessage());
+            $error = 'Terjadi kesalahan di server. Coba lagi nanti.';
         }
-    } catch (Throwable $e) {
-        error_log('[register] ' . $e->getMessage());
-        $error = 'Terjadi kesalahan di server. Coba lagi nanti.';
     }
-}
 }
 
 ?>

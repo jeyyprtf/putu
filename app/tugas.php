@@ -51,6 +51,29 @@ function tugas_daftar(int $idUser, int $kelasId): array
 }
 
 /**
+ * Hitung tugas aktif milik kelas untuk pengguna yang sedang login.
+ *
+ * Tugas aktif adalah tugas berstatus todo atau doing.
+ * Jika belum ada progres, status dianggap todo.
+ */
+function tugas_jumlah_aktif(int $idUser, int $kelasId): int
+{
+    $hasil = db_one(
+        "SELECT COUNT(*) AS jumlah
+         FROM tugas AS t
+         JOIN mata_kuliah AS m ON m.id_matkul = t.id_matkul
+         LEFT JOIN progres_tugas AS p
+                ON p.id_tugas = t.id_tugas AND p.id_user = :user
+         WHERE m.id_kelas = :kelas
+           AND t.aktif = TRUE
+           AND COALESCE(p.status, 'todo') IN ('todo', 'doing')",
+        ['user' => $idUser, 'kelas' => $kelasId]
+    );
+
+    return (int) ($hasil['jumlah'] ?? 0);
+}
+
+/**
  * Hitung ringkasan tugas (total, aktif, mendesak, santai, per status).
  * Dipakai halaman tugas dan nanti dashboard, supaya angkanya selalu sama
  * dengan daftar yang ditampilkan.

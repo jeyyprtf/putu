@@ -2,8 +2,7 @@
 /**
  * Integrasi PUTU dengan Supabase Auth.
  *
- * File ini hanya menangani komunikasi dengan API Supabase Auth.
- * Tidak membuat session PHP dan tidak mengubah public.users.
+ * Menangani komunikasi API Supabase Auth dan sinkronisasi akun PUTU.
  */
 
 /**
@@ -131,25 +130,53 @@ function supabase_auth_register(
     string $email,
     string $password
 ): array {
-    $endpoint = 'signup?redirect_to='
-        . rawurlencode(supabase_auth_email_verification_url());
+    $pdo = db();
+    $pdo->beginTransaction();
 
-    $result = supabase_auth_request($endpoint, [
-        'email' => $email,
-        'password' => $password,
-        'data' => [
-            'nama' => $nama,
-        ],
-    ]);
+    try {
+        // Tahan permintaan PUTU lain untuk email yang sama sampai signup selesai.
+        $locked = db_one(
+            'SELECT 1 WHERE pg_try_advisory_xact_lock(hashtextextended(:lock_key, 0))',
+            ['lock_key' => 'putu:register:' . $email]
+        );
+        if ($locked === null) {
+            return ['success' => false, 'status' => 429, 'duplicate' => false];
+        }
 
-    $success = $result['status'] >= 200
-        && $result['status'] < 300
-        && !empty($result['data']['id']);
+        $existing = db_one(
+            'SELECT 1 FROM public.users WHERE LOWER(email) = :profile_email
+             UNION ALL
+             SELECT 1 FROM auth.users WHERE LOWER(email) = :auth_email
+             LIMIT 1',
+            ['profile_email' => $email, 'auth_email' => $email]
+        );
+        if ($existing !== null) {
+            return ['success' => false, 'status' => 409, 'duplicate' => true];
+        }
 
-    return [
-        'success' => $success,
-        'status' => $result['status'],
-    ];
+        $endpoint = 'signup?redirect_to=' . rawurlencode(supabase_auth_email_verification_url());
+        $result = supabase_auth_request($endpoint, [
+            'email' => $email,
+            'password' => $password,
+            'data' => ['nama' => $nama],
+        ]);
+
+        $status = $result['status'];
+        $data = $result['data'];
+        $code = $data['error_code'] ?? $data['code'] ?? '';
+        $accepted = $status >= 200 && $status < 300;
+        $duplicate = in_array($code, ['user_already_exists', 'email_exists'], true)
+            || ($accepted && ($data['identities'] ?? null) === []);
+
+        return [
+            'success' => $accepted && !$duplicate && !empty($data['id']),
+            'status' => $status,
+            'duplicate' => $duplicate,
+        ];
+    } finally {
+        // Transaksi ini hanya membaca database dan memegang kunci pendaftaran.
+        $pdo->rollBack();
+    }
 }
 
 /**

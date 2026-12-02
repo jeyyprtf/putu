@@ -43,10 +43,21 @@ if (is_post()) {
             // progres_set() memvalidasi status dan kepemilikan tugas.
             if (!in_array($status, ['todo', 'doing', 'done'], true)) {
                 $error = 'Status tugas tidak dikenal.';
-            } elseif (!progres_set($idUser, $idValid, $status)) {
-                $error = 'Tugas tidak ditemukan di kelasmu.';
             } else {
-                redirect(url('tugas', ['ok' => 'status']));
+                $mulaiProgres = microtime(true);
+
+                try {
+                    $berhasil = progres_set($idUser, $idValid, $status);
+                } finally {
+                    $durasiProgres = (microtime(true) - $mulaiProgres) * 1000;
+                    error_log(sprintf('[performa tugas] progres_set: %.2f ms', $durasiProgres));
+                }
+
+                if (!$berhasil) {
+                    $error = 'Tugas tidak ditemukan di kelasmu.';
+                } else {
+                    redirect(url('tugas', ['ok' => 'status']));
+                }
             }
 
         } else {
@@ -101,43 +112,19 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
 
                 </section>
 
-                <?php
-                $toast = null;
-
-                if ($ok !== '') {
-                    $toast = [
-                        'type' => 'success',
-                        'message' => $ok,
-                    ];
-                } elseif ($error !== '') {
-                    $toast = [
-                        'type' => 'error',
-                        'message' => $error,
-                    ];
-                } elseif ($galatMuat !== '') {
-                    $toast = [
-                        'type' => 'error',
-                        'message' => $galatMuat,
-                    ];
-                }
-                ?>
-
-                <?php if ($toast !== null): ?>
-                    <div
-                        id="toast"
-                        role="<?= $toast['type'] === 'success' ? 'status' : 'alert' ?>"
-                        class="fixed left-1/2 top-5 z-[100] w-[calc(100%-2rem)] max-w-md
-                            -translate-x-1/2 rounded-2xl border px-4 py-3 shadow-2xl
-                            backdrop-blur-xl animate-toast-in
-                            <?= $toast['type'] === 'success'
-                                ? 'border-lime-300/30 bg-stone-900/95 text-lime-200'
-                                : 'border-red-300/30 bg-stone-900/95 text-red-300' ?>"
-                    >
-                        <p class="text-sm font-medium">
-                            <?= e($toast['message']) ?>
-                        </p>
-                    </div>
+                <?php if ($ok !== ''): ?>
+                    <p role="status" class="mb-4 rounded-2xl border border-lime-300/30 bg-lime-300/10 px-4 py-3 text-sm text-lime-200">
+                        <?= e($ok) ?>
+                    </p>
                 <?php endif; ?>
+
+                <?php foreach ([$error, $galatMuat] as $pesan): ?>
+                    <?php if ($pesan !== ''): ?>
+                        <p role="alert" class="mb-4 rounded-2xl border border-red-300/30 bg-red-300/10 px-4 py-3 text-sm text-red-300">
+                            <?= e($pesan) ?>
+                        </p>
+                    <?php endif; ?>
+                <?php endforeach; ?>
 
                 <div class="mt-5 mb-3 flex items-center justify-between gap-2">
                     <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base md:text-lg text-stone-400 font-semibold">
