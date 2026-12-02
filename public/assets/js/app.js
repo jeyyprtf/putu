@@ -480,3 +480,77 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         }
     });
 
+(() => {
+                const carousel = document.getElementById('hero-carousel');
+                const stage = carousel.querySelector('.putu-stage');
+                const slides = [...carousel.querySelectorAll('.putu-slide')];
+                const dots = [...carousel.querySelectorAll('.putu-dot')];
+                const caption = carousel.querySelector('.putu-descriptor');
+                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+                const total = slides.length;
+
+                let activeIndex = 0;
+                let timer;
+                let startX = 0;
+                let startY = 0;
+
+                function showSlide(index) {
+                    activeIndex = (index + total) % total;
+
+                    const positions = {
+                        [(activeIndex - 1 + total) % total]: 'prev',
+                        [(activeIndex + 1) % total]: 'next',
+                        [activeIndex]: 'active',
+                    };
+
+                    slides.forEach((slide, i) => {
+                        const isActive = i === activeIndex;
+
+                        slide.dataset.position = positions[i] ?? 'hidden';
+                        slide.setAttribute('aria-hidden', String(!isActive));
+                        dots[i].setAttribute('aria-current', String(isActive));
+                    });
+
+                    caption.textContent = slides[activeIndex].dataset.label;
+                }
+
+                function restartAutoplay() {
+                    clearInterval(timer);
+
+                    if (!reducedMotion.matches && !document.hidden) {
+                        timer = setInterval(() => showSlide(activeIndex + 1), 3500);
+                    }
+                }
+
+                dots.forEach((dot, index) => {
+                    dot.addEventListener('click', () => {
+                        showSlide(index);
+                        restartAutoplay();
+                    });
+                });
+
+                stage.addEventListener('touchstart', (event) => {
+                    const touch = event.changedTouches[0];
+                    startX = touch.clientX;
+                    startY = touch.clientY;
+                    clearInterval(timer);
+                }, { passive: true });
+
+                stage.addEventListener('touchend', (event) => {
+                    const touch = event.changedTouches[0];
+                    const deltaX = touch.clientX - startX;
+                    const deltaY = touch.clientY - startY;
+
+                    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                        showSlide(activeIndex + (deltaX < 0 ? 1 : -1));
+                    }
+
+                    restartAutoplay();
+                }, { passive: true });
+
+                stage.addEventListener('touchcancel', restartAutoplay);
+                document.addEventListener('visibilitychange', restartAutoplay);
+                reducedMotion.addEventListener('change', restartAutoplay);
+
+                restartAutoplay();
+            })();

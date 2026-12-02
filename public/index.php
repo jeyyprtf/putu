@@ -42,10 +42,13 @@ if (in_array($path, $pages, true)) {
 $assets = [
     '/resources/css/app.css' => 'text/css; charset=utf-8',
     '/public/assets/images/library-study.jpg' => 'image/jpeg',
+    '/public/assets/images/Hero.jpg' => 'image/jpeg',
 
-    // Gambar baru untuk hero
+    // Gambar carousel beranda.
     '/public/assets/images/dashboard-desktop.webp' => 'image/webp',
-    '/public/assets/images/Hero.jpg' => 'image/jpg',
+    '/public/assets/images/dashboard-mobile.webp' => 'image/webp',
+    '/public/assets/images/tugas-mobile.webp' => 'image/webp',
+    '/public/assets/images/jadwal-mobile.webp' => 'image/webp',
 
     '/public/assets/js/app.js' => 'text/javascript; charset=utf-8',
     '/public/assets/js/web-push.js' => 'text/javascript; charset=utf-8',
@@ -55,6 +58,7 @@ $assets = [
 $file = $root . $path;
 if (isset($assets[$path]) && is_file($file) && is_readable($file)) {
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
     if ($method !== 'GET' && $method !== 'HEAD') {
         header('Allow: GET, HEAD');
         http_response_code(405);
@@ -63,9 +67,11 @@ if (isset($assets[$path]) && is_file($file) && is_readable($file)) {
 
     header('Content-Type: ' . $assets[$path]);
     header('Content-Length: ' . filesize($file));
+
     if ($method === 'GET') {
         readfile($file);
     }
+
     return;
 }
 

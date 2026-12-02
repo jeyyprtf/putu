@@ -2,6 +2,37 @@
 $page = 'home';
 $title = 'Ruang belajar yang lebih teratur';
 require_once __DIR__ . '/../bootstrap.php';
+
+$previewSlides = [
+    [
+        'label' => 'Dashboard desktop',
+        'browser' => 'putu / dashboard',
+        'image' => 'dashboard-desktop.webp',
+        'alt' => 'Dashboard PUTU di desktop',
+        'position' => 'active',
+    ],
+    [
+        'label' => 'Dashboard mobile',
+        'browser' => 'putu / dashboard',
+        'image' => 'dashboard-mobile.webp',
+        'alt' => 'Dashboard PUTU di ponsel',
+        'position' => 'next',
+    ],
+    [
+        'label' => 'Tugas mobile',
+        'browser' => 'putu / tugas',
+        'image' => 'tugas-mobile.webp',
+        'alt' => 'Halaman Tugas PUTU di ponsel',
+        'position' => 'hidden',
+    ],
+    [
+        'label' => 'Jadwal mobile',
+        'browser' => 'putu / jadwal',
+        'image' => 'jadwal-mobile.webp',
+        'alt' => 'Halaman Jadwal PUTU di ponsel',
+        'position' => 'prev',
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -21,41 +52,77 @@ require_once __DIR__ . '/../bootstrap.php';
                         Masuk
                     </a>
                     <a href="<?= e(url('register')) ?>" class="min-h-11 bg-lime-500 py-2 px-5 rounded-2xl gap-2 flex items-center group hover:bg-lime-300 transition duration-300 cursor-pointer">
-                        <span class="text-lime-950 font-bold tracking-tighter hover:text-black transition duration-300">Daftar</span> <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-lime-950">
-                        <?php require __DIR__ . '/../../resources/icons/arrowUpRight.svg'; ?>
+                        <span class="text-lime-950 font-bold tracking-tighter hover:text-black transition duration-300">Daftar</span>
+                        <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-lime-950">
+                            <?php require __DIR__ . '/../../resources/icons/arrowUpRight.svg'; ?>
                         </span>
                     </a>
                 </div>
             </div>
         </nav>
+
         <main class="min-h-screen px-5 sm:px-10 lg:px-20 pt-28 sm:pt-32 pb-20 flex flex-col gap-20">
-            <section class="mx-auto grid lg:max-w-7xl w-full grid-cols-1 lg:grid-cols-2 items-center gap-8 lg:gap-16 ">
+            <section class="home-hero mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8">
                 <div class="flex flex-col gap-6">
                     <h1 class="text-4xl sm:text-5xl xl:text-6xl font-inter leading-tight tracking-tighter text-stone-100">
-                        Kuliah lebih teratur. <br> <span class="text-lime-300">Pikiran lebih lega.</span>
+                        Kuliah lebih teratur. <br>
+                        <span class="text-lime-300">Pikiran lebih lega.</span>
                     </h1>
                     <p class="text-base text-stone-100/80 max-w-lg">
                         Tugas, jadwal, dan kabar kelas. Satu ruang sederhana untuk merapikan hari, biar kamu punya ruang untuk hal yang berarti.
                     </p>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <a href="<?= e(url('register')) ?>" class="min-h-11 bg-lime-500 py-2 px-5 rounded-2xl gap-2 flex items-center group hover:bg-lime-300 transition duration-300 cursor-pointer">
-                            <span class="text-lime-950 font-semibold tracking-tighter hover:text-black transition duration-300">Mulai Langkahmu</span> <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-lime-950">
-                            <?php require __DIR__ . '/../../resources/icons/arrowRight.svg'; ?>
+                            <span class="text-lime-950 font-semibold tracking-tighter hover:text-black transition duration-300">Mulai Langkahmu</span>
+                            <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-lime-950">
+                                <?php require __DIR__ . '/../../resources/icons/arrowRight.svg'; ?>
                             </span>
                         </a>
                         <a href="#fitur" class="min-h-11 py-2 px-5 rounded-2xl gap-2 flex items-center group transition duration-300 cursor-pointer">
-                            <span class="text-stone-200 tracking-tighter hover:text-white transition duration-300">Kenali PUTU</span> <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-white">
-                            <?php require __DIR__ . '/../../resources/icons/arrowUpRight.svg'; ?>
+                            <span class="text-stone-200 tracking-tighter hover:text-white transition duration-300">Kenali PUTU</span>
+                            <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-white">
+                                <?php require __DIR__ . '/../../resources/icons/arrowUpRight.svg'; ?>
                             </span>
                         </a>
                     </div>
                 </div>
-                <div class="border border-white/40 w-full h-full flex items-center justify-center rounded-3xl bg-lime-900/40">
-                    <img src="<?= e(asset('public/assets/images/library-study.jpg')) ?>" alt="" class="w-full h-full object-cover rounded-3xl">
+
+                <div id="hero-carousel" role="region" aria-label="Pratinjau aplikasi PUTU" aria-roledescription="carousel">
+                    <div class="putu-stage">
+                        <?php foreach ($previewSlides as $index => $slide): ?>
+                            <div
+                                class="putu-slide"
+                                data-label="<?= e($slide['label']) ?>"
+                                data-position="<?= e($slide['position']) ?>"
+                                aria-hidden="<?= $index === 0 ? 'false' : 'true' ?>"
+                            >
+                                <div class="putu-browser" aria-hidden="true"><?= e($slide['browser']) ?></div>
+                                <div class="putu-visual">
+                                    <img
+                                        src="<?= e(asset('public/assets/images/' . $slide['image'])) ?>"
+                                        alt="<?= e($slide['alt']) ?>"
+                                        draggable="false"
+                                    >
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="putu-dots" role="group" aria-label="Pilih pratinjau">
+                        <?php foreach ($previewSlides as $index => $slide): ?>
+                            <button
+                                type="button"
+                                class="putu-dot"
+                                aria-label="<?= e('Lihat ' . $slide['label']) ?>"
+                                aria-current="<?= $index === 0 ? 'true' : 'false' ?>"
+                            ></button>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="putu-descriptor"><?= e($previewSlides[0]['label']) ?></p>
                 </div>
             </section>
-            <div class="h-[1px] w-full bg-white/30 max-w-7xl mx-auto">
-            </div>
+
+            <div class="h-[1px] w-full bg-white/30 max-w-7xl mx-auto"></div>
+
             <section id="fitur" class="mx-auto w-full lg:max-w-7xl gap-10 flex flex-col scroll-mt-28">
                 <div class="flex flex-col md:flex-row justify-between gap-4">
                     <div>
@@ -73,10 +140,10 @@ require_once __DIR__ . '/../bootstrap.php';
                 <div class="group/cards grid grid-cols-1 md:grid-cols-3 gap-4">
                     <article class="rounded-4xl border border-white/10 p-6 gap-4 flex flex-col bg-lime-300/20 group-hover/cards:[&:not(:hover)]:brightness-50 hover:brightness-110 hover:bg-lime-500/40 transition duration-300">
                         <span aria-hidden="true" class="inline-block w-6 h-6 text-neutral-300 mb-2">
-                        <?php require __DIR__ . '/../../resources/icons/checklistCircle.svg'; ?>
+                            <?php require __DIR__ . '/../../resources/icons/checklistCircle.svg'; ?>
                         </span>
                         <p class="text-neutral-300 text-xs font-bold">
-                            01 / TUGAS & PROGRES
+                            01 / TUGAS &amp; PROGRES
                         </p>
                         <h3 class="font-semibold text-xl text-neutral-100 tracking-tight">
                             Tahu mana yang didahulukan
@@ -87,7 +154,7 @@ require_once __DIR__ . '/../bootstrap.php';
                     </article>
                     <article class="rounded-4xl border border-white/10 p-6 gap-4 flex flex-col bg-lime-300/20 group-hover/cards:[&:not(:hover)]:brightness-50 hover:brightness-110 hover:bg-lime-500/40 transition duration-300">
                         <span aria-hidden="true" class="inline-block w-6 h-6 text-neutral-300 mb-2">
-                        <?php require __DIR__ . '/../../resources/icons/calendar.svg'; ?>
+                            <?php require __DIR__ . '/../../resources/icons/calendar.svg'; ?>
                         </span>
                         <p class="text-neutral-300 text-xs font-bold">
                             02 / JADWAL KULIAH
@@ -101,7 +168,7 @@ require_once __DIR__ . '/../bootstrap.php';
                     </article>
                     <article class="rounded-4xl border border-white/10 p-6 gap-4 flex flex-col bg-lime-300/20 group-hover/cards:[&:not(:hover)]:brightness-50 hover:brightness-110 hover:bg-lime-500/40 transition duration-300">
                         <span aria-hidden="true" class="inline-block w-6 h-6 text-neutral-300 mb-2">
-                        <?php require __DIR__ . '/../../resources/icons/notification.svg'; ?>
+                            <?php require __DIR__ . '/../../resources/icons/notification.svg'; ?>
                         </span>
                         <p class="text-neutral-300 text-xs font-bold">
                             03 / PENGUMUMAN
@@ -125,24 +192,21 @@ require_once __DIR__ . '/../bootstrap.php';
                     </div>
                     <div class="flex items-center">
                         <a href="<?= e(url('register')) ?>" class="min-h-11 bg-lime-200 py-2 px-4 rounded-2xl gap-2 flex items-center group hover:bg-lime-300 transition duration-300">
-                            <span class="text-emerald-950 font-semibold tracking-tighter hover:text-black transition duration-300">Mulai Langkahmu</span> <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-emerald-950">
-                            <?php require __DIR__ . '/../../resources/icons/arrowRight.svg'; ?>
+                            <span class="text-emerald-950 font-semibold tracking-tighter hover:text-black transition duration-300">Mulai Langkahmu</span>
+                            <span aria-hidden="true" class="w-4 h-4 inline-block ml-1 transition-transform duration-300 group-hover:translate-x-1 text-emerald-950">
+                                <?php require __DIR__ . '/../../resources/icons/arrowRight.svg'; ?>
                             </span>
                         </a>
                     </div>
                 </div>
             </section>
         </main>
-        <footer class=" text-center text-stone-100/50">
-            <div class="h-[1px] w-full bg-white/30 max-w-7xl mx-auto">
-            </div>
+
+        <footer class="text-center text-stone-100/50">
+            <div class="h-[1px] w-full bg-white/30 max-w-7xl mx-auto"></div>
             <div class="flex flex-col sm:flex-row gap-3 justify-between max-w-7xl mx-auto p-6 sm:p-10 text-xs">
-                <p class="">
-                    © 2026 PUTU. Make room for what matters.
-                </p>
-                <p class="">
-                    Your academic sidekick.
-                </p>
+                <p>© 2026 PUTU. Make room for what matters.</p>
+                <p>Your academic sidekick.</p>
             </div>
         </footer>
     </body>
