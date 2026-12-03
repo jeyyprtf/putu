@@ -481,76 +481,269 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
     });
 
 (() => {
-                const carousel = document.getElementById('hero-carousel');
-                const stage = carousel.querySelector('.putu-stage');
-                const slides = [...carousel.querySelectorAll('.putu-slide')];
-                const dots = [...carousel.querySelectorAll('.putu-dot')];
-                const caption = carousel.querySelector('.putu-descriptor');
-                const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-                const total = slides.length;
+    const carousel = document.getElementById('hero-carousel');
+    if (!carousel) return;
 
-                let activeIndex = 0;
-                let timer;
-                let startX = 0;
-                let startY = 0;
+    const stage = carousel.querySelector('.putu-stage');
+    const slides = [...carousel.querySelectorAll('.putu-slide')];
+    const dots = [...carousel.querySelectorAll('.putu-dot')];
+    const caption = carousel.querySelector('.putu-descriptor');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const total = slides.length;
 
-                function showSlide(index) {
-                    activeIndex = (index + total) % total;
+    if (!stage || !total) return;
 
-                    const positions = {
-                        [(activeIndex - 1 + total) % total]: 'prev',
-                        [(activeIndex + 1) % total]: 'next',
-                        [activeIndex]: 'active',
-                    };
+    const autoplayDelay = 3500;
+    const dragThreshold = 40;
 
-                    slides.forEach((slide, i) => {
-                        const isActive = i === activeIndex;
+    let activeIndex = 0;
+    let timer = null;
+    let pointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let deltaX = 0;
+    let isDragging = false;
+    let isHovered = false;
+    let isFocused = false;
 
-                        slide.dataset.position = positions[i] ?? 'hidden';
-                        slide.setAttribute('aria-hidden', String(!isActive));
-                        dots[i].setAttribute('aria-current', String(isActive));
-                    });
+    // Mengatur posisi setiap slide.
+    function showSlide(index) {
+        activeIndex = ((index % total) + total) % total;
 
-                    caption.textContent = slides[activeIndex].dataset.label;
-                }
+        const positions = {
+            [(activeIndex - 1 + total) % total]: 'prev',
+            [(activeIndex + 1) % total]: 'next',
+            [activeIndex]: 'active',
+        };
 
-                function restartAutoplay() {
-                    clearInterval(timer);
+        slides.forEach((slide, i) => {
+            const isActive = i === activeIndex;
 
-                    if (!reducedMotion.matches && !document.hidden) {
-                        timer = setInterval(() => showSlide(activeIndex + 1), 3500);
-                    }
-                }
+            slide.dataset.position = positions[i] ?? 'hidden';
+            slide.setAttribute('aria-hidden', String(!isActive));
+            dots[i]?.setAttribute('aria-current', String(isActive));
+        });
 
-                dots.forEach((dot, index) => {
-                    dot.addEventListener('click', () => {
-                        showSlide(index);
-                        restartAutoplay();
-                    });
-                });
+        if (caption) {
+            caption.textContent = slides[activeIndex].dataset.label;
+        }
+    }
 
-                stage.addEventListener('touchstart', (event) => {
-                    const touch = event.changedTouches[0];
-                    startX = touch.clientX;
-                    startY = touch.clientY;
-                    clearInterval(timer);
-                }, { passive: true });
+    // Menghentikan autoplay.
+    function stopAutoplay() {
+        clearInterval(timer);
+        timer = null;
+    }
 
-                stage.addEventListener('touchend', (event) => {
-                    const touch = event.changedTouches[0];
-                    const deltaX = touch.clientX - startX;
-                    const deltaY = touch.clientY - startY;
+    // Menjalankan kembali autoplay.
+    function restartAutoplay() {
+        stopAutoplay();
 
-                    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
-                        showSlide(activeIndex + (deltaX < 0 ? 1 : -1));
-                    }
+        if (
+            total < 2 ||
+            reducedMotion.matches ||
+            document.hidden ||
+            isDragging ||
+            isHovered ||
+            isFocused
+        ) {
+            return;
+        }
 
-                    restartAutoplay();
-                }, { passive: true });
+        timer = setInterval(() => {
+            showSlide(activeIndex + 1);
+        }, autoplayDelay);
+    }
 
-                stage.addEventListener('touchcancel', restartAutoplay);
-                document.addEventListener('visibilitychange', restartAutoplay);
-                reducedMotion.addEventListener('change', restartAutoplay);
+    // Menyelesaikan atau membatalkan drag.
+    function finishDrag(direction = 0) {
+        if (!isDragging) return;
 
-                restartAutoplay();
-            })();
+        const capturedPointer = pointerId;
+
+        isDragging = false;
+        pointerId = null;
+
+        stage.classList.remove('is-dragging');
+
+        if (direction !== 0) {
+            showSlide(activeIndex + direction);
+        }
+
+        stage.style.setProperty('--drag-x', '0px');
+
+        if (
+            capturedPointer !== null &&
+            stage.hasPointerCapture(capturedPointer)
+        ) {
+            stage.releasePointerCapture(capturedPointer);
+        }
+
+        deltaX = 0;
+        restartAutoplay();
+    }
+
+    // Navigasi melalui dots.
+    dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+            if (isDragging) finishDrag();
+
+            showSlide(index);
+            restartAutoplay();
+        });
+    });
+
+    // Mulai drag menggunakan mouse atau sentuhan.
+    stage.addEventListener('pointerdown', (event) => {
+        if (
+            !event.isPrimary ||
+            event.button !== 0 ||
+            isDragging ||
+            total < 2
+        ) {
+            return;
+        }
+
+        pointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        deltaX = 0;
+        isDragging = true;
+
+        stopAutoplay();
+
+        stage.classList.add('is-dragging');
+        stage.setPointerCapture(pointerId);
+
+        if (event.pointerType === 'mouse') {
+            event.preventDefault();
+        }
+    });
+
+    // Menggeser slide secara real-time.
+    stage.addEventListener('pointermove', (event) => {
+        if (!isDragging || event.pointerId !== pointerId) {
+            return;
+        }
+
+        deltaX = event.clientX - startX;
+
+        const deltaY = event.clientY - startY;
+
+        // Tetap mengizinkan scroll vertikal pada mobile.
+        if (
+            event.pointerType === 'touch' &&
+            Math.abs(deltaY) > Math.abs(deltaX)
+        ) {
+            stage.style.setProperty('--drag-x', '0px');
+            return;
+        }
+
+        // Membatasi jarak tarikan agar slide tidak keluar terlalu jauh.
+        const maxDrag = stage.clientWidth * 0.75;
+        const offset = Math.max(
+            -maxDrag,
+            Math.min(maxDrag, deltaX)
+        );
+
+        stage.style.setProperty('--drag-x', `${offset}px`);
+    });
+
+    // Pindah slide ketika mouse atau sentuhan dilepas.
+    stage.addEventListener('pointerup', (event) => {
+        if (!isDragging || event.pointerId !== pointerId) {
+            return;
+        }
+
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+
+        const shouldChange =
+            Math.abs(dx) >= dragThreshold &&
+            Math.abs(dx) > Math.abs(dy);
+
+        const direction = shouldChange
+            ? (dx < 0 ? 1 : -1)
+            : 0;
+
+        finishDrag(direction);
+    });
+
+    // Menangani drag yang dibatalkan browser.
+    stage.addEventListener('pointercancel', (event) => {
+        if (event.pointerId === pointerId) {
+            finishDrag();
+        }
+    });
+
+    stage.addEventListener('lostpointercapture', (event) => {
+        if (event.pointerId === pointerId) {
+            finishDrag();
+        }
+    });
+
+    // Mencegah drag gambar bawaan browser.
+    stage.addEventListener('dragstart', (event) => {
+        event.preventDefault();
+    });
+
+    // Menghentikan autoplay ketika mouse berada di carousel.
+    carousel.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+
+        isHovered = true;
+        stopAutoplay();
+    });
+
+    carousel.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'mouse') return;
+
+        isHovered = false;
+        restartAutoplay();
+    });
+
+    // Menghentikan autoplay ketika carousel mendapat fokus.
+    carousel.addEventListener('focusin', () => {
+        isFocused = true;
+        stopAutoplay();
+    });
+
+    carousel.addEventListener('focusout', (event) => {
+        if (carousel.contains(event.relatedTarget)) return;
+
+        isFocused = false;
+        restartAutoplay();
+    });
+
+    // Navigasi menggunakan keyboard.
+    stage.addEventListener('keydown', (event) => {
+        if (isDragging) return;
+
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            showSlide(activeIndex - 1);
+            restartAutoplay();
+        }
+
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            showSlide(activeIndex + 1);
+            restartAutoplay();
+        }
+    });
+
+    // Menghemat proses saat tab browser tidak aktif.
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && isDragging) {
+            finishDrag();
+        }
+
+        restartAutoplay();
+    });
+
+    reducedMotion.addEventListener('change', restartAutoplay);
+
+    // Inisialisasi carousel.
+    showSlide(0);
+    restartAutoplay();
+})();

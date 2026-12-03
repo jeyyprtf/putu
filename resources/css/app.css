@@ -177,15 +177,29 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     pointer-events: none;
 }
 
+/* Carousel stage */
 #hero-carousel .putu-stage {
+    --drag-x: 0px;
     position: relative;
     height: 365px;
     overflow: hidden;
-    touch-action: pan-y;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
+    -webkit-user-select: none;
     mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
+#hero-carousel .putu-stage.is-dragging {
+    cursor: grabbing;
+}
+
+#hero-carousel .putu-stage:focus-visible {
+    outline: 2px solid #b5eb56;
+    outline-offset: 4px;
+}
+
+/* Carousel slide */
 #hero-carousel .putu-slide {
     position: absolute;
     top: 50%;
@@ -198,29 +212,42 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     background: #191c16;
     box-shadow: 0 32px 55px #000b;
     transform: translate(-50%, -50%) scale(0.8);
+    translate: var(--drag-x, 0px) 0;
     opacity: 0;
-    transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.65s;
+    transition:
+        transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
+        translate 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
+        opacity 0.65s;
     pointer-events: none;
 }
 
+/* Mengikuti mouse secara langsung tanpa delay */
+#hero-carousel .putu-stage.is-dragging .putu-slide {
+    transition: none;
+}
+
+/* Active slide */
 #hero-carousel .putu-slide[data-position="active"] {
     z-index: 3;
     transform: translate(-50%, -50%) scale(1);
     opacity: 1;
 }
 
+/* Previous slide */
 #hero-carousel .putu-slide[data-position="prev"] {
     z-index: 1;
     transform: translate(-126%, -50%) scale(0.76);
     opacity: 0.43;
 }
 
+/* Next slide */
 #hero-carousel .putu-slide[data-position="next"] {
     z-index: 1;
     transform: translate(26%, -50%) scale(0.76);
     opacity: 0.43;
 }
 
+/* Browser header */
 #hero-carousel .putu-browser {
     display: grid;
     height: var(--browser-height);
@@ -230,6 +257,7 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     font-size: 10px;
 }
 
+/* Slide visual */
 #hero-carousel .putu-visual {
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -243,8 +271,13 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     object-fit: contain;
     object-position: center;
     transform: scale(1.04);
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
 }
 
+/* Navigation dots */
 #hero-carousel .putu-dots {
     display: flex;
     align-items: center;
@@ -283,6 +316,7 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     outline-offset: 2px;
 }
 
+/* Slide description */
 #hero-carousel .putu-descriptor {
     min-height: 20px;
     margin: 0;
@@ -291,6 +325,7 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     text-align: center;
 }
 
+/* Tablet */
 @media (max-width: 800px) {
     #hero-carousel .putu-stage {
         height: clamp(300px, 44vw, 350px);
@@ -301,6 +336,7 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     }
 }
 
+/* Mobile */
 @media (max-width: 480px) {
     #hero-carousel {
         --browser-height: 26px;
@@ -323,6 +359,7 @@ progress::-moz-progress-bar { background: var(--color-lime-500); border-radius: 
     }
 }
 
+/* Accessibility */
 @media (prefers-reduced-motion: reduce) {
     #hero-carousel .putu-slide,
     #hero-carousel .putu-dot::before {

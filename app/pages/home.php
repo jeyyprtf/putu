@@ -87,8 +87,9 @@ $previewSlides = [
                     </div>
                 </div>
 
+                <!-- Carousel preview -->
                 <div id="hero-carousel" role="region" aria-label="Pratinjau aplikasi PUTU" aria-roledescription="carousel">
-                    <div class="putu-stage">
+                    <div class="putu-stage" tabindex="0" aria-label="Geser pratinjau aplikasi">
                         <?php foreach ($previewSlides as $index => $slide): ?>
                             <div
                                 class="putu-slide"
@@ -96,7 +97,9 @@ $previewSlides = [
                                 data-position="<?= e($slide['position']) ?>"
                                 aria-hidden="<?= $index === 0 ? 'false' : 'true' ?>"
                             >
-                                <div class="putu-browser" aria-hidden="true"><?= e($slide['browser']) ?></div>
+                                <div class="putu-browser" aria-hidden="true">
+                                    <?= e($slide['browser']) ?>
+                                </div>
                                 <div class="putu-visual">
                                     <img
                                         src="<?= e(asset('public/assets/images/' . $slide['image'])) ?>"
@@ -117,7 +120,9 @@ $previewSlides = [
                             ></button>
                         <?php endforeach; ?>
                     </div>
-                    <p class="putu-descriptor"><?= e($previewSlides[0]['label']) ?></p>
+                    <p class="putu-descriptor">
+                        <?= e($previewSlides[0]['label']) ?>
+                    </p>
                 </div>
             </section>
 
