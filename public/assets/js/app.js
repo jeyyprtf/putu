@@ -480,10 +480,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         }
     });
 
-(() => {
-    const carousel = document.getElementById('hero-carousel');
-    if (!carousel) return;
-
+document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel) => {
     const stage = carousel.querySelector('.putu-stage');
     const slides = [...carousel.querySelectorAll('.putu-slide')];
     const dots = [...carousel.querySelectorAll('.putu-dot')];
@@ -493,7 +490,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
 
     if (!stage || !total) return;
 
-    const autoplayDelay = 3500;
+    const autoplayDelay = 4000;
     const dragThreshold = 40;
 
     let activeIndex = 0;
@@ -503,8 +500,6 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
     let startY = 0;
     let deltaX = 0;
     let isDragging = false;
-    let isHovered = false;
-    let isFocused = false;
 
     // Mengatur posisi setiap slide.
     function showSlide(index) {
@@ -524,9 +519,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
             dots[i]?.setAttribute('aria-current', String(isActive));
         });
 
-        if (caption) {
-            caption.textContent = slides[activeIndex].dataset.label;
-        }
+        if (caption) caption.textContent = slides[activeIndex].dataset.label;
     }
 
     // Menghentikan autoplay.
@@ -544,8 +537,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
             reducedMotion.matches ||
             document.hidden ||
             isDragging ||
-            isHovered ||
-            isFocused
+            carousel.querySelector(':focus-visible')
         ) {
             return;
         }
@@ -553,6 +545,11 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         timer = setInterval(() => {
             showSlide(activeIndex + 1);
         }, autoplayDelay);
+    }
+
+    function navigate(direction) {
+        showSlide(activeIndex + direction);
+        restartAutoplay();
     }
 
     // Menyelesaikan atau membatalkan drag.
@@ -567,7 +564,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         stage.classList.remove('is-dragging');
 
         if (direction !== 0) {
-            showSlide(activeIndex + direction);
+            navigate(direction);
         }
 
         stage.style.setProperty('--drag-x', '0px');
@@ -583,14 +580,12 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         restartAutoplay();
     }
 
-    // Navigasi melalui dots.
-    dots.forEach((dot, index) => {
-        dot.addEventListener('click', () => {
-            if (isDragging) finishDrag();
+    carousel.querySelectorAll('[data-slide-step]').forEach((button) => {
+        button.addEventListener('click', () => navigate(Number(button.dataset.slideStep)));
+    });
 
-            showSlide(index);
-            restartAutoplay();
-        });
+    dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => navigate(index - activeIndex));
     });
 
     // Mulai drag menggunakan mouse atau sentuhan.
@@ -598,6 +593,7 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         if (
             !event.isPrimary ||
             event.button !== 0 ||
+            event.target.closest('a, button') ||
             isDragging ||
             total < 2
         ) {
@@ -687,48 +683,22 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
         event.preventDefault();
     });
 
-    // Menghentikan autoplay ketika mouse berada di carousel.
-    carousel.addEventListener('pointerenter', (event) => {
-        if (event.pointerType !== 'mouse') return;
-
-        isHovered = true;
-        stopAutoplay();
-    });
-
-    carousel.addEventListener('pointerleave', (event) => {
-        if (event.pointerType !== 'mouse') return;
-
-        isHovered = false;
-        restartAutoplay();
-    });
-
-    // Menghentikan autoplay ketika carousel mendapat fokus.
-    carousel.addEventListener('focusin', () => {
-        isFocused = true;
-        stopAutoplay();
-    });
-
-    carousel.addEventListener('focusout', (event) => {
-        if (carousel.contains(event.relatedTarget)) return;
-
-        isFocused = false;
-        restartAutoplay();
-    });
+    // Fokus keyboard menahan slide sampai pengguna keluar dari carousel.
+    carousel.addEventListener('focusin', restartAutoplay);
+    carousel.addEventListener('focusout', () => queueMicrotask(restartAutoplay));
 
     // Navigasi menggunakan keyboard.
     stage.addEventListener('keydown', (event) => {
-        if (isDragging) return;
+        if (isDragging || event.target !== stage) return;
 
         if (event.key === 'ArrowLeft') {
             event.preventDefault();
-            showSlide(activeIndex - 1);
-            restartAutoplay();
+            navigate(-1);
         }
 
         if (event.key === 'ArrowRight') {
             event.preventDefault();
-            showSlide(activeIndex + 1);
-            restartAutoplay();
+            navigate(1);
         }
     });
 
@@ -743,7 +713,6 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
 
     reducedMotion.addEventListener('change', restartAutoplay);
 
-    // Inisialisasi carousel.
     showSlide(0);
     restartAutoplay();
-})();
+});

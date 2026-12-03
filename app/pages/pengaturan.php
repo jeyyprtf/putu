@@ -11,7 +11,7 @@ require_once __DIR__ . '/../profil.php';
 $user = require_login();
 $kelasError = keluar_kelas_proses($user);
 
-// ---------------------------------------------------------------- Profil
+// ---------------------------------------------------------------- l
 
 $profilError = '';
 $profilOk = ($_GET['profil'] ?? '') === 'disimpan'
@@ -178,199 +178,265 @@ try {
 ?>
 <!DOCTYPE html>
 <html lang="id">
-    <head>
-        <?php require __DIR__ . '/../components/head.php'; ?>
-    </head>
-    <body class="bg-stone-950 text-stone-100 font-sans antialiased">
-        <?php require __DIR__ . '/../components/sidebar.php'; ?>
-        <div class="lg:ml-68">
-            <?php require __DIR__ . '/../components/navbar.php'; ?>
-            <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
-                <div class="mb-7">
-                    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Profil & pengaturan<span class="text-lime-300">.</span></h1>
-                    <p class="mt-3 text-sm leading-6 text-stone-400">Ruang kecil untuk hal-hal tentang kamu.</p>
-                </div>
-                <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
-                    <section aria-labelledby="profile-title" class="panel rounded-3xl! min-w-0 overflow-hidden">
-                        <div class="flex items-center gap-4 border-b border-stone-800 bg-stone-950/30 p-5 sm:p-6">
-                            <span class="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-lime-300/15 text-2xl font-semibold text-lime-200"><?= e($profile['initial']) ?></span>
-                            <div class="min-w-0">
-                                <p class="truncate text-lg font-semibold"><?= e($profile['name']) ?></p>
-                                <p class="mt-1 text-xs text-stone-400"><?= e($profile['role']) ?> · <?= e($profile['kelas']) ?></p>
-                            </div>
+<head>
+    <?php require __DIR__ . '/../components/head.php'; ?>
+</head>
+<body class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
+    <?php
+    $settingPanel = 'min-w-0 rounded-3xl border border-[#D6D3D1] bg-white dark:border-stone-800 dark:bg-stone-900';
+    $settingField = 'min-h-12 w-full rounded-3xl border border-[#D6D3D1] bg-white px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C]'
+        . ' focus:border-[#4F8A00] focus:outline-2 focus:outline-offset-2 focus:outline-[#4F8A00]'
+        . ' dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300';
+    $settingButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451]'
+        . ' dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300';
+    $settingSecondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1]'
+        . ' dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700';
+    ?>
+
+    <?php require __DIR__ . '/../components/sidebar.php'; ?>
+    <div class="lg:ml-68">
+        <?php require __DIR__ . '/../components/navbar.php'; ?>
+        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+            <div class="mb-7">
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+                    Profil &amp; pengaturan<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                </h1>
+                <p class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+                    Ruang kecil untuk hal-hal tentang kamu.
+                </p>
+            </div>
+
+            <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+                <section aria-labelledby="profile-title" class="<?= e($settingPanel) ?> overflow-hidden">
+                    <div class="flex items-center gap-4 border-b border-[#D6D3D1] bg-[#F5F5F4] p-5 sm:p-6 dark:border-stone-800 dark:bg-stone-950/30">
+                        <span class="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-[#ECFCCB] text-2xl font-semibold text-[#365314] dark:bg-lime-300/15 dark:text-lime-200">
+                            <?= e($profile['initial']) ?>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate text-lg font-semibold"><?= e($profile['name']) ?></p>
+                            <p class="mt-1 text-xs text-[#57534E] dark:text-stone-400">
+                                <?= e($profile['role']) ?> · <?= e($profile['kelas']) ?>
+                            </p>
                         </div>
-                        <div class="p-5 sm:p-6">
-                            <h2 id="profile-title" class="text-base font-semibold">Informasi pribadi</h2>
-                            <form id="profile-form" action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-6 space-y-5">
+                    </div>
+
+                    <div class="p-5 sm:p-6">
+                        <h2 id="profile-title" class="text-base font-semibold">Informasi pribadi</h2>
+                        <form id="profile-form" action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-6 space-y-5">
                             <?= csrf_field() ?>
                             <input type="hidden" name="aksi" value="profil_simpan">
 
                             <div>
-                                <label for="profile-name" class="mb-2 block text-xs font-semibold">
-                                    Nama lengkap
-                                </label>
-                                <input
-                                    id="profile-name"
-                                    name="nama"
-                                    type="text"
-                                    value="<?= e($formProfil['nama']) ?>"
-                                    required
-                                    maxlength="80"
-                                    autocomplete="name"
-                                    class="field rounded-3xl!"
-                                >
+                                <label for="profile-name" class="mb-2 block text-xs font-semibold">Nama lengkap</label>
+                                <input id="profile-name" name="nama" type="text"
+                                       value="<?= e($formProfil['nama']) ?>"
+                                       required maxlength="80" autocomplete="name"
+                                       class="<?= e($settingField) ?>">
                             </div>
 
                             <div>
-                                <label for="profile-phone" class="mb-2 block text-xs font-semibold">
-                                    Nomor telepon
-                                </label>
-                                <input
-                                    id="profile-phone"
-                                    name="no_hp"
-                                    type="tel"
-                                    value="<?= e($formProfil['no_hp']) ?>"
-                                    maxlength="20"
-                                    autocomplete="tel"
-                                    placeholder="Contoh: 081234567890"
-                                    aria-describedby="profile-phone-hint"
-                                    class="field rounded-3xl!"
-                                >
+                                <label for="profile-phone" class="mb-2 block text-xs font-semibold">Nomor telepon</label>
+                                <input id="profile-phone" name="no_hp" type="tel"
+                                       value="<?= e($formProfil['no_hp']) ?>"
+                                       maxlength="20" autocomplete="tel" placeholder="Contoh: 081234567890"
+                                       aria-describedby="profile-phone-hint"
+                                       class="<?= e($settingField) ?>">
                             </div>
 
                             <?php if ($profilOk !== ''): ?>
-                                <p role="status" class="text-sm text-lime-200"><?= e($profilOk) ?></p>
+                                <p role="status" class="text-sm text-[#166534] dark:text-lime-200"><?= e($profilOk) ?></p>
                             <?php endif; ?>
 
                             <?php if ($profilError !== ''): ?>
-                                <p role="alert" class="text-sm text-red-300"><?= e($profilError) ?></p>
+                                <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e($profilError) ?></p>
                             <?php endif; ?>
 
-                            <div class="flex flex-wrap justify-end gap-3 border-t border-stone-800 pt-5">
-                                <button id="profile-save" type="submit" class="button rounded-3xl! w-full">
+                            <div class="flex flex-wrap justify-end gap-3 border-t border-[#D6D3D1] pt-5 dark:border-stone-800">
+                                <button id="profile-save" type="submit" class="<?= e($settingButton) ?> w-full rounded-3xl">
                                     <?= icon('check', 'size-4') ?> Simpan perubahan
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </section>
+
+                <section aria-labelledby="class-title" class="<?= e($settingPanel) ?> p-5 sm:p-6">
+                    <span class="inline-flex size-11 items-center justify-center rounded-3xl border border-[#D6D3D1] bg-white text-[#365314] dark:border-stone-800 dark:bg-stone-900 dark:text-lime-300">
+                        <?= icon('book') ?>
+                    </span>
+                    <h2 id="class-title" class="mt-4 text-base font-semibold">Kelas kamu</h2>
+                    <p class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
+                        Tempat tugas, jadwal, dan kabar kelasmu berkumpul.
+                    </p>
+
+                    <dl class="mt-5 space-y-4 border-t border-[#D6D3D1] pt-5 text-sm dark:border-stone-800">
+                        <div>
+                            <dt class="text-xs text-[#57534E] dark:text-stone-400">Kelas</dt>
+                            <dd class="mt-1.5 font-medium"><?= e($profile['kelas']) ?></dd>
                         </div>
-                    </section>
-
-                    <section aria-labelledby="class-title" class="panel rounded-3xl! min-w-0 p-5 sm:p-6 ">
-                        <span class="icon-button rounded-3xl! text-lime-300"><?= icon('book') ?></span>
-                        <h2 id="class-title" class="mt-4 text-base font-semibold">Kelas kamu</h2>
-                        <p class="mt-2 text-xs leading-6 text-stone-400">Tempat tugas, jadwal, dan kabar kelasmu berkumpul.</p>
-                        <dl class="mt-5 space-y-4 border-t border-stone-800 pt-5 text-sm">
-                            <div><dt class="text-xs text-stone-400">Kelas</dt><dd class="mt-1.5 font-medium"><?= e($profile['kelas']) ?></dd></div>
-                            <div><dt class="text-xs text-stone-400">Peran</dt><dd class="mt-1.5 font-medium"><?= e($profile['role']) ?></dd></div>
-                            <?php if ($currentUser['role'] === 'admin'): ?>
-                                <div>
-                                    <dt class="text-xs text-stone-400">
-                                        Kode gabung (bagikan ke teman sekelas)
-                                    </dt>
-                                    <dd class="mt-1.5">
-                                        <button
-                                            type="button"
-                                            id="copy-kode-gabung"
-                                            data-kode="<?= e($currentUser['kode_gabung']) ?>"
-                                            class="inline-flex min-h-11 items-center gap-2 rounded-xl text-left text-lime-300 transition hover:text-lime-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-300"
-                                            aria-label="Salin kode gabung <?= e($currentUser['kode_gabung']) ?>"
-                                        >
-                                            <span class="font-mono text-base font-semibold tracking-[0.2em]">
-                                                <?= e($currentUser['kode_gabung']) ?>
-                                            </span>
-                                            <?= icon('copy', 'size-4') ?>
-                                        </button>
-                                        <span id="copy-kode-status" role="status" class="ml-2 text-xs text-stone-400"></span>
-                                    </dd>
-                                </div>
-                            <?php endif; ?>
-                        </dl>
-                        <a href="<?= e(url('jadwal')) ?>" class="mt-5 flex min-h-11 items-center justify-between gap-2 border-t border-stone-800 pt-4 text-xs font-semibold text-lime-300">Lihat jadwal kelas <?= icon('arrow', 'size-4') ?></a>
-                        <?php if ($kelasError !== ''): ?>
-                            <p role="alert" class="mt-4 rounded-2xl bg-red-300/10 px-4 py-3 text-sm text-red-300"><?= e($kelasError) ?></p>
-                        <?php endif; ?>
-                        <button type="button" id="buka-keluar-kelas" class="button button-secondary mt-4 w-full text-red-300!">Keluar kelas</button>
-                    </section>
-                </div>
-
-                <section aria-labelledby="telegram-title" class="panel mt-5 rounded-3xl! p-5 sm:p-6">
-                    <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>
-                    <p class="mt-2 text-sm leading-6 text-stone-400">Pengingat pribadi untuk tugas yang belum selesai dan kabar dari kelasmu.</p>
-                    <?php if ($telegramOk !== ''): ?>
-                        <p role="status" class="mt-4 text-sm text-lime-200"><?= e($telegramOk) ?></p>
-                    <?php endif; ?>
-                    <?php if ($telegramError !== ''): ?>
-                        <p role="alert" class="mt-4 text-sm text-red-300"><?= e($telegramError) ?></p>
-                    <?php endif; ?>
-                    <?php if (!$telegramReady): ?>
-                        <p class="mt-4 text-sm text-stone-400">Bot Telegram belum diaktifkan oleh pengelola PUTU.</p>
-                    <?php endif; ?>
-                    <?php if ($telegram !== null): ?>
-                        <p class="mt-4 text-sm font-semibold"><?= $telegram['chat_id'] !== null ? 'Telegram terhubung' : 'Telegram belum terhubung' ?></p>
-                        <?php if ($telegram['chat_id'] === null && $telegramReady): ?>
-                            <p id="telegram-connect-hint" class="mt-2 text-xs leading-6 text-stone-400">Buka bot, tekan Start, lalu kembali dan muat ulang halaman ini untuk melihat status koneksi. Tautan berlaku 10 menit.</p>
-                            <form action="<?= e(url('pengaturan')) ?>" method="POST" target="_blank" rel="noopener noreferrer" class="mt-3">
-                                <?= csrf_field() ?>
-                                <button name="aksi" value="telegram_connect" class="button" aria-describedby="telegram-connect-hint">Hubungkan Telegram <?= icon('arrow', 'size-4') ?></button>
-                            </form>
-                        <?php endif; ?>
-                        <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-5 max-w-xl space-y-4">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="aksi" value="telegram_save">
+                        <div>
+                            <dt class="text-xs text-[#57534E] dark:text-stone-400">Peran</dt>
+                            <dd class="mt-1.5 font-medium"><?= e($profile['role']) ?></dd>
+                        </div>
+                        <?php if ($currentUser['role'] === 'admin'): ?>
                             <div>
-                                <label for="reminder-hours" class="mb-2 block text-xs font-semibold">Ingatkan berapa jam sebelum deadline?</label>
-                                <input id="reminder-hours" name="reminder_hours" type="number" min="1" max="168" step="1" required value="<?= e((int) $telegram['reminder_hours']) ?>" aria-describedby="reminder-hours-hint" class="field">
-                                <p id="reminder-hours-hint" class="mt-2 text-xs leading-6 text-stone-400">1–168 jam, berlaku untuk semua tugasmu. Contoh: 24 untuk sehari sebelumnya. Satu pengingat per tugas; jika deadline berubah, pengingat dapat dikirim lagi.</p>
+                                <dt class="text-xs text-[#57534E] dark:text-stone-400">
+                                    Kode gabung (bagikan ke teman sekelas)
+                                </dt>
+                                <dd class="mt-1.5">
+                                    <button type="button" id="copy-kode-gabung"
+                                            data-kode="<?= e($currentUser['kode_gabung']) ?>"
+                                            class="inline-flex min-h-11 items-center gap-2 rounded-xl text-left text-[#365314] transition hover:text-[#1E240E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4F8A00] dark:text-lime-300 dark:hover:text-lime-200 dark:focus-visible:outline-lime-300"
+                                            aria-label="Salin kode gabung <?= e($currentUser['kode_gabung']) ?>">
+                                        <span class="font-mono text-base font-semibold tracking-[0.2em]">
+                                            <?= e($currentUser['kode_gabung']) ?>
+                                        </span>
+                                        <?= icon('copy', 'size-4') ?>
+                                    </button>
+                                    <span id="copy-kode-status" role="status" class="ml-2 text-xs text-[#57534E] dark:text-stone-400"></span>
+                                </dd>
                             </div>
-                            <label class="flex min-h-11 items-center gap-3 text-sm"><input name="reminders_enabled" type="checkbox" value="1" <?= $telegram['reminders_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">Aktifkan pengingat deadline</label>
-                            <label class="flex min-h-11 items-center gap-3 text-sm"><input name="news_enabled" type="checkbox" value="1" <?= $telegram['news_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">Kirim pengumuman kelas ke kanal yang terhubung</label>
-                            <button type="submit" class="button">Simpan notifikasi</button>
-                        </form>
-                        <?php if ($telegram['chat_id'] !== null): ?>
-                            <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-5 border-t border-stone-800 pt-5">
-                                <?= csrf_field() ?>
-                                <button name="aksi" value="telegram_test" class="button button-secondary disabled:cursor-not-allowed disabled:opacity-50" aria-describedby="telegram-test-hint" <?= !$telegramReady ? 'disabled' : '' ?>><?= icon('bell', 'size-4') ?>Tes notifikasi</button>
-                                <p id="telegram-test-hint" class="mt-2 text-xs leading-6 text-stone-400">Kirim satu pesan percobaan ke Telegram kamu. Jeda 30 detik antartes.</p>
-                            </form>
-                            <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-4">
-                                <?= csrf_field() ?>
-                                <button name="aksi" value="telegram_disconnect" class="button button-secondary">Putuskan koneksi Telegram</button>
-                            </form>
                         <?php endif; ?>
-                        <?php require __DIR__ . '/../components/notification-channels.php'; ?>
+                    </dl>
+
+                    <a href="<?= e(url('jadwal')) ?>" class="mt-5 flex min-h-11 items-center justify-between gap-2 border-t border-[#D6D3D1] pt-4 text-xs font-semibold text-[#365314] dark:border-stone-800 dark:text-lime-300">
+                        Lihat jadwal kelas <?= icon('arrow', 'size-4') ?>
+                    </a>
+
+                    <?php if ($kelasError !== ''): ?>
+                        <p role="alert" class="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#B91C1C] dark:bg-red-300/10 dark:text-red-300">
+                            <?= e($kelasError) ?>
+                        </p>
                     <?php endif; ?>
-                </section>
 
-                <section class="mt-5">
-                    <form action="<?= e(url('logout')) ?>" method="POST" class="lg:hidden" data-logout-confirm>
+                    <button type="button" id="buka-keluar-kelas"
+                            class="<?= e($settingSecondary) ?> mt-4 w-full text-[#B91C1C]! dark:text-red-300!">
+                        Keluar kelas
+                    </button>
+                </section>
+            </div>
+
+            <section aria-labelledby="telegram-title" class="<?= e($settingPanel) ?> mt-5 p-5 sm:p-6">
+                <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>
+                <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+                    Pengingat pribadi untuk tugas yang belum selesai dan kabar dari kelasmu.
+                </p>
+
+                <?php if ($telegramOk !== ''): ?>
+                    <p role="status" class="mt-4 text-sm text-[#166534] dark:text-lime-200"><?= e($telegramOk) ?></p>
+                <?php endif; ?>
+
+                <?php if ($telegramError !== ''): ?>
+                    <p role="alert" class="mt-4 text-sm text-[#B91C1C] dark:text-red-300"><?= e($telegramError) ?></p>
+                <?php endif; ?>
+
+                <?php if (!$telegramReady): ?>
+                    <p class="mt-4 text-sm text-[#57534E] dark:text-stone-400">
+                        Bot Telegram belum diaktifkan oleh pengelola PUTU.
+                    </p>
+                <?php endif; ?>
+
+                <?php if ($telegram !== null): ?>
+                    <p class="mt-4 text-sm font-semibold">
+                        <?= $telegram['chat_id'] !== null ? 'Telegram terhubung' : 'Telegram belum terhubung' ?>
+                    </p>
+
+                    <?php if ($telegram['chat_id'] === null && $telegramReady): ?>
+                        <p id="telegram-connect-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
+                            Buka bot, tekan Start, lalu kembali dan muat ulang halaman ini untuk melihat status koneksi. Tautan berlaku 10 menit.
+                        </p>
+                        <form action="<?= e(url('pengaturan')) ?>" method="POST" target="_blank" rel="noopener noreferrer" class="mt-3">
+                            <?= csrf_field() ?>
+                            <button name="aksi" value="telegram_connect" class="<?= e($settingButton) ?>" aria-describedby="telegram-connect-hint">
+                                Hubungkan Telegram <?= icon('arrow', 'size-4') ?>
+                            </button>
+                        </form>
+                    <?php endif; ?>
+
+                    <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-5 max-w-xl space-y-4">
                         <?= csrf_field() ?>
-                        <button type="submit" class="button button-secondary w-full rounded-3xl! text-red-400!">
-                            <?= icon('logout', 'size-4') ?>
-                            Keluar dari akun
-                        </button>
+                        <input type="hidden" name="aksi" value="telegram_save">
+
+                        <div>
+                            <label for="reminder-hours" class="mb-2 block text-xs font-semibold">
+                                Ingatkan berapa jam sebelum deadline?
+                            </label>
+                            <input id="reminder-hours" name="reminder_hours" type="number"
+                                   min="1" max="168" step="1" required
+                                   value="<?= e((int) $telegram['reminder_hours']) ?>"
+                                   aria-describedby="reminder-hours-hint" class="<?= e($settingField) ?>">
+                            <p id="reminder-hours-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
+                                1–168 jam, berlaku untuk semua tugasmu. Contoh: 24 untuk sehari sebelumnya. Satu pengingat per tugas; jika deadline berubah, pengingat dapat dikirim lagi.
+                            </p>
+                        </div>
+
+                        <label class="flex min-h-11 items-center gap-3 text-sm">
+                            <input name="reminders_enabled" type="checkbox" value="1"
+                                   <?= $telegram['reminders_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
+                            Aktifkan pengingat deadline
+                        </label>
+                        <label class="flex min-h-11 items-center gap-3 text-sm">
+                            <input name="news_enabled" type="checkbox" value="1"
+                                   <?= $telegram['news_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
+                            Kirim pengumuman kelas ke kanal yang terhubung
+                        </label>
+                        <button type="submit" class="<?= e($settingButton) ?>">Simpan notifikasi</button>
                     </form>
-                </section>
 
-            </main>
-        </div>
-        <?php keluar_kelas_dialog($user, $profile['kelas']); ?>
-        <?php require __DIR__ . '/../components/dock.php'; ?>
-        <script>
-            const tombolSalinKode = document.getElementById('copy-kode-gabung');
-            const statusSalinKode = document.getElementById('copy-kode-status');
+                    <?php if ($telegram['chat_id'] !== null): ?>
+                        <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-5 border-t border-[#D6D3D1] pt-5 dark:border-stone-800">
+                            <?= csrf_field() ?>
+                            <button name="aksi" value="telegram_test"
+                                    class="<?= e($settingSecondary) ?> disabled:cursor-not-allowed disabled:opacity-50"
+                                    aria-describedby="telegram-test-hint" <?= !$telegramReady ? 'disabled' : '' ?>>
+                                <?= icon('bell', 'size-4') ?>Tes notifikasi
+                            </button>
+                            <p id="telegram-test-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
+                                Kirim satu pesan percobaan ke Telegram kamu. Jeda 30 detik antartes.
+                            </p>
+                        </form>
+                        <form action="<?= e(url('pengaturan')) ?>" method="POST" class="mt-4">
+                            <?= csrf_field() ?>
+                            <button name="aksi" value="telegram_disconnect" class="<?= e($settingSecondary) ?>">
+                                Putuskan koneksi Telegram
+                            </button>
+                        </form>
+                    <?php endif; ?>
 
-            tombolSalinKode?.addEventListener('click', async () => {
-                try {
-                    await navigator.clipboard.writeText(tombolSalinKode.dataset.kode);
-                    statusSalinKode.textContent = 'Tersalin!';
+                    <?php require __DIR__ . '/../components/notification-channels.php'; ?>
+                <?php endif; ?>
+            </section>
 
-                    setTimeout(() => {
-                        statusSalinKode.textContent = '';
-                    }, 3000);
-                } catch (error) {
-                    statusSalinKode.textContent = 'Gagal menyalin. Salin kode secara manual.';
-                }
-            });
-        </script>
-    </body>
+            <section class="mt-5">
+                <form action="<?= e(url('logout')) ?>" method="POST" class="lg:hidden" data-logout-confirm>
+                    <?= csrf_field() ?>
+                    <button type="submit" class="<?= e($settingSecondary) ?> w-full rounded-3xl text-[#B91C1C]! dark:text-red-400!">
+                        <?= icon('logout', 'size-4') ?> Keluar dari akun
+                    </button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <?php keluar_kelas_dialog($user, $profile['kelas']); ?>
+    <?php require __DIR__ . '/../components/dock.php'; ?>
+
+    <script>
+        const tombolSalinKode = document.getElementById('copy-kode-gabung');
+        const statusSalinKode = document.getElementById('copy-kode-status');
+
+        tombolSalinKode?.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(tombolSalinKode.dataset.kode);
+                statusSalinKode.textContent = 'Tersalin!';
+
+                setTimeout(() => {
+                    statusSalinKode.textContent = '';
+                }, 3000);
+            } catch (error) {
+                statusSalinKode.textContent = 'Gagal menyalin. Salin kode secara manual.';
+            }
+        });
+    </script>
+</body>
 </html>

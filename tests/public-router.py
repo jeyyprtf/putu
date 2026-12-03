@@ -31,7 +31,8 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
              "/app/pages/verifikasi-email.php", "/app/pages/lupa-password.php", "/app/pages/reset-password.php"):
     code, _, body = request(path)
     assert code == 200 and b"<!doctype html>" in body.lower(), path
-    assert b'href="/resources/css/app.css"' in body, path
+    assert re.search(rb'href="/resources/css/app\.css\?v=[0-9a-f]{12}"', body), path
+    assert re.search(rb'src="/public/assets/js/app\.js\?v=[0-9a-f]{12}"', body), path
 
 for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php",
              "/app/pages/admin/jadwal.php", "/app/pages/admin/tugas.php"):
@@ -58,6 +59,11 @@ assert code == 200 and b"Sesi form kedaluwarsa" in body
 assets = {
     "/resources/css/app.css": "text/css",
     "/public/assets/images/library-study.jpg": "image/jpeg",
+    "/public/assets/images/hero-reminder-dashboard.webp": "image/webp",
+    "/public/assets/images/hero-dashboard.webp": "image/webp",
+    "/public/assets/images/hero-mahasiswa.webp": "image/webp",
+    "/public/assets/images/hero-tugas.webp": "image/webp",
+    "/public/assets/images/hero-jadwal.webp": "image/webp",
     "/public/assets/js/app.js": "text/javascript",
     "/public/assets/js/web-push.js": "text/javascript",
     "/notification-sw.js": "text/javascript",

@@ -57,24 +57,29 @@ try {
 }
 $bukaId = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
 ?>
+<?php
+$newsPanel = 'rounded-3xl border border-[#D6D3D1] bg-white dark:border-stone-800 dark:bg-stone-900';
+$newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#D6D3D1] bg-white px-4 py-2 text-xs text-[#57534E] transition hover:border-[#4F8A00] hover:text-[#365314]'
+    . ' aria-[pressed=true]:border-[#7CCF00] aria-[pressed=true]:bg-[#ECFCCB] aria-[pressed=true]:font-semibold aria-[pressed=true]:text-[#365314]'
+    . ' dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:border-stone-600 dark:hover:text-stone-100'
+    . ' dark:aria-[pressed=true]:border-lime-500 dark:aria-[pressed=true]:bg-lime-500 dark:aria-[pressed=true]:text-lime-950';
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
-<body class="bg-stone-950 text-stone-100 font-sans antialiased">
+<body class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased dark:bg-stone-950 dark:text-stone-100">
     <?php require __DIR__ . '/../components/sidebar.php'; ?>
     <div class="lg:ml-68">
         <?php require __DIR__ . '/../components/navbar.php'; ?>
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Kabar kelas<span class="text-lime-300">.</span></h1>
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+                    Kabar kelas<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                </h1>
                 <?php if ($isAdmin): ?>
-                    <a
-                        href="<?= e(url('admin/pengumuman')) ?>"
-                        class="button page-add"
-                        aria-label="Tambah pengumuman"
-                    >
+                    <a href="<?= e(url('admin/pengumuman')) ?>" class="button page-add" aria-label="Tambah pengumuman">
                         <?= icon('plus', 'page-add-icon') ?>
                         <span class="page-add-label">Tambah pengumuman</span>
                     </a>
@@ -82,27 +87,43 @@ $bukaId = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
             </header>
 
             <?php if ($ok !== ''): ?>
-                <p role="status" class="mb-4 rounded-2xl border border-lime-300/30 bg-lime-300/10 px-4 py-3 text-sm text-lime-200"><?= e($ok) ?></p>
+                <p role="status" class="mb-4 rounded-2xl border border-[#4F8A00]/30 bg-[#ECFCCB] px-4 py-3 text-sm text-[#166534] dark:border-lime-300/30 dark:bg-lime-300/10 dark:text-lime-200">
+                    <?= e($ok) ?>
+                </p>
             <?php endif; ?>
+
             <?php foreach ([$error, $galatMuat] as $pesan): ?>
                 <?php if ($pesan !== ''): ?>
-                    <p role="alert" class="mb-4 rounded-2xl border border-red-300/30 bg-red-300/10 px-4 py-3 text-sm text-red-300"><?= e($pesan) ?></p>
+                    <p role="alert" class="mb-4 rounded-2xl border border-[#B91C1C]/30 bg-red-50 px-4 py-3 text-sm text-[#B91C1C] dark:border-red-300/30 dark:bg-red-300/10 dark:text-red-300">
+                        <?= e($pesan) ?>
+                    </p>
                 <?php endif; ?>
             <?php endforeach; ?>
 
             <div class="mb-3 flex items-center justify-between gap-3">
-                <p id="news-result" role="status" aria-live="polite" class="text-base md:text-lg font-semibold text-stone-400"><span class="text-lime-400"><?= count($pengumuman) ?></span> pengumuman</p>
+                <p id="news-result" role="status" aria-live="polite" class="text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
+                    <span class="text-[#365314] dark:text-lime-400"><?= count($pengumuman) ?></span> pengumuman
+                </p>
                 <div class="flex gap-2" role="group" aria-label="Kategori pengumuman">
-                    <button type="button" data-news-filter="Semua" aria-pressed="true" class="filter-tab">Semua</button>
-                    <button type="button" data-news-filter="Penting" aria-pressed="false" class="filter-tab">Penting</button>
+                    <button type="button" data-news-filter="Semua" aria-pressed="true" class="<?= e($newsFilter) ?>">
+                        Semua
+                    </button>
+                    <button type="button" data-news-filter="Penting" aria-pressed="false" class="<?= e($newsFilter) ?>">
+                        Penting
+                    </button>
                 </div>
             </div>
+
             <div class="space-y-3 sm:space-y-4">
                 <?php if ($pengumuman === [] && $galatMuat === ''): ?>
-                    <div class="panel px-6 py-14 text-center">
-                        <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-lime-300/10 text-lime-300"><?= icon('bell') ?></span>
+                    <div class="<?= e($newsPanel) ?> px-6 py-14 text-center">
+                        <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
+                            <?= icon('bell') ?>
+                        </span>
                         <h2 class="mt-4 text-lg font-semibold">Belum ada pengumuman.</h2>
-                        <p class="mt-2 text-sm text-stone-400"><?= $isAdmin ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?></p>
+                        <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
+                            <?= $isAdmin ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
+                        </p>
                     </div>
                 <?php endif; ?>
 
@@ -114,54 +135,52 @@ $bukaId = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
                     $ringkas = pengumuman_ringkas($isi);
                     $adaDetail = str_contains($isi, "\n") || $ringkas !== preg_replace('/\s+/u', ' ', trim($isi));
                     ?>
-                    <article id="news-<?= e($id) ?>" data-news-card data-important="<?= $penting ? 'true' : 'false' ?>" class="panel p-4 sm:p-7">
+                    <article id="news-<?= e($id) ?>" data-news-card
+                             data-important="<?= $penting ? 'true' : 'false' ?>"
+                             class="<?= e($newsPanel) ?> p-4 sm:p-7">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs md:text-sm text-stone-400">Oleh <?= e($item['penulis']) ?></p>
+                            <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
+                                Oleh <?= e($item['penulis']) ?>
+                            </p>
                             <?php if ($penting): ?>
-                                <span class="tag bg-amber-300/10 text-amber-200"><?= icon('bell', 'size-3') ?> Penting</span>
+                                <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
+                                    <?= icon('bell', 'size-3') ?> Penting
+                                </span>
                             <?php endif; ?>
                         </div>
+
                         <h2 class="mt-3 text-xl font-semibold tracking-tight"><?= e($item['judul']) ?></h2>
-                        <p class="mt-2 text-sm leading-6 text-stone-400"><?= e($ringkas) ?></p>
+                        <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($ringkas) ?></p>
+
                         <?php if ($adaDetail): ?>
                             <details class="mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
-                                <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs md:text-sm font-semibold text-lime-300">
+                                <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-[#365314] md:text-sm dark:text-lime-300">
                                     Baca selengkapnya <?= icon('chevron', 'size-3') ?>
                                 </summary>
-                                <div class="whitespace-pre-line text-sm leading-7 text-stone-300"><?= e($isi) ?></div>
+                                <div class="whitespace-pre-line text-sm leading-7 text-[#57534E] dark:text-stone-300"><?= e($isi) ?></div>
                             </details>
                         <?php endif; ?>
-                        <footer class="mt-4 flex flex-col gap-3 border-t border-stone-800 pt-3 lg:flex-row lg:items-center lg:justify-between">
-                            <span class="text-xs text-stone-400 md:text-sm">
+
+                        <footer class="mt-4 flex flex-col gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center lg:justify-between dark:border-stone-800">
+                            <span class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
                                 <?= e(date_id($item['tanggal'])) ?>
                             </span>
 
                             <?php if ($isAdmin): ?>
                                 <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0 lg:items-center">
-                                    <a
-                                        href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
-                                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-stone-700 px-3 py-2 text-xs font-semibold text-stone-300 transition hover:bg-stone-800 lg:w-auto"
-                                    >
-                                        <?= icon('edit', 'size-4') ?>
-                                        Edit
+                                    <a href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
+                                       class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#D6D3D1] px-3 py-2 text-xs font-semibold text-[#57534E] transition hover:bg-[#EEECE9] lg:w-auto dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800">
+                                        <?= icon('edit', 'size-4') ?> Edit
                                     </a>
 
-                                    <form
-                                        action="<?= e(url('pengumuman')) ?>"
-                                        method="POST"
-                                        class="min-w-0"
-                                        onsubmit="return confirm('Hapus pengumuman ini secara permanen untuk seluruh kelas?');"
-                                    >
+                                    <form action="<?= e(url('pengumuman')) ?>" method="POST" class="min-w-0"
+                                          onsubmit="return confirm('Hapus pengumuman ini secara permanen untuk seluruh kelas?');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="aksi" value="hapus">
                                         <input type="hidden" name="id_pengumuman" value="<?= e($id) ?>">
-
-                                        <button
-                                            type="submit"
-                                            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-red-400/40 px-3 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-400/10 lg:w-auto"
-                                        >
-                                            <?= icon('trash', 'size-4') ?>
-                                            Hapus
+                                        <button type="submit"
+                                                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#B91C1C]/40 px-3 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 lg:w-auto dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-400/10">
+                                            <?= icon('trash', 'size-4') ?> Hapus
                                         </button>
                                     </form>
                                 </div>
@@ -169,14 +188,15 @@ $bukaId = is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
                         </footer>
                     </article>
                 <?php endforeach; ?>
-                <div
-                    id="news-empty"
-                    hidden
-                    data-has-news="<?= $pengumuman !== [] && $galatMuat === '' ? 'true' : 'false' ?>"
-                    class="panel px-6 py-14 text-center"
-                >
+
+                <div id="news-empty" hidden
+                     data-has-news="<?= $pengumuman !== [] && $galatMuat === '' ? 'true' : 'false' ?>"
+                     class="<?= e($newsPanel) ?> px-6 py-14 text-center">
                     <h2 class="text-lg font-semibold">Belum ada pengumuman untuk filter ini.</h2>
-                    <button type="button" data-news-reset class="button button-secondary mt-5">Lihat semua</button>
+                    <button type="button" data-news-reset
+                            class="mt-5 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
+                        Lihat semua
+                    </button>
                 </div>
             </div>
         </main>

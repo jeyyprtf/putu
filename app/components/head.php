@@ -1,15 +1,56 @@
+<?php
+$versionedAsset = static fn (string $path): string =>
+    asset($path) . '?v=' . substr(hash_file('sha256', dirname(__DIR__, 2) . '/' . $path), 0, 12);
+?>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c0a09">
 <title>PUTU | <?= e($title) ?></title>
+<style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+</style>
+<script>
+    (() => {
+        const root = document.documentElement;
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+        let preference = null;
+
+        try {
+            const saved = localStorage.getItem('putu-theme');
+            if (saved === 'light' || saved === 'dark') preference = saved;
+        } catch {}
+
+        function applyTheme() {
+            const isDark = preference === null ? systemTheme.matches : preference === 'dark';
+            root.classList.toggle('dark', isDark);
+        }
+
+        applyTheme();
+
+        systemTheme.addEventListener('change', () => {
+            if (preference === null) applyTheme();
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element) || !event.target.closest('[data-theme-toggle]')) return;
+
+            preference = root.classList.contains('dark') ? 'light' : 'dark';
+            applyTheme();
+
+            try {
+                localStorage.setItem('putu-theme', preference);
+            } catch {}
+        });
+    })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4">
 </script>
 <?php require __DIR__ . '/fonts.php'; ?>
-<link rel="stylesheet" href="<?= e(asset('resources/css/app.css')) ?>">
+<link rel="stylesheet" href="<?= e($versionedAsset('resources/css/app.css')) ?>">
 <?php if ($page === 'dashboard'): ?>
     <script id="task-data" type="application/json" data-today="<?= $today->format('Y-m-d') ?>" data-storage-path="<?= e(asset('index.php')) ?>">
         <?= json_encode($tasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
     </script>
 <?php endif; ?>
-<script src="<?= e(asset('public/assets/js/app.js')) ?>" defer>
+<script src="<?= e($versionedAsset('public/assets/js/app.js')) ?>" defer>
 </script>

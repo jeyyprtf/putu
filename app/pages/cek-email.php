@@ -142,74 +142,50 @@ if ($emailValid) {
 <html lang="id">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
-    <style>
-        #email:is(:autofill, :-webkit-autofill) {
-            box-shadow: inset 0 0 0 100px var(--color-stone-900, #1c1917);
-            -webkit-text-fill-color: var(--color-stone-100, #f5f5f4);
-        }
-    </style>
 </head>
-
-<body class="flex min-h-dvh flex-col bg-stone-950 font-sans text-stone-100 antialiased">
-    <?php $mailIcon = '<svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'; ?>
+<body class="flex min-h-dvh flex-col bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
     <main class="flex flex-1 items-center justify-center px-5 py-6 sm:px-6">
         <div class="w-full max-w-md">
-            <a
-                href="<?= e(url('login')) ?>"
-                class="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-stone-400 transition hover:text-stone-100"
-            >
-                <?= icon('back', 'size-5') ?>
-                Kembali ke masuk
-            </a>
-
-            <p class="text-xs font-bold uppercase tracking-[.18em] text-lime-400">
+            <div class="mb-6 flex items-center justify-between gap-3">
+                <a href="<?= e(url('login')) ?>" class="inline-flex min-h-11 items-center gap-2 text-sm text-[#57534E] transition hover:text-[#365314] dark:text-stone-400 dark:hover:text-stone-100">
+                    <?= icon('back', 'size-5') ?>Kembali ke masuk
+                </a>
+                <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-[.18em] text-[#365314] dark:text-lime-400">
                 PUTU / Academic Workspace
             </p>
-
             <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Cek email kamu.
             </h1>
 
             <?php if ($emailValid): ?>
-                <p class="mt-4 text-sm leading-6 text-stone-400 sm:text-base">
+                <p class="mt-4 text-sm leading-6 text-[#57534E] sm:text-base dark:text-stone-400">
                     Periksa kotak masuk email berikut untuk menemukan tautan verifikasi akun PUTU:
                 </p>
-
-                <p class="mt-3 break-all text-base font-semibold text-stone-100">
-                    <?= e($email) ?>
-                </p>
+                <p class="mt-3 break-all text-base font-semibold"><?= e($email) ?></p>
             <?php else: ?>
-                <p class="mt-4 text-sm leading-6 text-stone-400 sm:text-base">
+                <p class="mt-4 text-sm leading-6 text-[#57534E] sm:text-base dark:text-stone-400">
                     Alamat email belum tersedia. Kembali ke halaman masuk untuk meminta ulang email verifikasi.
                 </p>
             <?php endif; ?>
 
             <form method="POST" action="<?= e(url('cek-email')) ?>" id="resend-form" class="mt-6">
                 <?= csrf_field() ?>
-
                 <input type="hidden" id="email" name="email" value="<?= e($email) ?>">
 
                 <div class="grid gap-3">
                     <div id="gmail-shortcut"<?= $tampilkanGmail ? '' : ' hidden' ?>>
-                        <a
-                            href="https://mail.google.com/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#84cc00] px-5 text-sm font-semibold text-stone-950 transition hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-400 sm:min-h-14 sm:text-base"
-                        >
-                            <?= icon('gmail', 'size-5 shrink-0') ?>
-                            Buka Gmail
+                        <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"
+                            class="flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#7CCF00] px-5 text-sm font-semibold text-[#1E240E] transition hover:bg-[#BBF451] sm:min-h-14 sm:text-base dark:bg-[#84CC00] dark:text-stone-950 dark:hover:bg-lime-400">
+                            <?= icon('gmail', 'size-5 shrink-0') ?>Buka Gmail
                         </a>
                     </div>
-
-                    <button
-                        type="submit"
-                        id="resend-button"
+                    <button type="submit" id="resend-button"
                         data-remaining="<?= (int) $remaining ?>"
                         data-email-valid="<?= $emailValid ? '1' : '0' ?>"
-                        class="min-h-12 rounded-full border border-stone-800 px-5 text-sm font-semibold transition hover:border-stone-600 hover:bg-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-400 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-14 sm:text-base"
-                        <?= !$emailValid ? 'disabled' : '' ?>
-                    >
+                        class="min-h-12 rounded-full border border-[#D6D3D1] bg-white px-5 text-sm font-semibold transition enabled:hover:border-[#4F8A00] enabled:hover:bg-[#ECFCCB] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-14 sm:text-base dark:border-stone-800 dark:bg-transparent dark:enabled:hover:border-stone-600 dark:enabled:hover:bg-stone-900"
+                        <?= !$emailValid ? 'disabled' : '' ?>>
                         Kirim ulang email verifikasi
                     </button>
                 </div>
@@ -217,29 +193,27 @@ if ($emailValid) {
                 <p id="cooldown-message" class="sr-only" aria-live="polite">
                     Kamu dapat meminta email ulang dengan jeda minimal 60 detik.
                 </p>
-
                 <?php if ($success !== ''): ?>
-                    <p role="status" class="mt-4 rounded-xl border border-lime-500/30 bg-lime-500/10 px-4 py-3 text-sm leading-6 text-lime-300">
+                    <p role="status" class="mt-4 rounded-xl border border-[#4F8A00]/30 bg-[#ECFCCB] px-4 py-3 text-sm leading-6 text-[#166534] dark:border-lime-500/30 dark:bg-lime-500/10 dark:text-lime-300">
                         <?= e($success) ?>
                     </p>
                 <?php endif; ?>
-
                 <?php if ($error !== ''): ?>
-                    <p role="alert" class="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-300">
+                    <p role="alert" class="mt-4 rounded-xl border border-[#B91C1C]/25 bg-white px-4 py-3 text-sm leading-6 text-[#B91C1C] dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                         <?= e($error) ?>
                     </p>
                 <?php endif; ?>
             </form>
 
-            <p class="mt-6 flex items-start gap-3 text-sm leading-6 text-stone-400">
-                <?= icon('info', 'mt-0.5 size-5 shrink-0 text-stone-300') ?>
+            <p class="mt-6 flex items-start gap-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+                <?= icon('info', 'mt-0.5 size-5 shrink-0 text-[#57534E] dark:text-stone-300') ?>
                 <span>
-                    Belum menemukan emailnya? Periksa juga folder <strong class="font-semibold text-stone-300">Spam</strong> di kotak masukmu.
+                    Belum menemukan emailnya? Periksa juga folder <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong> di kotak masukmu.
                 </span>
             </p>
         </div>
     </main>
-    <footer class="px-5 pb-3 text-center text-xs leading-5 text-stone-400 [@media(min-height:900px)]:pb-7">
+    <footer class="px-5 pb-3 text-center text-xs leading-5 text-[#57534E] [@media(min-height:900px)]:pb-7 dark:text-stone-400">
         © <?= date('Y') ?> PUTU. Make room for what matters.
     </footer>
 

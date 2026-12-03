@@ -41,10 +41,17 @@ if (in_array($path, $pages, true)) {
 
 $assets = [
     '/resources/css/app.css' => 'text/css; charset=utf-8',
+    '/public/assets/images/kelas-reminder.webp' => 'image/webp',
     '/public/assets/images/library-study.jpg' => 'image/jpeg',
     '/public/assets/images/Hero.jpg' => 'image/jpeg',
 
     // Gambar carousel beranda.
+    '/public/assets/images/hero-reminder-dashboard.webp' => 'image/webp',
+    '/public/assets/images/hero-dashboard.webp' => 'image/webp',
+    '/public/assets/images/hero-mahasiswa.webp' => 'image/webp',
+    '/public/assets/images/hero-whatsapp.webp' => 'image/webp',
+    '/public/assets/images/hero-tugas.webp' => 'image/webp',
+    '/public/assets/images/hero-jadwal.webp' => 'image/webp',
     '/public/assets/images/dashboard-desktop.webp' => 'image/webp',
     '/public/assets/images/dashboard-mobile.webp' => 'image/webp',
     '/public/assets/images/tugas-mobile.webp' => 'image/webp',

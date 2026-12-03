@@ -86,111 +86,121 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
 ?>
 <!DOCTYPE html>
 <html lang="id">
-    <head>
-        <?php require __DIR__ . '/../components/head.php'; ?>
-    </head>
-    <body class="bg-stone-950 text-stone-100 font-sans antialiased">
-        <?php require __DIR__ . '/../components/sidebar.php'; ?>
-        <div class="lg:ml-68">
-            <?php require __DIR__ . '/../components/navbar.php'; ?>
-            <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
-                <section class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h1 class="mt-1 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl mb-4">
-                        Tugas saya<span class="text-lime-300">.</span>
-                    </h1>
-
-                    <?php if (($user['role'] ?? '') === 'admin'): ?>
-                        <a
-                            href="<?= e(url('admin/tugas')) ?>"
-                            class="button page-add"
-                            aria-label="Tambah tugas"
-                        >
-                            <?= icon('plus', 'page-add-icon') ?>
-                            <span class="page-add-label">Tambah tugas</span>
-                        </a>
-                    <?php endif; ?>
-
-                </section>
-
-                <?php if ($ok !== ''): ?>
-                    <p role="status" class="mb-4 rounded-2xl border border-lime-300/30 bg-lime-300/10 px-4 py-3 text-sm text-lime-200">
-                        <?= e($ok) ?>
-                    </p>
+<head>
+    <?php require __DIR__ . '/../components/head.php'; ?>
+</head>
+<body data-task-page class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
+    <?php require __DIR__ . '/../components/sidebar.php'; ?>
+    <div class="lg:ml-68">
+        <?php require __DIR__ . '/../components/navbar.php'; ?>
+        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
+            <section class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h1 class="mt-1 mb-4 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl">
+                    Tugas saya<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                </h1>
+                <?php if (($user['role'] ?? '') === 'admin'): ?>
+                    <a href="<?= e(url('admin/tugas')) ?>" class="button page-add" aria-label="Tambah tugas">
+                        <?= icon('plus', 'page-add-icon') ?>
+                        <span class="page-add-label">Tambah tugas</span>
+                    </a>
                 <?php endif; ?>
+            </section>
 
-                <?php foreach ([$error, $galatMuat] as $pesan): ?>
-                    <?php if ($pesan !== ''): ?>
-                        <p role="alert" class="mb-4 rounded-2xl border border-red-300/30 bg-red-300/10 px-4 py-3 text-sm text-red-300">
-                            <?= e($pesan) ?>
-                        </p>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-
-                <div class="mt-5 mb-3 flex items-center justify-between gap-2">
-                    <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base md:text-lg text-stone-400 font-semibold">
-                        <span data-task-count class="text-lime-400!"><?= $taskCounts['all'] ?></span> Tugas
-                    </p>
-                    <div class="flex min-w-0 gap-2">
-                        <button id="course-picker" type="button" class="filter-tab min-w-0 max-w-36 px-3!" aria-haspopup="dialog" aria-controls="course-drawer" aria-expanded="false" aria-label="Mata kuliah: Semua. Pilih mata kuliah.">
-                            <span data-course-label class="truncate">Matkul</span>
-                        </button>
-                        <button id="status-filter" type="button" class="filter-tab shrink-0 px-3!" aria-label="Status: Semua. Ganti ke belum selesai.">
-                            <?= icon('cycle', 'size-3.5') ?><span data-status-label>Semua</span>
-                        </button>
-                        <button id="task-sort" type="button" class="filter-tab min-w-11 shrink-0 px-3!" aria-label="Urutan: Deadline terdekat. Ganti ke deadline terlama.">
-                            <?= icon('sort', 'size-3.5') ?><span data-sort-label class="hidden sm:inline">Terdekat</span>
-                        </button>
-                    </div>
-                </div>
-
-                <section id="task-list" aria-label="Daftar tugas" data-today="<?= e((new DateTimeImmutable('today'))->format('Y-m-d')) ?>" class="grid items-start gap-3 sm:gap-4">
-                    <?php foreach ($tasks as $task): ?>
-                        <?php require __DIR__ . '/../components/task-card.php'; ?>
-                    <?php endforeach; ?>
-                </section>
-
-                <?php if ($tasks === [] && $galatMuat === ''): ?>
-                    <div class="panel px-4 py-8 text-center sm:px-6 sm:py-14">
-                        <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-lime-300/10 text-lime-300"><?= icon('tasks') ?></span>
-                        <h2 class="mt-4 text-lg font-semibold">Belum ada tugas.</h2>
-                        <p class="mt-2 text-sm text-stone-400">
-                            Tugas dari admin kelas akan muncul di sini.
-                        </p>
-                    </div>
-                <?php endif; ?>
-
-                <div id="tasks-empty" hidden class="panel px-4 py-8 text-center sm:px-6 sm:py-14">
-                    <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-lime-300/10 text-lime-300"><?= icon('tasks') ?></span>
-                    <h2 class="mt-4 text-lg font-semibold">
-                        Belum ada tugas di sini.
-                    </h2>
-                    <p class="mt-2 text-sm text-stone-400">
-                        Coba status atau mata kuliah lainnya.
-                    </p>
-                    <button type="button" data-reset-filters class="button button-secondary mt-5">
-                        Reset filter
-                    </button>
-                </div>
-                <p id="task-feedback" role="status" aria-live="polite" class="mt-3 text-xs leading-6 text-lime-200">
+            <?php if ($ok !== ''): ?>
+                <p role="status" class="mb-4 rounded-2xl border border-[#4F8A00]/30 bg-[#ECFCCB] px-4 py-3 text-sm text-[#166534] dark:border-lime-300/30 dark:bg-lime-300/10 dark:text-lime-200">
+                    <?= e($ok) ?>
                 </p>
-            </main>
-        </div>
-        <dialog id="course-drawer" class="course-drawer" aria-labelledby="course-drawer-title">
-            <div class="mb-5 flex items-center justify-between gap-3">
-                <h2 id="course-drawer-title" class="text-lg font-semibold">Mata kuliah<span class="text-lime-300">.</span></h2>
-                <form method="dialog">
-                    <button type="submit" class="icon-button" aria-label="Tutup pilihan mata kuliah" autofocus><?= icon('close') ?></button>
-                </form>
-            </div>
-            <div role="group" aria-label="Filter mata kuliah" class="flex flex-col gap-2">
-                <button type="button" data-course-filter="" aria-pressed="true" class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">Semua mata kuliah</button>
-                <?php foreach ($courseNames as $course): ?>
-                    <button type="button" data-course-filter="<?= e($course) ?>" aria-pressed="false" class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
-                        <?= e($course) ?>
+            <?php endif; ?>
+
+            <?php foreach ([$error, $galatMuat] as $pesan): ?>
+                <?php if ($pesan !== ''): ?>
+                    <p role="alert" class="mb-4 rounded-2xl border border-[#B91C1C]/30 bg-red-50 px-4 py-3 text-sm text-[#B91C1C] dark:border-red-300/30 dark:bg-red-300/10 dark:text-red-300">
+                        <?= e($pesan) ?>
+                    </p>
+                <?php endif; ?>
+            <?php endforeach; ?>
+
+            <div class="mt-5 mb-3 flex items-center justify-between gap-2">
+                <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
+                    <span data-task-count class="text-[#365314] dark:text-lime-400"><?= $taskCounts['all'] ?></span> Tugas
+                </p>
+                <div class="flex min-w-0 gap-2">
+                    <button id="course-picker" type="button" class="filter-tab min-w-0 max-w-36 px-3!"
+                            aria-haspopup="dialog" aria-controls="course-drawer" aria-expanded="false"
+                            aria-label="Mata kuliah: Semua. Pilih mata kuliah.">
+                        <span data-course-label class="truncate">Matkul</span>
                     </button>
-                <?php endforeach; ?>
+                    <button id="status-filter" type="button" class="filter-tab shrink-0 px-3!"
+                            aria-label="Status: Semua. Ganti ke belum selesai.">
+                        <?= icon('cycle', 'size-3.5') ?><span data-status-label>Semua</span>
+                    </button>
+                    <button id="task-sort" type="button" class="filter-tab min-w-11 shrink-0 px-3!"
+                            aria-label="Urutan: Deadline terdekat. Ganti ke deadline terlama.">
+                        <?= icon('sort', 'size-3.5') ?><span data-sort-label class="hidden sm:inline">Terdekat</span>
+                    </button>
+                </div>
             </div>
-        </dialog>
-        <?php require __DIR__ . '/../components/dock.php'; ?>
-    </body>
+
+            <section id="task-list" aria-label="Daftar tugas"
+                     data-today="<?= e((new DateTimeImmutable('today'))->format('Y-m-d')) ?>"
+                     class="grid items-start gap-3 sm:gap-4">
+                <?php foreach ($tasks as $task): ?>
+                    <?php require __DIR__ . '/../components/task-card.php'; ?>
+                <?php endforeach; ?>
+            </section>
+
+            <?php if ($tasks === [] && $galatMuat === ''): ?>
+                <div class="panel px-4 py-8 text-center sm:px-6 sm:py-14">
+                    <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
+                        <?= icon('tasks') ?>
+                    </span>
+                    <h2 class="mt-4 text-lg font-semibold">Belum ada tugas.</h2>
+                    <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
+                        Tugas dari admin kelas akan muncul di sini.
+                    </p>
+                </div>
+            <?php endif; ?>
+
+            <div id="tasks-empty" hidden class="panel px-4 py-8 text-center sm:px-6 sm:py-14">
+                <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
+                    <?= icon('tasks') ?>
+                </span>
+                <h2 class="mt-4 text-lg font-semibold">Belum ada tugas di sini.</h2>
+                <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
+                    Coba status atau mata kuliah lainnya.
+                </p>
+                <button type="button" data-reset-filters class="button button-secondary mt-5">
+                    Reset filter
+                </button>
+            </div>
+            <p id="task-feedback" role="status" aria-live="polite" class="mt-3 text-xs leading-6 text-[#365314] dark:text-lime-200"></p>
+        </main>
+    </div>
+
+    <dialog id="course-drawer" class="course-drawer" aria-labelledby="course-drawer-title">
+        <div class="mb-5 flex items-center justify-between gap-3">
+            <h2 id="course-drawer-title" class="text-lg font-semibold">
+                Mata kuliah<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+            </h2>
+            <form method="dialog">
+                <button type="submit" class="icon-button" aria-label="Tutup pilihan mata kuliah" autofocus>
+                    <?= icon('close') ?>
+                </button>
+            </form>
+        </div>
+        <div role="group" aria-label="Filter mata kuliah" class="flex flex-col gap-2">
+            <button type="button" data-course-filter="" aria-pressed="true"
+                    class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
+                Semua mata kuliah
+            </button>
+            <?php foreach ($courseNames as $course): ?>
+                <button type="button" data-course-filter="<?= e($course) ?>" aria-pressed="false"
+                        class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
+                    <?= e($course) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </dialog>
+    <?php require __DIR__ . '/../components/dock.php'; ?>
+</body>
 </html>

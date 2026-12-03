@@ -45,30 +45,33 @@ if (is_post()) {
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
-<body class="min-h-dvh bg-stone-950 font-sans text-stone-100 antialiased">
+<body class="min-h-dvh bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
     <main class="mx-auto flex min-h-dvh w-full max-w-lg items-center px-4 py-6 sm:px-8">
-        <section class="w-full rounded-2xl border border-stone-800 p-5 sm:p-8">
-            <a href="<?= e(url('login')) ?>"
-               class="inline-flex min-h-11 items-center gap-2 text-sm text-stone-400 hover:text-lime-200">
-                <?= icon('back', 'size-4') ?> Kembali ke login
-            </a>
+        <section class="w-full rounded-2xl border border-[#D6D3D1] bg-white p-5 sm:p-8 dark:border-stone-800 dark:bg-stone-950">
+            <div class="flex items-center justify-between gap-3">
+                <a href="<?= e(url('login')) ?>" class="inline-flex min-h-11 items-center gap-2 text-sm text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
+                    <?= icon('back', 'size-4') ?> Kembali ke login
+                </a>
+                <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
+            </div>
 
             <h1 class="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Lupa password?
             </h1>
 
             <?php if ($sent): ?>
-                <div class="mt-4 flex items-center gap-4 rounded-2xl border border-stone-800 p-4" role="status">
-                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-lime-400/15 text-stone-300 sm:size-14">
-                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <div role="status" class="mt-4 flex items-center gap-4 rounded-2xl border border-[#D6D3D1] p-4 dark:border-stone-800">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#ECFCCB] text-[#365314] sm:size-14 dark:bg-lime-400/15 dark:text-stone-300">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="3" y="5" width="18" height="14" rx="2"/>
                             <path d="m3 7 9 6 9-6"/>
                         </svg>
                     </span>
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-widest text-lime-400">Permintaan diterima</p>
-                        <p class="mt-1 text-sm text-stone-400">
+                        <p class="text-xs font-bold uppercase tracking-widest text-[#365314] dark:text-lime-400">
+                            Permintaan diterima
+                        </p>
+                        <p class="mt-1 text-sm text-[#57534E] dark:text-stone-400">
                             <?= $showGmail ? 'Periksa kotak masuk Gmail kamu' : 'Periksa kotak masuk email kamu' ?>
                         </p>
                     </div>
@@ -77,7 +80,7 @@ if (is_post()) {
                 <div class="mt-6 grid gap-2 <?= $showGmail ? 'min-[420px]:grid-cols-2' : '' ?>">
                     <?php if ($showGmail): ?>
                         <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"
-                           class="flex min-h-11 items-center justify-center gap-2 rounded-full bg-lime-400 px-4 text-sm font-semibold text-stone-950 hover:bg-lime-300">
+                           class="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#7CCF00] px-4 text-sm font-semibold text-[#1E240E] hover:bg-[#BBF451] dark:bg-lime-400 dark:text-stone-950 dark:hover:bg-lime-300">
                             Buka Gmail <?= icon('arrow', 'size-4') ?>
                         </a>
                     <?php endif; ?>
@@ -86,25 +89,23 @@ if (is_post()) {
                         <form action="<?= e(url('lupa-password')) ?>" method="post">
                             <?= csrf_field() ?>
                             <input type="hidden" name="email" value="<?= e($requestedEmail) ?>">
-                            <button type="submit"
-                                    class="min-h-11 w-full rounded-full border border-stone-800 bg-lime-400/10 px-4 text-sm font-semibold hover:bg-lime-400/20">
+                            <button type="submit" class="min-h-11 w-full rounded-full border border-[#D6D3D1] bg-[#ECFCCB] px-4 text-sm font-semibold text-[#365314] hover:bg-[#D9F99D] dark:border-stone-800 dark:bg-lime-400/10 dark:text-stone-100 dark:hover:bg-lime-400/20">
                                 Kirim ulang
                             </button>
                         </form>
                     <?php else: ?>
-                        <a href="<?= e(url('lupa-password')) ?>"
-                           class="flex min-h-11 items-center justify-center rounded-full border border-stone-800 bg-lime-400/10 px-4 text-sm font-semibold hover:bg-lime-400/20">
+                        <a href="<?= e(url('lupa-password')) ?>" class="flex min-h-11 items-center justify-center rounded-full border border-[#D6D3D1] bg-[#ECFCCB] px-4 text-sm font-semibold text-[#365314] hover:bg-[#D9F99D] dark:border-stone-800 dark:bg-lime-400/10 dark:text-stone-100 dark:hover:bg-lime-400/20">
                             Minta tautan baru
                         </a>
                     <?php endif; ?>
                 </div>
 
-                <p class="mt-4 flex items-start gap-3 text-sm leading-6 text-stone-400">
-                    <?= icon('info', 'mt-0.5 size-5 shrink-0 text-stone-300') ?>
-                    <span>Belum menemukan emailnya? Periksa folder <strong class="font-semibold text-stone-300">Spam</strong>.</span>
+                <p class="mt-4 flex items-start gap-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+                    <?= icon('info', 'mt-0.5 size-5 shrink-0 text-[#57534E] dark:text-stone-300') ?>
+                    <span>Belum menemukan emailnya? Periksa folder <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong>.</span>
                 </p>
             <?php else: ?>
-                <p class="mt-3 text-sm leading-6 text-stone-400">
+                <p class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
                     Masukkan email yang kamu gunakan untuk masuk ke PUTU.
                 </p>
 
@@ -113,15 +114,15 @@ if (is_post()) {
                     <div>
                         <label for="email" class="mb-2 block text-xs font-semibold">Email</label>
                         <input id="email" name="email" type="email" autocomplete="email"
-                               value="<?= e($email) ?>" maxlength="254" required class="field">
+                               value="<?= e($email) ?>" maxlength="254" required
+                               class="min-h-12 w-full rounded-2xl border border-[#D6D3D1] bg-white px-4 py-3 text-sm focus:border-[#4F8A00] focus:ring-2 focus:ring-[#4F8A00]/25 dark:border-stone-700 dark:bg-stone-900 dark:focus:border-lime-300 dark:focus:ring-lime-300/25">
                     </div>
 
                     <?php if ($error !== ''): ?>
-                        <p role="alert" class="text-sm text-red-300"><?= e($error) ?></p>
+                        <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e($error) ?></p>
                     <?php endif; ?>
 
-                    <button type="submit"
-                            class="min-h-11 w-full rounded-full bg-lime-400 px-4 text-sm font-semibold text-stone-950 hover:bg-lime-300">
+                    <button type="submit" class="min-h-11 w-full rounded-full bg-[#7CCF00] px-4 text-sm font-semibold text-[#1E240E] hover:bg-[#BBF451] dark:bg-lime-400 dark:text-stone-950 dark:hover:bg-lime-300">
                         Kirim tautan reset
                     </button>
                 </form>

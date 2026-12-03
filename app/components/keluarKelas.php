@@ -1,25 +1,4 @@
 <?php
-/**
- * Komponen keluar kelas.
- *
- * Pemakaian:
- *
- *   require_once __DIR__ . '/../components/keluarKelas.php';
- *
- *   $kelasError = keluar_kelas_proses($user);
- *
- *   // Di bagian HTML:
- *   keluar_kelas_dialog($user, $profile['kelas']);
- *
- * Pastikan keluar_kelas_proses() dipanggil sebelum ada output HTML.
- */
-
-/**
- * Proses permintaan pengguna untuk keluar dari kelas.
- *
- * Mengembalikan pesan kesalahan jika proses gagal.
- * Jika berhasil, pengguna diarahkan ke halaman gabung kelas.
- */
 function keluar_kelas_proses(array $user): string
 {
     if (!is_post() || post_str('aksi') !== 'keluar_kelas') {
@@ -135,35 +114,30 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
         id="dialog-keluar-kelas"
         aria-labelledby="judul-keluar-kelas"
         aria-describedby="deskripsi-keluar-kelas"
-        class="panel fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl! bg-stone-900 p-6 text-stone-100 backdrop:bg-black/70"
+        class="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto
+               rounded-3xl border border-[#D6D3D1] bg-white p-6 text-[#1C1917]
+               shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm
+               dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:backdrop:bg-black/70"
         style="width: min(28rem, calc(100% - 2rem))"
     >
-        <h2
-            id="judul-keluar-kelas"
-            class="text-2xl font-semibold tracking-tight"
-        >
+        <h2 id="judul-keluar-kelas" class="text-2xl font-semibold tracking-tight">
             Keluar dari kelas?
         </h2>
 
-        <p
-            id="deskripsi-keluar-kelas"
-            class="mt-3 text-sm leading-6 text-stone-400"
-        >
+        <p id="deskripsi-keluar-kelas" class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
             Kamu tidak lagi dapat mengakses tugas, jadwal, dan pengumuman dari kelas ini.
         </p>
 
-        <div class="mt-5 rounded-2xl border border-stone-800 bg-stone-950 p-4">
-            <p class="text-lg font-semibold">
-                <?= e($namaKelas) ?>
-            </p>
+        <div class="mt-5 rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] p-4 dark:border-stone-800 dark:bg-stone-950">
+            <p class="break-words text-lg font-semibold"><?= e($namaKelas) ?></p>
         </div>
 
-        <div class="mt-5 flex items-center gap-3 rounded-2xl bg-lime-300/10 px-4 py-4 text-sm leading-6 text-lime-200">
-            <span class="shrink-0">
+        <div class="mt-5 flex items-start gap-3 rounded-2xl bg-[#ECFCCB] px-4 py-4 text-sm leading-6 text-[#365314] dark:bg-lime-300/10 dark:text-lime-200">
+            <span class="mt-0.5 shrink-0">
                 <?= icon('key', 'size-5') ?>
             </span>
-            <div class="flex gap-2">
-                <p class="font-medium">Akun PUTU tetap aktif. </p>
+            <div class="min-w-0 sm:flex sm:flex-wrap sm:gap-x-2">
+                <p class="font-medium">Akun PUTU tetap aktif.</p>
                 <p>Ini bukan keluar akun.</p>
             </div>
         </div>
@@ -172,20 +146,25 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
             <button
                 type="button"
                 id="batal-keluar-kelas"
-                class="button button-secondary w-full"
+                class="inline-flex min-h-11 w-full items-center justify-center rounded-2xl
+                       bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917]
+                       transition hover:bg-[#D6D3D1]
+                       dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
                 Tetap di kelas
             </button>
 
             <form action="<?= e(url('pengaturan')) ?>" method="POST">
                 <?= csrf_field() ?>
-
                 <input type="hidden" name="aksi" value="keluar_kelas">
                 <input type="hidden" name="id_kelas" value="<?= $kelasId ?>">
 
                 <button
                     type="submit"
-                    class="button w-full border border-red-400 bg-transparent! text-red-300! hover:bg-red-400/10"
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-2xl
+                           border border-[#B91C1C] bg-transparent px-5 py-3 text-sm font-bold
+                           text-[#B91C1C] transition hover:bg-red-50
+                           dark:border-red-400 dark:text-red-300 dark:hover:bg-red-400/10"
                 >
                     Keluar kelas
                 </button>
