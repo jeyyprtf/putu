@@ -97,6 +97,34 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .course-drawer::backdrop { background: rgb(0 0 0 / .6); }
 html:has(.course-drawer[open]) { overflow: hidden; }
 @keyframes course-drawer-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.putu-dialog {
+    width: min(33rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    overflow: auto;
+    padding: clamp(1rem, 4vw, 1.75rem);
+    border: 1px solid var(--color-stone-700, #44403c);
+    border-radius: 1.5rem;
+    background: var(--color-stone-950, #0c0a09);
+    color: var(--color-stone-100, #f5f5f4);
+}
+.putu-dialog::backdrop { background: rgb(0 0 0 / .65); }
+html:has(.putu-dialog[open]) { overflow: hidden; }
+.putu-picker { position: relative; display: block; }
+.putu-picker-value { display: none; }
+.putu-picker[data-ready] input:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.putu-picker[data-ready] input:not(:focus) + .putu-picker-value {
+    position: absolute;
+    inset: 0 2.5rem 0 1rem;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    pointer-events: none;
+    white-space: nowrap;
+}
+@supports not selector(input::-webkit-datetime-edit) {
+    .putu-picker[data-ready] input:not(:focus) + .putu-picker-value { display: none; }
+}
 .tag { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .65rem; font-size: .7rem; font-weight: 500; line-height: 1.4; }
 .task-deadline {
     background: light-dark(#ECFCCB, rgb(163 230 53 / .1));
@@ -588,3 +616,30 @@ html:not(.dark) .home-page :focus-visible {
         transition: none;
     }
 }
+
+/* Academic workspace: follow the saved theme for native controls and dialogs. */
+html:not(.dark) body[data-academic-theme] { color-scheme: light; }
+html:not(.dark) [data-academic-theme] .field {
+    border-color: #D6D3D1;
+    background: #FFFFFF;
+    color: #1C1917;
+}
+html:not(.dark) [data-academic-theme] .field::placeholder { color: #78716C; }
+html:not(.dark) [data-academic-theme] .field:focus {
+    border-color: #4F8A00;
+    outline-color: #4F8A00;
+}
+html:not(.dark) [data-academic-theme] .field:is([aria-invalid="true"], :user-invalid) { border-color: #B91C1C; }
+html:not(.dark) [data-academic-theme] :focus-visible { outline-color: #4D7C0F; }
+html:not(.dark) [data-academic-theme] .putu-dialog {
+    border-color: #D6D3D1;
+    background: #FFFFFF;
+    color: #1C1917;
+}
+html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0 0 0 / .45); }
+[data-academic-theme] .button-danger {
+    border: 1px solid light-dark(#FCA5A5, rgb(248 113 113 / .5));
+    background: light-dark(#FEE2E2, rgb(248 113 113 / .15));
+    color: light-dark(#991B1B, #FECACA);
+}
+[data-academic-theme] .button-danger:hover { background: light-dark(#FECACA, rgb(248 113 113 / .25)); }

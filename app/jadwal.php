@@ -3,20 +3,19 @@
 function jadwal_daftar(int $kelasId): array
 {
     $baris = db_all(
-        "SELECT j.id_jadwal, j.hari, j.jenis_pertemuan,
+        "SELECT j.id_jadwal, j.hari, j.mode_pertemuan, j.tautan_pertemuan,
                 to_char(j.jam_mulai, 'HH24:MI') AS jam_mulai,
                 to_char(j.jam_selesai, 'HH24:MI') AS jam_selesai,
                 m.nama_matkul, d.nama_dosen, r.nama_ruangan, r.gedung
          FROM jadwal_kuliah AS j
          JOIN mata_kuliah AS m ON m.id_matkul = j.id_matkul AND m.id_kelas = j.id_kelas
-         JOIN dosen AS d ON d.id_dosen = j.id_dosen AND d.id_kelas = j.id_kelas
-         JOIN ruangan AS r ON r.id_ruangan = j.id_ruangan AND r.id_kelas = j.id_kelas
+         LEFT JOIN dosen AS d ON d.id_dosen = COALESCE(m.id_dosen, j.id_dosen) AND d.id_kelas = j.id_kelas
+         LEFT JOIN ruangan AS r ON r.id_ruangan = j.id_ruangan AND r.id_kelas = j.id_kelas
          WHERE j.id_kelas = :kelas
          ORDER BY j.hari, j.jam_mulai, j.id_jadwal",
         ['kelas' => $kelasId]
     );
 
-    $labelJenis = ['teori' => 'Teori', 'praktikum' => 'Praktikum'];
     return array_map(static fn(array $item): array => [
         'id'       => (int) $item['id_jadwal'],
         'day'      => (int) $item['hari'] - 1, // Database 1–7, tampilan 0–6.
@@ -24,9 +23,10 @@ function jadwal_daftar(int $kelasId): array
         'end'      => $item['jam_selesai'],
         'course'   => $item['nama_matkul'],
         'code'     => '',
-        'room'     => $item['nama_ruangan'] . ' · ' . $item['gedung'],
-        'lecturer' => $item['nama_dosen'],
-        'type'     => $labelJenis[$item['jenis_pertemuan']] ?? $item['jenis_pertemuan'],
+        'room'     => $item['nama_ruangan'] !== null ? $item['nama_ruangan'] . ' · ' . $item['gedung'] : null,
+        'lecturer' => $item['nama_dosen'] ?? 'Pengampu belum ditentukan',
+        'type'     => ucfirst($item['mode_pertemuan']),
+        'link'     => $item['tautan_pertemuan'],
     ], $baris);
 }
 
@@ -47,7 +47,6 @@ function jadwal_opsi(int $kelasId): array
 {
     return [
         'matkul' => db_all('SELECT id_matkul, nama_matkul FROM mata_kuliah WHERE id_kelas = :kelas ORDER BY nama_matkul', ['kelas' => $kelasId]),
-        'dosen' => db_all('SELECT id_dosen, nama_dosen FROM dosen WHERE id_kelas = :kelas ORDER BY nama_dosen', ['kelas' => $kelasId]),
         'ruangan' => db_all('SELECT id_ruangan, gedung, nama_ruangan FROM ruangan WHERE id_kelas = :kelas ORDER BY gedung, nama_ruangan', ['kelas' => $kelasId]),
     ];
 }
@@ -56,10 +55,11 @@ function jadwal_opsi(int $kelasId): array
 function jadwal_ambil(int $kelasId, int $id): ?array
 {
     $baris = db_all(
-        "SELECT j.id_matkul, j.id_dosen, j.id_ruangan, j.hari, j.jenis_pertemuan,
+        "SELECT j.id_matkul, j.id_ruangan, j.hari, j.mode_pertemuan, j.tautan_pertemuan, m.nama_matkul,
                 to_char(j.jam_mulai, 'HH24:MI') AS jam_mulai,
                 to_char(j.jam_selesai, 'HH24:MI') AS jam_selesai
          FROM jadwal_kuliah AS j
+         JOIN mata_kuliah m ON (m.id_kelas, m.id_matkul) = (j.id_kelas, j.id_matkul)
          WHERE j.id_kelas = :kelas AND j.id_jadwal = :id",
         ['kelas' => $kelasId, 'id' => $id]
     );
@@ -71,16 +71,13 @@ function jadwal_simpan(int $kelasId, int $id, array $data): void
 {
     $angka = ['options' => ['min_range' => 1]];
     $matkul = filter_var($data['id_matkul'] ?? null, FILTER_VALIDATE_INT, $angka);
-    $dosen = filter_var($data['id_dosen'] ?? null, FILTER_VALIDATE_INT, $angka);
-    $ruangan = filter_var($data['id_ruangan'] ?? null, FILTER_VALIDATE_INT, $angka);
     $hari = filter_var($data['hari'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 7]]);
-    $jenis = $data['jenis_pertemuan'] ?? '';
     $mulai = $data['jam_mulai'] ?? '';
     $selesai = $data['jam_selesai'] ?? '';
     $formatJam = '/^(?:[01]\d|2[0-3]):[0-5]\d$/D';
 
-    if ($kelasId < 1 || $id < 0 || !$matkul || !$dosen || !$ruangan || !$hari || !in_array($jenis, ['teori', 'praktikum'], true)) {
-        throw new InvalidArgumentException('Periksa pilihan mata kuliah, dosen, ruangan, hari, dan jenis kelas.');
+    if ($kelasId < 1 || $id < 0 || !$matkul || !$hari) {
+        throw new InvalidArgumentException('Periksa pilihan mata kuliah dan hari.');
     }
     if (!is_string($mulai) || !is_string($selesai) || !preg_match($formatJam, $mulai) || !preg_match($formatJam, $selesai)) {
         throw new InvalidArgumentException('Jam mulai dan selesai harus menggunakan format HH:MM.');
@@ -96,20 +93,7 @@ function jadwal_simpan(int $kelasId, int $id, array $data): void
         // tidak sama-sama lolos pemeriksaan bentrok pada waktu yang bersamaan.
         $pdo->query('SELECT pg_advisory_xact_lock(730021)');
 
-        $cekMatkul = $pdo->prepare('SELECT 1 FROM mata_kuliah WHERE id_matkul = :matkul AND id_kelas = :kelas FOR SHARE');
-        $cekMatkul->execute(['matkul' => $matkul, 'kelas' => $kelasId]);
-        if (!$cekMatkul->fetchColumn()) {
-            throw new InvalidArgumentException('Mata kuliah tidak tersedia untuk kelasmu.');
-        }
-
-        $cekPilihan = $pdo->prepare(
-            'SELECT 1 FROM dosen AS d JOIN ruangan AS r USING (id_kelas)
-             WHERE d.id_kelas = :kelas AND d.id_dosen = :dosen AND r.id_ruangan = :ruangan'
-        );
-        $cekPilihan->execute(['kelas' => $kelasId, 'dosen' => $dosen, 'ruangan' => $ruangan]);
-        if (!$cekPilihan->fetchColumn()) {
-            throw new InvalidArgumentException('Dosen atau ruangan tidak tersedia untuk kelasmu.');
-        }
+        $pertemuan = jadwal_validasi_pertemuan($kelasId, $matkul, $data);
 
         $cekBentrok = $pdo->prepare(
             'SELECT 1 FROM jadwal_kuliah AS j
@@ -125,16 +109,31 @@ function jadwal_simpan(int $kelasId, int $id, array $data): void
         if ($cekBentrok->fetchColumn()) {
             throw new InvalidArgumentException('Jam tersebut bentrok dengan jadwal kelasmu.');
         }
+        if (jadwal_sementara_tersedia() && db_one(
+            "SELECT 1 FROM jadwal_sementara s
+             WHERE s.id_kelas = :kelas AND s.tanggal >= :hari_ini
+               AND EXTRACT(ISODOW FROM s.tanggal) = :hari
+               AND s.jam_mulai < CAST(:selesai AS time) AND s.jam_selesai > CAST(:mulai AS time)
+               AND NOT EXISTS (
+                   SELECT 1 FROM jadwal_sementara a
+                   WHERE a.id_kelas = s.id_kelas AND a.id_jadwal_asal = :id AND a.tanggal_asal = s.tanggal
+               )
+             LIMIT 1",
+            ['kelas' => $kelasId, 'hari_ini' => (new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d'), 'hari' => $hari,
+             'mulai' => $mulai, 'selesai' => $selesai, 'id' => $id]
+        )) {
+            throw new InvalidArgumentException('Jam tersebut bentrok dengan jadwal sementara kelasmu.');
+        }
 
-        $params = ['kelas' => $kelasId, 'matkul' => $matkul, 'dosen' => $dosen, 'ruangan' => $ruangan, 'hari' => $hari,
-                   'mulai' => $mulai, 'selesai' => $selesai, 'jenis' => $jenis];
+        $params = $pertemuan + ['kelas' => $kelasId, 'matkul' => $matkul, 'hari' => $hari,
+                                  'mulai' => $mulai, 'selesai' => $selesai];
         if ($id === 0) {
-            $sql = 'INSERT INTO jadwal_kuliah (id_kelas, id_matkul, id_dosen, id_ruangan, hari, jam_mulai, jam_selesai, jenis_pertemuan)
-                    VALUES (:kelas, :matkul, :dosen, :ruangan, :hari, :mulai, :selesai, :jenis)';
+            $sql = 'INSERT INTO jadwal_kuliah (id_kelas, id_matkul, id_ruangan, hari, jam_mulai, jam_selesai, mode_pertemuan, tautan_pertemuan)
+                    VALUES (:kelas, :matkul, :ruang, :hari, :mulai, :selesai, :mode, :tautan)';
         } else {
             $sql = 'UPDATE jadwal_kuliah AS j
-                    SET id_matkul = :matkul, id_dosen = :dosen, id_ruangan = :ruangan,
-                        hari = :hari, jam_mulai = :mulai, jam_selesai = :selesai, jenis_pertemuan = :jenis
+                    SET id_matkul = :matkul, id_ruangan = :ruang, hari = :hari,
+                        jam_mulai = :mulai, jam_selesai = :selesai, mode_pertemuan = :mode, tautan_pertemuan = :tautan
                     WHERE j.id_kelas = :kelas AND j.id_jadwal = :id';
             $params['id'] = $id;
         }
@@ -152,6 +151,42 @@ function jadwal_simpan(int $kelasId, int $id, array $data): void
     }
 }
 
+/** Validasi pertemuan rutin dan sementara dengan aturan yang sama. */
+function jadwal_validasi_pertemuan(int $kelasId, int $matkul, array $data): array
+{
+    $mode = $data['mode_pertemuan'] ?? '';
+    if (!in_array($mode, ['daring', 'luring'], true)) {
+        throw new InvalidArgumentException('Pilih jenis pertemuan Daring atau Luring.');
+    }
+    $mataKuliah = db_one(
+        'SELECT id_dosen FROM mata_kuliah WHERE id_kelas = :kelas AND id_matkul = :matkul FOR SHARE',
+        ['kelas' => $kelasId, 'matkul' => $matkul]
+    );
+    if (!$mataKuliah) {
+        throw new InvalidArgumentException('Mata kuliah tidak tersedia untuk kelasmu.');
+    }
+    if ($mataKuliah['id_dosen'] === null) {
+        throw new InvalidArgumentException('Pilih dosen pengampu di halaman Mata kuliah sebelum menyimpan jadwal.');
+    }
+
+    if ($mode === 'daring') {
+        $tautan = trim((string) ($data['tautan_pertemuan'] ?? ''));
+        if ($tautan !== '' && (strlen($tautan) > 2048 || !filter_var($tautan, FILTER_VALIDATE_URL)
+            || !in_array(strtolower(parse_url($tautan, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true)
+            || parse_url($tautan, PHP_URL_USER) !== null)) {
+            throw new InvalidArgumentException('Tautan pertemuan harus berupa URL HTTP atau HTTPS yang valid.');
+        }
+        return ['mode' => $mode, 'ruang' => null, 'tautan' => $tautan === '' ? null : $tautan];
+    }
+
+    $ruang = filter_var($data['id_ruangan'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$ruang || !db_one('SELECT 1 FROM ruangan WHERE id_kelas = :kelas AND id_ruangan = :ruang',
+        ['kelas' => $kelasId, 'ruang' => $ruang])) {
+        throw new InvalidArgumentException('Pilih ruangan dari kelasmu untuk pertemuan luring.');
+    }
+    return ['mode' => $mode, 'ruang' => $ruang, 'tautan' => null];
+}
+
 function jadwal_hapus(int $kelasId, int $id): bool
 {
     return db_exec(
@@ -159,3 +194,5 @@ function jadwal_hapus(int $kelasId, int $id): bool
         ['kelas' => $kelasId, 'id' => $id]
     ) === 1;
 }
+
+require_once __DIR__ . '/jadwalSementara.php';

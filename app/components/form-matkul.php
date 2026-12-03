@@ -13,3 +13,22 @@
     <input class="field" type="number" name="semester" min="1" max="32767" required
            value="<?= e((string) $form['semester']) ?>">
 </label>
+<label class="grid gap-2 text-sm font-medium">
+    Dosen pengampu
+    <select class="field" name="id_dosen" data-pilihan-dosen required>
+        <?php $dosenDipilih = (string) ($form['id_dosen'] ?? ($dosenKelas === [] ? 'baru' : '')); ?>
+        <option value="">Pilih dosen</option>
+        <?php foreach ($dosenKelas as $dosen): ?>
+            <option value="<?= (int) $dosen['id_dosen'] ?>" <?= $dosenDipilih === (string) $dosen['id_dosen'] ? 'selected' : '' ?>>
+                <?= e($dosen['nama_dosen']) ?>
+            </option>
+        <?php endforeach; ?>
+        <option value="baru" <?= $dosenDipilih === 'baru' || ($dosenDipilih === '' && $dosenKelas === []) ? 'selected' : '' ?>>
+            Tambah dosen baru
+        </option>
+    </select>
+</label>
+<label class="grid gap-2 text-sm font-medium" data-nama-dosen-baru>
+    Nama dosen baru
+    <input class="field" type="text" name="nama_dosen" maxlength="100" value="<?= e($form['nama_dosen'] ?? '') ?>">
+</label>

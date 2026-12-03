@@ -202,6 +202,7 @@
             for (const section of all('[data-schedule-day]')) section.hidden = view === 'daily' && section.dataset.scheduleDay !== selectedDay;
             for (const button of all('[data-schedule-view]')) button.setAttribute('aria-pressed', String(button.dataset.scheduleView === view));
             for (const button of all('[data-day]')) button.setAttribute('aria-pressed', String(button.dataset.day === selectedDay));
+            schedule.dataset.selectedDate = one(`[data-schedule-day="${selectedDay}"]`)?.dataset.scheduleDate || '';
             one('#day-picker').hidden = view !== 'daily';
             one('#schedule-feedback').textContent = view === 'daily' ? `Jadwal ${one(`[data-day="${selectedDay}"]`).getAttribute('aria-label')}` : 'Jadwal satu minggu';
         };
@@ -716,3 +717,141 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     showSlide(0);
     restartAutoplay();
 });
+
+(() => {
+    const syncPertemuan = (form) => {
+        const mode = form.querySelector('[data-jenis-pertemuan] input:checked')?.value;
+        const ruangan = form.elements.id_ruangan;
+        const tautan = form.querySelector('[data-tautan-pertemuan]');
+        ruangan.disabled = mode !== 'luring';
+        ruangan.required = mode === 'luring';
+        tautan.hidden = mode !== 'daring';
+        tautan.querySelector('input').disabled = tautan.hidden;
+    };
+
+    const syncDosen = (select) => {
+        const nama = select.form.querySelector('[data-nama-dosen-baru]');
+        nama.hidden = select.value !== 'baru';
+        const input = nama.querySelector('input');
+        input.disabled = nama.hidden;
+        input.required = !nama.hidden;
+    };
+
+    const syncForm = (root) => {
+        root.querySelectorAll('[data-jenis-pertemuan]').forEach(fields => syncPertemuan(fields.form));
+        root.querySelectorAll('[data-pilihan-dosen]').forEach(syncDosen);
+    };
+
+    document.addEventListener('change', (event) => {
+        if (event.target.matches('[data-jenis-pertemuan] input')) syncPertemuan(event.target.form);
+        if (event.target.matches('[data-pilihan-dosen]')) syncDosen(event.target);
+    });
+    syncForm(document);
+
+    const dialog = document.getElementById('putu-form-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+
+    const headers = { 'X-PUTU-Dialog': '1' };
+    const dateFormat = new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    });
+    const showPickerValue = (input) => {
+        const picker = input.closest('.putu-picker');
+        if (!picker) return;
+        picker.querySelector('.putu-picker-value').textContent = input.type === 'date'
+            ? (input.value ? dateFormat.format(new Date(input.value + 'T00:00:00Z')) : 'Pilih tanggal')
+            : (input.value || '--:--');
+        picker.setAttribute('data-ready', '');
+    };
+    let opening = false;
+    let submitting = false;
+
+    const loadFragment = async (url, options = {}) => {
+        const response = await fetch(url, { headers, ...options });
+        const locationHeader = response.headers.get('X-PUTU-Location');
+        if (locationHeader || response.redirected) {
+            window.location.assign(locationHeader || response.url);
+            return false;
+        }
+        const content = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fragment = content.querySelector('[data-dialog-fragment]');
+        if (!fragment) throw new Error('Form tidak tersedia');
+        dialog.replaceChildren(fragment);
+        syncForm(dialog);
+        dialog.querySelectorAll('.putu-picker input').forEach(showPickerValue);
+        if (!dialog.open) dialog.showModal();
+        dialog.querySelector('h2')?.focus({ preventScroll: true });
+        return true;
+    };
+
+    document.addEventListener('click', async (event) => {
+        const link = event.target.closest('a[data-putu-dialog]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+            event.shiftKey || event.altKey) return;
+
+        event.preventDefault();
+        if (opening || submitting || dialog.open) return;
+        opening = true;
+        const url = new URL(link.href);
+        const schedule = document.getElementById('schedule-list');
+        if (link.hasAttribute('data-schedule-add') && schedule?.dataset.selectedDate) {
+            url.searchParams.set('tanggal', schedule.dataset.selectedDate);
+        }
+        try {
+            await loadFragment(url.href);
+        } catch {
+            window.location.assign(url.href);
+        } finally {
+            opening = false;
+        }
+    });
+
+    dialog.addEventListener('click', (event) => {
+        if (event.target.closest('[data-dialog-cancel]') && !submitting) {
+            event.preventDefault();
+            dialog.close();
+        }
+    });
+
+    dialog.addEventListener('cancel', (event) => {
+        if (submitting) event.preventDefault();
+    });
+
+    dialog.addEventListener('input', (event) => showPickerValue(event.target));
+
+    dialog.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (!form.matches('form[data-dialog-post]')) return;
+        event.preventDefault();
+        if (submitting) return;
+        submitting = true;
+        const button = event.submitter;
+        if (button) button.disabled = true;
+        try {
+            await loadFragment(form.action, { method: 'POST', body: new FormData(form) });
+        } catch {
+            const alert = dialog.querySelector('[data-dialog-network-error]');
+            if (alert) alert.hidden = false;
+        } finally {
+            submitting = false;
+            if (button) button.disabled = false;
+        }
+    });
+})();
+
+document.addEventListener('change', (event) => {
+    if (!event.target.matches('[data-change-kind]')) return;
+    const fields = event.target.form.querySelector('[data-change-fields]');
+    fields.disabled = fields.hidden = event.target.value === 'ditiadakan';
+});
+
+document.querySelectorAll('dialog[data-auto-dialog]').forEach((dialog) => {
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+});
+const autoOpenForm = document.querySelector('[data-dialog-auto-open]');
+if (autoOpenForm) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('buka');
+    history.replaceState(history.state, '', url.href);
+    autoOpenForm.click();
+}

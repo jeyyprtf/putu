@@ -12,14 +12,14 @@ $kelasId = (int) $user['id_kelas'];
 
 // 2. Indeks hari ini (0 = Senin ... 6 = Minggu)
 $days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-$todayIndex = (int) (new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta')))->format('N') - 1;
+$hariIni = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
+$todayIndex = (int) $hariIni->format('N') - 1;
 
 // 3. Muat jadwal hari ini dari database
 $todayClasses = [];
 try {
-    $jadwalSemua = jadwal_daftar($kelasId);
-    $classesByDay = jadwal_per_hari($jadwalSemua);
-    $todayClasses = $classesByDay[$todayIndex] ?? [];
+    $todayClasses = array_values(array_filter(jadwal_agenda($kelasId, $hariIni, $hariIni),
+        static fn(array $kelas): bool => empty($kelas['asal'])));
 } catch (Throwable $e) {
     error_log('[dashboard:jadwal] ' . $e->getMessage());
 }
@@ -131,10 +131,18 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                                     <p class="mt-1 text-xs text-[#57534E] dark:text-stone-400"><?= e($class['end']) ?></p>
                                 </div>
                                 <div class="min-w-0">
-                                    <h3 class="break-words text-sm font-medium leading-5"><?= e($class['course']) ?></h3>
+                                    <h3 class="break-words text-sm font-medium leading-5">
+                                        <?= e($class['course']) ?>
+                                    </h3>
                                     <p class="mt-1 break-words text-xs leading-5 text-[#57534E] dark:text-stone-400">
-                                        <?= e($class['type']) ?> · <?= e($class['room']) ?>
+                                        <?= e($class['type']) ?>
+                                        <?php if ($class['room'] !== null): ?> · <?= e($class['room']) ?><?php endif; ?>
+                                        · <?= e($class['lecturer']) ?>
                                     </p>
+                                    <?php if ($class['link'] !== null): ?>
+                                        <a href="<?= e($class['link']) ?>" target="_blank" rel="noopener noreferrer"
+                                           class="mt-1 inline-block text-xs text-[#365314] dark:text-lime-300 underline underline-offset-4">Buka tautan pertemuan</a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>

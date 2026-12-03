@@ -8,8 +8,8 @@ function jadwal_admin_daftar(int $kelasId): array
                           to_char(j.jam_mulai, 'HH24:MI') AS mulai, to_char(j.jam_selesai, 'HH24:MI') AS selesai
                    FROM jadwal_kuliah j
                    JOIN mata_kuliah m ON m.id_matkul = j.id_matkul AND m.id_kelas = j.id_kelas
-                   JOIN dosen d ON d.id_dosen = j.id_dosen AND d.id_kelas = j.id_kelas
-                   JOIN ruangan r ON r.id_ruangan = j.id_ruangan AND r.id_kelas = j.id_kelas
+                   LEFT JOIN dosen d ON d.id_dosen = COALESCE(m.id_dosen, j.id_dosen) AND d.id_kelas = j.id_kelas
+                   LEFT JOIN ruangan r ON r.id_ruangan = j.id_ruangan AND r.id_kelas = j.id_kelas
                    WHERE j.id_kelas = :kelas ORDER BY j.hari, j.jam_mulai, j.id_jadwal", ['kelas' => $kelasId]);
 }
 

@@ -34,12 +34,18 @@ PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, da
 
    Template **Confirm signup** memakai `{{ .ConfirmationURL }}`. Untuk template **Reset password**, gunakan tautan `{{ .RedirectTo }}?token_hash={{ .TokenHash }}`. SMTP bawaan Supabase terbatas pada alamat anggota tim proyek. Siapkan SMTP sendiri untuk pengguna umum. [URL Auth](https://supabase.com/docs/guides/auth/redirect-urls) · [Template email](https://supabase.com/docs/guides/auth/auth-email-templates) · [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-4. **Nyalakan aplikasi.** Buka [http://127.0.0.1:8000](http://127.0.0.1:8000), daftar, konfirmasi email, lalu masuk. Buat kelas pertama untuk mendapat peran admin. Tambahkan mata kuliah, dosen, dan ruangan sebelum membuat jadwal. Salin kode gabung di **Profil & pengaturan** untuk mengajak anggota.
+4. **Nyalakan aplikasi.** Buka [http://127.0.0.1:8000](http://127.0.0.1:8000), daftar, konfirmasi email, lalu masuk. Buat kelas pertama untuk mendapat peran admin. Pilih atau buat dosen pengampu saat menambah mata kuliah. Tambah ruangan jika ada pertemuan Luring. Salin kode gabung di **Profil & pengaturan** untuk mengajak anggota.
 
    ```bash
    php tests/db.php
    php -S 127.0.0.1:8000 -t public public/index.php
    ```
+
+### Upgrade jadwal pada database yang sudah dipakai
+
+Jalankan [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) jika tabel jadwal sementara belum terpasang, lalu jalankan [JADWAL_DARING_LURING.sql](docs/JADWAL_DARING_LURING.sql) sebelum memakai kode terbaru. Jika tabel jadwal sementara sudah memiliki kolom `status`, langsung jalankan migrasi Daring/Luring. Jika tabel versi awal belum memiliki kolom tersebut, periksa skema dan cadangkan datanya sebelum melanjutkan.
+
+Jadwal lama akan berstatus Luring. Mata kuliah yang riwayatnya memakai satu dosen mendapat pengampu tersebut secara otomatis. Untuk mata kuliah dengan beberapa dosen di riwayat atau tanpa riwayat, pilih pengampu di **Admin → Mata kuliah**.
 
 ### Deploy dan notifikasi
 
@@ -98,12 +104,18 @@ PUTU is an academic workspace for tracking assignments, class schedules, and ann
 
    Use `{{ .ConfirmationURL }}` in the **Confirm signup** template. Use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}` for the link in the **Reset password** template. Supabase's built-in SMTP only sends to project team members. Configure your own SMTP service for general signups. [Auth URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Email templates](https://supabase.com/docs/guides/auth/auth-email-templates) · [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-4. **Start the app.** Open [http://127.0.0.1:8000](http://127.0.0.1:8000), register, confirm your email, and log in. Create a class to become its admin. Add a course, lecturer, and room before creating a schedule. Copy the join code from **Profil & pengaturan** to invite other members.
+4. **Start the app.** Open [http://127.0.0.1:8000](http://127.0.0.1:8000), register, confirm your email, and log in. Create a class to become its admin. Select or create a lecturer when adding a course. Add a room for in-person meetings. Copy the join code from **Profil & pengaturan** to invite other members.
 
    ```bash
    php tests/db.php
    php -S 127.0.0.1:8000 -t public public/index.php
    ```
+
+### Upgrade scheduling on an existing database
+
+Run [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) if the temporary schedule table is missing, then run [JADWAL_DARING_LURING.sql](docs/JADWAL_DARING_LURING.sql) before using the updated app. If the temporary schedule table already has a `status` column, run the online/in-person migration directly. If an early version of the table lacks that column, inspect its schema and back up its data before continuing.
+
+Existing meetings become in-person. Courses with one lecturer in their schedule history receive that lecturer automatically. For courses with multiple historical lecturers or no schedule history, select a lecturer in **Admin → Mata kuliah**.
 
 ### Deployment and notifications
 
