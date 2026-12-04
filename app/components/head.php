@@ -5,6 +5,8 @@ $versionedAsset = static fn (string $path): string =>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c0a09">
+<link rel="manifest" href="<?= e(asset('manifest.webmanifest')) ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="<?= e(asset('public/assets/icons/putu-180.png')) ?>">
 <title>PUTU | <?= e($title) ?></title>
 <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
@@ -12,6 +14,7 @@ $versionedAsset = static fn (string $path): string =>
 <script>
     (() => {
         const root = document.documentElement;
+        const themeColor = document.querySelector('meta[name="theme-color"]');
         const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
         let preference = null;
 
@@ -23,6 +26,7 @@ $versionedAsset = static fn (string $path): string =>
         function applyTheme() {
             const isDark = preference === null ? systemTheme.matches : preference === 'dark';
             root.classList.toggle('dark', isDark);
+            themeColor.content = isDark ? '#0c0a09' : '#f5f5f4';
         }
 
         applyTheme();

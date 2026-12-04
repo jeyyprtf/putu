@@ -1,6 +1,7 @@
 """Test PUTU's public entry point against a local HTTP server."""
 from http.cookiejar import CookieJar
 from pathlib import Path
+import json
 import re
 import sys
 from urllib.error import HTTPError
@@ -33,6 +34,8 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
     assert code == 200 and b"<!doctype html>" in body.lower(), path
     assert re.search(rb'href="/resources/css/app\.css\?v=[0-9a-f]{12}"', body), path
     assert re.search(rb'src="/public/assets/js/app\.js\?v=[0-9a-f]{12}"', body), path
+    assert b'rel="manifest" href="/manifest.webmanifest"' in body, path
+    assert b'rel="apple-touch-icon" sizes="180x180" href="/public/assets/icons/putu-180.png"' in body, path
 
 for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php",
              "/app/pages/admin/jadwal.php", "/app/pages/admin/tugas.php"):
@@ -57,6 +60,8 @@ code, _, body = request("/app/pages/lupa-password.php", "POST", b"email=test%40e
 assert code == 200 and b"Sesi form kedaluwarsa" in body
 
 assets = {
+    "/manifest.webmanifest": "application/manifest+json",
+    "/public/assets/icons/putu-180.png": "image/png",
     "/resources/css/app.css": "text/css",
     "/public/assets/images/library-study.jpg": "image/jpeg",
     "/public/assets/images/hero-reminder-dashboard.webp": "image/webp",
@@ -72,6 +77,15 @@ for path, content_type in assets.items():
     code, headers, body = request(path + "?v=test")
     assert code == 200 and headers.get_content_type() == content_type, path
     assert body == (repo / path.lstrip("/")).read_bytes(), path
+
+manifest = json.loads(request("/manifest.webmanifest")[2])
+assert manifest["display"] == "standalone"
+assert request("/" + manifest["start_url"].removeprefix("./"))[1]["Location"] == "/app/pages/login.php"
+for icon in manifest["icons"]:
+    code, headers, body = request("/" + icon["src"])
+    assert code == 200 and headers.get_content_type() == "image/png", icon["src"]
+    dimensions = tuple(int.from_bytes(body[i:i+4], "big") for i in (16, 20))
+    assert dimensions == tuple(map(int, icon["sizes"].split("x"))), icon["src"]
 
 code, headers, body = request("/notification-sw.js", "HEAD")
 assert code == 200 and int(headers["Content-Length"]) > 0 and body == b""

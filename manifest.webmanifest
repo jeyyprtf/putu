@@ -1,0 +1,25 @@
+{
+    "id": "./",
+    "name": "PUTU",
+    "short_name": "PUTU",
+    "lang": "id",
+    "description": "Tugas, jadwal kuliah, dan pengumuman kelas.",
+    "start_url": "./app/pages/dashboard.php",
+    "scope": "./",
+    "display": "standalone",
+    "theme_color": "#0c0a09",
+    "background_color": "#0c0a09",
+    "icons": [
+        {
+            "src": "public/assets/icons/putu-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "public/assets/icons/putu-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

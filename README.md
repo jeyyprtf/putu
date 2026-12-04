@@ -53,6 +53,12 @@ Jadwal lama akan berstatus Luring. Mata kuliah yang riwayatnya memakai satu dose
 - Sesuaikan `APP_URL`, kedua callback Auth, **Site URL**, dan **Redirect URLs** ke domain deployment. Gunakan environment proses PHP atau `app/config/database.local.php` jika dibutuhkan. Urutan konfigurasi adalah environment proses → config PHP lokal → `.env`. Jika config PHP lokal berisi nilai, isi semua konfigurasi lokal di sana atau di environment proses.
 - Untuk notifikasi, atur bot Telegram dan/atau gateway Node. Web Push dan WhatsApp memakai gateway, sedangkan worker PHP menjalankan pengingat dan pengumuman. Simpan direktori state notifikasi di volume privat yang persisten. Ikuti [panduan notifikasi](docs/NOTIFICATIONS.md) untuk menyalakan worker, Web Push, dan pairing WhatsApp.
 
+### Pasang di Layar Utama
+
+Di Safari iPhone atau iPad, buka PUTU, ketuk **Bagikan → Tambahkan ke Layar Utama**, lalu biarkan **Buka sebagai App Web** aktif jika muncul. Ikon PUTU akan membuka dashboard atau mengarahkan ke login jika belum masuk. Pada iOS/iPadOS 16.4 ke atas, aktifkan notifikasi browser dari pengaturan PUTU setelah membuka aplikasi dari Layar Utama.
+
+Jika Nginx memakai allowlist tambahan, izinkan `/manifest.webmanifest` dan tiga ikon PNG `putu-180.png`, `putu-192.png`, serta `putu-512.png` di `/public/assets/icons/`.
+
 ### Uji dan kontribusi
 
 Dengan server pengembangan berjalan, jalankan tes ini dari terminal lain. `python3` diperlukan untuk tes HTTP.
