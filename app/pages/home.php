@@ -101,7 +101,7 @@ $sharedFeatures = [
                 <div class="putu-stage" tabindex="0" aria-label="Gunakan tombol panah untuk menggeser pratinjau">
                     <?php foreach ($heroSlides as $index => $slide): ?>
                         <img
-                            src="<?= e(asset('public/assets/images/' . $slide['image'])) ?>"
+                            src="<?= e(asset('public/assets/images/' . $slide['image']) . '?v=20261204') ?>"
                             alt="<?= e($slide['alt']) ?>"
                             class="putu-slide"
                             data-position="<?= $index === 0 ? 'active' : 'hidden' ?>"
@@ -233,7 +233,7 @@ $sharedFeatures = [
                                 </div>
                                 <div class="putu-visual">
                                     <img
-                                        src="<?= e(asset('public/assets/images/' . $slide['image'])) ?>"
+                                        src="<?= e(asset('public/assets/images/' . $slide['image']) . '?v=20261204') ?>"
                                         alt="<?= e($slide['alt']) ?>"
                                         draggable="false"
                                     >
