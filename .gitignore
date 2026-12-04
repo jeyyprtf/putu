@@ -4,6 +4,7 @@ app/config/telegram.local.php
 .env
 .env.*
 !.env.example
+/vendor/
 
 # OS / editor
 .DS_Store
