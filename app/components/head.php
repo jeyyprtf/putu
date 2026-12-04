@@ -5,7 +5,7 @@ $versionedAsset = static fn (string $path): string =>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c0a09">
-<link rel="manifest" href="<?= e(asset('manifest.webmanifest')) ?>">
+<link rel="manifest" href="<?= e($versionedAsset('manifest.webmanifest')) ?>">
 <link rel="apple-touch-icon" sizes="180x180" href="<?= e(asset('public/assets/icons/putu-180.png')) ?>">
 <title>PUTU | <?= e($title) ?></title>
 <style type="text/tailwindcss">

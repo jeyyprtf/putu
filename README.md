@@ -4,7 +4,7 @@
 
 ## Bahasa Indonesia
 
-PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, dan mengikuti pengumuman kelas. Mahasiswa bisa membuat atau bergabung ke kelas, mencatat progres tugas pribadi, dan memperbarui profil. Admin mengelola anggota, mata kuliah, dosen, ruangan, jadwal, tugas, dan pengumuman kelasnya. Pengingat bisa dikirim lewat Telegram, browser, atau WhatsApp setelah kanalnya dihubungkan.
+PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, dan mengikuti pengumuman kelas. Mahasiswa bisa membuat atau bergabung ke kelas, mencatat progres tugas pribadi, dan memperbarui profil. Admin mengelola anggota, mata kuliah, dosen, ruangan, jadwal, tugas, dan pengumuman kelasnya. Pengingat tersedia lewat Telegram dan browser selama paket aktif. putu. Plus menambahkan WhatsApp.
 
 ### Jalankan di komputer lokal
 
@@ -47,6 +47,26 @@ Jalankan [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) jika tabel jadwal sem
 
 Jadwal lama akan berstatus Luring. Mata kuliah yang riwayatnya memakai satu dosen mendapat pengampu tersebut secara otomatis. Untuk mata kuliah dengan beberapa dosen di riwayat atau tanpa riwayat, pilih pengampu di **Admin → Mata kuliah**.
 
+### Paket putu. dan putu. Plus
+
+| Paket | Harga per kelas | Akses |
+| --- | --- | --- |
+| putu. | Rp0 selama 30 hari pertama | Tugas, jadwal, pengumuman, serta notifikasi Telegram dan browser |
+| putu. Plus | Rp24.000 untuk 1 bulan atau Rp120.000 untuk 6 bulan | Semua fitur putu. dan notifikasi WhatsApp |
+
+Kelas baru mendapat 30 hari gratis sejak dibuat. Setelah masa aktif habis, data akademik masih bisa dibaca. Aktifkan Plus untuk melanjutkan perubahan akademik dan pengiriman notifikasi. Pengaturan profil dan keanggotaan tetap dapat digunakan.
+
+Untuk database yang sudah dipakai, jalankan [PAKET_KELAS.sql](docs/PAKET_KELAS.sql) sekali sebelum memperbarui aplikasi web dan worker. Kelas lama mendapat 30 hari gratis sejak migrasi. Instalasi baru sudah memasang migrasi ini.
+
+Isi `PUTU_BILLING_WHATSAPP` dengan nomor pembayaran pengelola dalam format internasional tanpa `+`. Admin kelas memilih periode di **Profil & pengaturan → Paket kelas** untuk meminta instruksi transfer. Setelah memeriksa transfer di rekening penerima, pengelola PUTU mencatat referensi pembayaran yang unik dari terminal server.
+
+```bash
+php bin/putu-plus.php ID_KELAS 1 24000 REFERENSI_TRANSFER
+php bin/putu-plus.php ID_KELAS 6 120000 REFERENSI_TRANSFER
+```
+
+Jalankan satu perintah sesuai transfer yang diterima. Referensi transfer hanya bisa digunakan sekali. Plus langsung membuka WhatsApp. Durasi yang dibeli ditambahkan ke akhir paket yang masih aktif, atau dihitung dari waktu konfirmasi jika paket sudah habis.
+
 ### Deploy dan notifikasi
 
 - Gunakan HTTPS dan server web dengan PHP-FPM. Jadikan `public/` document root dan teruskan request ke `public/index.php` dengan path, query string, metode, dan status HTTPS asli. Router melayani halaman dan aset yang terdaftar. Lihat [panduan frontend](docs/FRONTEND.md) untuk rute.
@@ -65,12 +85,15 @@ Dengan server pengembangan berjalan, jalankan tes ini dari terminal lain. `pytho
 
 ```bash
 php tests/paths.php
+php tests/jadwal-sementara.php
 php tests/telegram-api.php
 python3 tests/public-router.py http://127.0.0.1:8000
 python3 tests/notification-developer.py
 ```
 
-Jalankan `php tests/telegram.php` hanya pada database kosong berakhiran `_test` dengan schema PUTU. Untuk menguji gateway, pasang dependensi dengan `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, lalu jalankan `node --test notification-gateway/gateway.test.cjs`.
+Jalankan `php tests/telegram.php` hanya pada database kosong berakhiran `_test` dengan schema PUTU. Tes mencakup masa aktif paket, transfer duplikat, batas akses WhatsApp, dan isolasi kelas tanpa mengirim notifikasi sungguhan. Untuk menguji gateway, pasang dependensi dengan `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, lalu jalankan `node --test notification-gateway/gateway.test.cjs`.
+
+Uji tampilan WebKit lokal mencakup form jadwal rutin, jadwal sementara, dan tenggat tugas pada lebar 320, 375, dan 390 px. Untuk verifikasi di iPhone, buka form tersebut di Safari, pilih tanggal dan jam, lalu simpan dan buka ulang untuk memastikan nilainya tersimpan.
 
 Mulai kontribusi dari issue atau pull request yang fokus. Jelaskan perubahan dan cara mengujinya. Agen coding bisa mulai dari [AGENTS.md](AGENTS.md) untuk arsitektur, batas akses, dan perintah pengujian.
 
@@ -80,7 +103,7 @@ Kode dan dokumentasi asli PUTU tersedia dengan [lisensi MIT](LICENSE). Foto perp
 
 ## English
 
-PUTU is an academic workspace for tracking assignments, class schedules, and announcements. Students can create or join a class, track their own assignment progress, and update their profile. Class admins manage members, courses, lecturers, rooms, schedules, assignments, and announcements. Users can connect Telegram, browser push, or WhatsApp for reminders.
+PUTU is an academic workspace for tracking assignments, class schedules, and announcements. Students can create or join a class, track their own assignment progress, and update their profile. Class admins manage members, courses, lecturers, rooms, schedules, assignments, and announcements. Active plans include Telegram and browser notifications. putu. Plus adds WhatsApp.
 
 ### Run locally
 
@@ -123,11 +146,37 @@ Run [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) if the temporary schedule 
 
 Existing meetings become in-person. Courses with one lecturer in their schedule history receive that lecturer automatically. For courses with multiple historical lecturers or no schedule history, select a lecturer in **Admin → Mata kuliah**.
 
+### Class plans
+
+| Plan | Price per class | Access |
+| --- | --- | --- |
+| putu. | Free for the first 30 days | Assignments, schedules, announcements, and Telegram and browser notifications |
+| putu. Plus | Rp24,000 for 1 month or Rp120,000 for 6 months | All putu. features and WhatsApp notifications |
+
+New classes get 30 free days from creation. Academic data stays readable after expiration, and profile and membership settings stay available. Activate Plus to resume academic changes and notification delivery.
+
+On an existing database, run [PAKET_KELAS.sql](docs/PAKET_KELAS.sql) once before updating the web app and worker. Existing classes get 30 free days from migration. Fresh installs include this migration.
+
+Set `PUTU_BILLING_WHATSAPP` to the operator's payment contact in international format without `+`. Class admins request transfer instructions from **Profil & pengaturan → Paket kelas**. After confirming receipt, run the command that matches the transfer on the server.
+
+```bash
+php bin/putu-plus.php CLASS_ID 1 24000 TRANSFER_REFERENCE
+php bin/putu-plus.php CLASS_ID 6 120000 TRANSFER_REFERENCE
+```
+
+Each transfer reference can be used once. Plus unlocks WhatsApp immediately. The purchased term extends any remaining class access or starts at confirmation if the plan has expired.
+
 ### Deployment and notifications
 
 - Use HTTPS and a web server with PHP-FPM. Set the document root to `public/` and send requests to `public/index.php`, preserving the original path, query string, HTTP method, and HTTPS state. The router serves allowlisted pages and assets. See the [frontend guide](docs/FRONTEND.md) for routes.
 - Set `APP_URL`, both Auth callback variables, **Site URL**, and **Redirect URLs** for your deployment domain. Use the PHP process environment or `app/config/database.local.php` if needed. Config precedence is process environment → local PHP config → `.env`. When a non-empty local PHP config is present, put all local settings there or in the process environment.
 - For notifications, configure a Telegram bot and/or the Node gateway. Web Push and WhatsApp use the gateway, and the PHP worker handles scheduled reminders and announcements. Store notification state on a persistent private volume. See the [notification guide](docs/NOTIFICATIONS.md) for the worker, Web Push, and WhatsApp pairing.
+
+### Add to Home Screen
+
+In Safari on iPhone or iPad, open PUTU and tap **Share → Add to Home Screen**. Keep **Open as Web App** enabled if shown. The icon opens the dashboard or takes signed-out users to login. Open the app from the Home Screen before enabling browser notifications in PUTU settings.
+
+If Nginx uses an additional allowlist, include `/manifest.webmanifest` and the three PNG icons `putu-180.png`, `putu-192.png`, and `putu-512.png` under `/public/assets/icons/`.
 
 ### Checks and contributions
 
@@ -135,12 +184,15 @@ With the development server running, run these in another terminal. The HTTP tes
 
 ```bash
 php tests/paths.php
+php tests/jadwal-sementara.php
 php tests/telegram-api.php
 python3 tests/public-router.py http://127.0.0.1:8000
 python3 tests/notification-developer.py
 ```
 
-Run `php tests/telegram.php` only against an empty database ending in `_test` with the PUTU schema installed. To check the gateway, install its dependencies with `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, then run `node --test notification-gateway/gateway.test.cjs`.
+Run `php tests/telegram.php` only against an empty database ending in `_test` with the PUTU schema installed. The test covers plan expiration, duplicate transfers, WhatsApp access, and class isolation without sending real notifications. To check the gateway, install its dependencies with `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, then run `node --test notification-gateway/gateway.test.cjs`.
+
+Local WebKit checks covered recurring schedules, temporary schedules, and assignment deadlines at widths of 320, 375, and 390 px. To verify on iPhone, open these forms in Safari, choose a date and time, save, and reopen each record to confirm the values were saved.
 
 Start with a focused issue or pull request. Describe the change and how you tested it. Coding agents should read [AGENTS.md](AGENTS.md) for the project layout, access boundaries, and test commands.
 

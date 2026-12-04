@@ -5,7 +5,7 @@ $title = 'Anggota Kelas';
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../anggota.php';
 
-$user = require_login();
+$user = require_login(allowExpiredWrites: true);
 $idUser = (int) $user['id_user'];
 
 $anggota = [];

@@ -30,7 +30,8 @@ function session_boot(string $name = SESSION_NAME, ?bool $secure = null): void
     session_set_cookie_params([
         'lifetime' => 0, // hilang saat browser ditutup
         'path'     => '/',
-        'secure'   => $secure ?? (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+        'secure'   => $secure ?? ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (function_exists('env') && parse_url(env('APP_URL', ''), PHP_URL_SCHEME) === 'https')),
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
@@ -66,7 +67,10 @@ function current_user(bool $refresh = false): ?array
     }
 
     $user = db_one(
-        'SELECT u.id_user, u.nama, u.email, u.role, u.id_kelas, k.nama_kelas, k.kode_gabung
+        'SELECT u.id_user, u.nama, u.email, u.role, u.id_kelas, k.nama_kelas, k.kode_gabung,
+                k.trial_until, k.plus_until,
+                GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP AS class_active,
+                COALESCE(k.plus_until > CURRENT_TIMESTAMP, FALSE) AS plus_active
          FROM users AS u
          LEFT JOIN kelas AS k ON k.id_kelas = u.id_kelas
          WHERE u.id_user = :id',
@@ -117,9 +121,9 @@ function logout_user(): void
 
 /**
  * Pagar halaman. Belum login -> /login. Login tapi belum punya kelas -> /gabung.
- * Halaman yang boleh diakses tanpa kelas (mis. gabung) memanggil require_login(false).
+ * Kelas yang kedaluwarsa masih bisa membaca data dan mengelola profil/keanggotaan.
  */
-function require_login(bool $needsClass = true): array
+function require_login(bool $needsClass = true, bool $allowExpiredWrites = false): array
 {
     $user = current_user();
 
@@ -128,6 +132,10 @@ function require_login(bool $needsClass = true): array
     }
     if ($needsClass && $user['id_kelas'] === null) {
         redirect(url('gabung'));
+    }
+    if ($needsClass && !$allowExpiredWrites && is_post() && !$user['class_active']) {
+        require_once __DIR__ . '/components/form-dialog.php';
+        form_dialog_redirect(url('pengaturan') . '#paket');
     }
 
     return $user;

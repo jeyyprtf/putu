@@ -752,17 +752,6 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     if (!dialog || typeof dialog.showModal !== 'function') return;
 
     const headers = { 'X-PUTU-Dialog': '1' };
-    const dateFormat = new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-    });
-    const showPickerValue = (input) => {
-        const picker = input.closest('.putu-picker');
-        if (!picker) return;
-        picker.querySelector('.putu-picker-value').textContent = input.type === 'date'
-            ? (input.value ? dateFormat.format(new Date(input.value + 'T00:00:00Z')) : 'Pilih tanggal')
-            : (input.value || '--:--');
-        picker.setAttribute('data-ready', '');
-    };
     let opening = false;
     let submitting = false;
 
@@ -778,7 +767,6 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
         if (!fragment) throw new Error('Form tidak tersedia');
         dialog.replaceChildren(fragment);
         syncForm(dialog);
-        dialog.querySelectorAll('.putu-picker input').forEach(showPickerValue);
         if (!dialog.open) dialog.showModal();
         dialog.querySelector('h2')?.focus({ preventScroll: true });
         return true;
@@ -816,8 +804,6 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     dialog.addEventListener('cancel', (event) => {
         if (submitting) event.preventDefault();
     });
-
-    dialog.addEventListener('input', (event) => showPickerValue(event.target));
 
     dialog.addEventListener('submit', async (event) => {
         const form = event.target;

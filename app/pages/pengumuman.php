@@ -5,7 +5,8 @@ $title = 'Pengumuman';
 require_once __DIR__ . '/../bootstrap.php';
 
 $user = require_login();
-$isAdmin = ($user['role'] ?? '') === 'admin';
+$isAdmin = $user['role'] === 'admin';
+$canManageAnnouncements = $isAdmin && $user['class_active'];
 $kelasId = (int) ($user['id_kelas'] ?? 0);
 if ($kelasId < 1) {
     http_response_code(403);
@@ -78,7 +79,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     Kabar kelas<span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <?php if ($isAdmin): ?>
+                <?php if ($canManageAnnouncements): ?>
                     <a href="<?= e(url('admin/pengumuman')) ?>" class="button page-add" aria-label="Tambah pengumuman">
                         <?= icon('plus', 'page-add-icon') ?>
                         <span class="page-add-label">Tambah pengumuman</span>
@@ -122,7 +123,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                         </span>
                         <h2 class="mt-4 text-lg font-semibold">Belum ada pengumuman.</h2>
                         <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                            <?= $isAdmin ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
+                            <?= $canManageAnnouncements ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -166,7 +167,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                 <?= e(date_id($item['tanggal'])) ?>
                             </span>
 
-                            <?php if ($isAdmin): ?>
+                            <?php if ($canManageAnnouncements): ?>
                                 <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0 lg:items-center">
                                     <a href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
                                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#D6D3D1] px-3 py-2 text-xs font-semibold text-[#57534E] transition hover:bg-[#EEECE9] lg:w-auto dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800">

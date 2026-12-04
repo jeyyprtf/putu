@@ -40,13 +40,18 @@ function notification_whatsapp_url(int $userId, string $sender): string
         throw new InvalidArgumentException('WhatsApp PUTU belum siap.');
     }
     $token = bin2hex(random_bytes(24));
-    db_exec(
+    $created = db_exec(
         "INSERT INTO putu_bot.accounts (id_user, wa_hash, wa_expires)
-         VALUES (:id, :hash, CURRENT_TIMESTAMP + INTERVAL '10 minutes')
+         SELECT u.id_user, :hash, CURRENT_TIMESTAMP + INTERVAL '10 minutes'
+         FROM public.users u JOIN public.kelas k USING (id_kelas)
+         WHERE u.id_user = :id AND k.plus_until > CURRENT_TIMESTAMP
          ON CONFLICT (id_user) DO UPDATE SET wa_hash = EXCLUDED.wa_hash, wa_expires = EXCLUDED.wa_expires
          WHERE putu_bot.accounts.wa_chat IS NULL",
         ['id' => $userId, 'hash' => hash('sha256', $token)]
     );
+    if (!$created) {
+        throw new InvalidArgumentException('WhatsApp hanya dapat ditautkan pada paket putu. Plus aktif dan jika akun belum terhubung.');
+    }
     return 'https://wa.me/' . $sender . '?text=' . rawurlencode('PUTU ' . $token);
 }
 
@@ -68,6 +73,8 @@ function notification_whatsapp_command(string $sender, string $chat, string $com
         'UPDATE putu_bot.accounts SET wa_chat = :chat, wa_sender = :sender, wa_connected_at = CURRENT_TIMESTAMP,
              wa_hash = NULL, wa_expires = NULL
          WHERE wa_hash = :hash AND wa_expires > CURRENT_TIMESTAMP AND wa_chat IS NULL
+           AND EXISTS (SELECT 1 FROM public.users u JOIN public.kelas k USING (id_kelas)
+                       WHERE u.id_user = accounts.id_user AND k.plus_until > CURRENT_TIMESTAMP)
            AND NOT EXISTS (SELECT 1 FROM putu_bot.accounts WHERE wa_chat = :existing)',
         ['chat' => $chat, 'sender' => $sender, 'hash' => hash('sha256', strtolower($match[1])), 'existing' => $chat]
     );

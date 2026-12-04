@@ -1,21 +1,26 @@
 <div class="mt-5 border-t border-stone-800 pt-5 space-y-3">
     <h3 class="text-sm font-semibold">WhatsApp</h3>
+    <?php if (!$user['plus_active']): ?>
+        <p class="text-sm text-stone-400">Tersedia dengan <a class="underline" href="#paket">putu. Plus</a>.</p>
+    <?php endif; ?>
     <?php if (!empty($telegram['wa_chat'])): ?>
-        <p class="text-sm text-stone-400"><?= ($gateway['sender'] ?? '') === $telegram['wa_sender'] ? 'Terhubung' : 'Pengirim sedang tidak tersedia' ?></p>
+        <?php if ($user['plus_active']): ?>
+            <p class="text-sm text-stone-400"><?= ($gateway['sender'] ?? '') === $telegram['wa_sender'] ? 'Terhubung' : 'Pengirim sedang tidak tersedia' ?></p>
+        <?php endif; ?>
         <form action="<?= e(url('pengaturan')) ?>" method="POST" class="flex flex-wrap gap-2">
             <?= csrf_field() ?>
-            <?php if (($gateway['sender'] ?? '') === $telegram['wa_sender']): ?>
+            <?php if ($user['plus_active'] && ($gateway['sender'] ?? '') === $telegram['wa_sender']): ?>
                 <button name="aksi" value="whatsapp_test" class="button button-secondary">Tes WhatsApp</button>
             <?php endif; ?>
             <button name="aksi" value="whatsapp_disconnect" class="button button-secondary">Putuskan WhatsApp</button>
         </form>
-    <?php elseif (!empty($gateway['sender'])): ?>
+    <?php elseif ($user['plus_active'] && !empty($gateway['sender'])): ?>
         <form action="<?= e(url('pengaturan')) ?>" method="POST" target="_blank" rel="noopener noreferrer">
             <?= csrf_field() ?>
             <button name="aksi" value="whatsapp_connect" class="button button-secondary">Hubungkan WhatsApp</button>
         </form>
         <p class="text-xs text-stone-400">Kirim pesan yang sudah terisi di WhatsApp, lalu muat ulang Pengaturan.</p>
-    <?php else: ?>
+    <?php elseif ($user['plus_active']): ?>
         <p class="text-sm text-stone-400">Nomor pengirim PUTU belum terhubung.</p>
     <?php endif; ?>
 </div>
@@ -25,11 +30,13 @@
         <p class="text-sm text-stone-400"><?= ($telegram['web_session'] ?? null) === ($_SESSION['notification_web'] ?? null) ? 'Aktif di browser ini' : 'Aktif di browser lain' ?></p>
         <form action="<?= e(url('pengaturan')) ?>" method="POST" class="flex flex-wrap gap-2">
             <?= csrf_field() ?>
-            <button name="aksi" value="web_test" class="button button-secondary">Tes browser</button>
+            <?php if ($user['class_active']): ?>
+                <button name="aksi" value="web_test" class="button button-secondary">Tes browser</button>
+            <?php endif; ?>
             <button name="aksi" value="web_disconnect" class="button button-secondary">Nonaktifkan browser</button>
         </form>
     <?php endif; ?>
-    <?php if (!empty($gateway['publicKey']) && (empty($telegram['web_subscription']) || ($telegram['web_session'] ?? null) !== ($_SESSION['notification_web'] ?? null))): ?>
+    <?php if ($user['class_active'] && !empty($gateway['publicKey']) && (empty($telegram['web_subscription']) || ($telegram['web_session'] ?? null) !== ($_SESSION['notification_web'] ?? null))): ?>
         <form id="web-push-form" action="<?= e(url('pengaturan')) ?>" method="POST" data-key="<?= e($gateway['publicKey']) ?>" data-worker="<?= e(asset('notification-sw.js')) ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="aksi" value="web_connect">
@@ -38,7 +45,7 @@
             <p class="mt-2 text-xs text-stone-400" role="status">Satu browser aktif per akun. Mengaktifkan browser ini menggantikan browser sebelumnya.</p>
         </form>
         <script defer src="<?= e(asset('public/assets/js/web-push.js')) ?>"></script>
-    <?php elseif (empty($gateway['publicKey'])): ?>
+    <?php elseif ($user['class_active'] && empty($gateway['publicKey'])): ?>
         <p class="text-sm text-stone-400">Layanan Web Push belum siap.</p>
     <?php endif; ?>
 </div>

@@ -114,6 +114,9 @@ function telegram_handle_update(array $update, callable $send): void
             'UPDATE putu_bot.accounts SET chat_id = :chat, connected_at = CURRENT_TIMESTAMP,
                  connect_hash = NULL, connect_expires = NULL
              WHERE connect_hash = :hash AND connect_expires > CURRENT_TIMESTAMP
+               AND EXISTS (SELECT 1 FROM public.users u JOIN public.kelas k USING (id_kelas)
+                           WHERE u.id_user = accounts.id_user
+                             AND GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP)
                AND NOT EXISTS (SELECT 1 FROM putu_bot.accounts WHERE chat_id = :existing)
              RETURNING id_user',
             ['chat' => $chatId, 'hash' => hash('sha256', $match[1]), 'existing' => $chatId]

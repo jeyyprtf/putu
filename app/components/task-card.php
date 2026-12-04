@@ -55,6 +55,7 @@
                 id="status-<?= e($task['id']) ?>"
                 name="status"
                 data-task-status
+                <?= $user['class_active'] ? '' : 'disabled' ?>
                 class="min-h-11 max-w-full rounded-4xl border border-[#D6D3D1] bg-white px-3 py-2 text-xs text-[#1C1917] dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
             >
                 <option value="todo" <?= $task['status'] === 'todo' ? 'selected' : '' ?>>
@@ -68,12 +69,12 @@
                 </option>
             </select>
 
-            <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-4xl bg-[#EEECE9] px-4 text-xs font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
+            <button type="submit" <?= $user['class_active'] ? '' : 'disabled' ?> class="inline-flex min-h-11 items-center justify-center rounded-4xl bg-[#EEECE9] px-4 text-xs font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] disabled:opacity-50 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
                 Simpan
             </button>
         </form>
 
-        <?php if (($user['role'] ?? '') === 'admin'): ?>
+        <?php if ($user['role'] === 'admin' && $user['class_active']): ?>
             <div class="grid grid-cols-2 gap-2 lg:flex lg:items-center">
                 <a
                     href="<?= e(url('admin/tugas', ['edit' => $task['id']])) ?>"

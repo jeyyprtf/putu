@@ -156,7 +156,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     <?= e($judul) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <?php if ($mode === 'daftar'): ?>
+                <?php if ($mode === 'daftar' && $user['class_active']): ?>
                     <a href="<?= e($addUrl) ?>" data-putu-dialog
                        <?= $jadwalTab && ($_GET['buka'] ?? '') === 'tambah' ? 'data-dialog-auto-open' : '' ?>
                        class="button page-add ml-auto" aria-label="<?= e('Tambah ' . $label) ?>">
@@ -228,20 +228,22 @@ if (form_dialog_request() && $mode !== 'daftar') {
                                         <?php endif; ?>
                                     </div>
 
-                                    <?php $editUrl = $jadwalTab ? url('admin/jadwal', ['id' => $row[$meta['id']], 'kembali' => 'admin'])
-                                        : url($route, ['tab' => $tab, 'mode' => 'edit', 'id' => $row[$meta['id']]]); ?>
-                                    <div class="flex shrink-0 gap-1 sm:gap-2">
-                                        <a href="<?= e($editUrl) ?>" data-putu-dialog
-                                           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6D3D1] dark:border-stone-700 px-3 text-xs font-semibold text-[#44403C] dark:text-stone-300 hover:bg-[#EEECE9] dark:hover:bg-stone-800">
-                                            <?= icon('edit', 'size-4') ?> Edit
-                                        </a>
-                                        <?php $hapusUrl = $jadwalTab ? url('admin/jadwal', ['id' => $row[$meta['id']], 'kembali' => 'admin', 'hapus' => '1'])
-                                            : url($route, ['tab' => $tab, 'mode' => 'hapus', 'id' => $row[$meta['id']]]); ?>
-                                        <a href="<?= e($hapusUrl) ?>" data-putu-dialog
-                                           class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#FCA5A5] dark:border-red-400/40 px-2 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-400/10 sm:px-3">
-                                            <?= icon('trash', 'size-4') ?> Hapus
-                                        </a>
-                                    </div>
+                                    <?php if ($user['class_active']): ?>
+                                        <?php $editUrl = $jadwalTab ? url('admin/jadwal', ['id' => $row[$meta['id']], 'kembali' => 'admin'])
+                                            : url($route, ['tab' => $tab, 'mode' => 'edit', 'id' => $row[$meta['id']]]); ?>
+                                        <div class="flex shrink-0 gap-1 sm:gap-2">
+                                            <a href="<?= e($editUrl) ?>" data-putu-dialog
+                                               class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D6D3D1] dark:border-stone-700 px-3 text-xs font-semibold text-[#44403C] dark:text-stone-300 hover:bg-[#EEECE9] dark:hover:bg-stone-800">
+                                                <?= icon('edit', 'size-4') ?> Edit
+                                            </a>
+                                            <?php $hapusUrl = $jadwalTab ? url('admin/jadwal', ['id' => $row[$meta['id']], 'kembali' => 'admin', 'hapus' => '1'])
+                                                : url($route, ['tab' => $tab, 'mode' => 'hapus', 'id' => $row[$meta['id']]]); ?>
+                                            <a href="<?= e($hapusUrl) ?>" data-putu-dialog
+                                               class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#FCA5A5] dark:border-red-400/40 px-2 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-400/10 sm:px-3">
+                                                <?= icon('trash', 'size-4') ?> Hapus
+                                            </a>
+                                        </div>
+                                    <?php endif; ?>
                                 </article>
                             <?php endforeach; ?>
                         </div>

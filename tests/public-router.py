@@ -1,11 +1,12 @@
 """Test PUTU's public entry point against a local HTTP server."""
+from hashlib import sha256
 from http.cookiejar import CookieJar
 from pathlib import Path
 import json
 import re
 import sys
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin
 from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener
 
 
@@ -17,6 +18,9 @@ class NoRedirect(HTTPRedirectHandler):
 base = sys.argv[1].rstrip("/")
 repo = Path(__file__).resolve().parents[1]
 client = build_opener(NoRedirect(), HTTPCookieProcessor(CookieJar()))
+manifest_path = "/manifest.webmanifest"
+manifest_hash = sha256((repo / manifest_path.lstrip("/")).read_bytes()).hexdigest()[:12]
+manifest_link = f"{manifest_path}?v={manifest_hash}"
 
 
 def request(path, method="GET", data=None):
@@ -34,7 +38,7 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
     assert code == 200 and b"<!doctype html>" in body.lower(), path
     assert re.search(rb'href="/resources/css/app\.css\?v=[0-9a-f]{12}"', body), path
     assert re.search(rb'src="/public/assets/js/app\.js\?v=[0-9a-f]{12}"', body), path
-    assert b'rel="manifest" href="/manifest.webmanifest"' in body, path
+    assert f'rel="manifest" href="{manifest_link}"'.encode() in body, path
     assert b'rel="apple-touch-icon" sizes="180x180" href="/public/assets/icons/putu-180.png"' in body, path
 
 for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php",
@@ -78,12 +82,22 @@ for path, content_type in assets.items():
     assert code == 200 and headers.get_content_type() == content_type, path
     assert body == (repo / path.lstrip("/")).read_bytes(), path
 
-manifest = json.loads(request("/manifest.webmanifest")[2])
+code, headers, body = request(manifest_link)
+assert code == 200 and headers.get_content_type() == "application/manifest+json"
+manifest = json.loads(body)
 assert manifest["display"] == "standalone"
-assert request("/" + manifest["start_url"].removeprefix("./"))[1]["Location"] == "/app/pages/login.php"
-for icon in manifest["icons"]:
-    code, headers, body = request("/" + icon["src"])
+assert urljoin(manifest_path, manifest["id"]) == "/"
+scope = urljoin(manifest_path, manifest["scope"])
+start = urljoin(manifest_path, manifest["start_url"])
+assert scope == "/" and start == "/app/pages/dashboard.php"
+assert request(start)[1]["Location"] == "/app/pages/login.php"
+assert {"192x192", "512x512"} <= {icon["sizes"] for icon in manifest["icons"]
+                                if "any" in icon.get("purpose", "any").split()}
+icons = manifest["icons"] + [{"src": "/public/assets/icons/putu-180.png", "sizes": "180x180"}]
+for icon in icons:
+    code, headers, body = request(urljoin(manifest_path, icon["src"]))
     assert code == 200 and headers.get_content_type() == "image/png", icon["src"]
+    assert body.startswith(b"\x89PNG\r\n\x1a\n"), icon["src"]
     dimensions = tuple(int.from_bytes(body[i:i+4], "big") for i in (16, 20))
     assert dimensions == tuple(map(int, icon["sizes"].split("x"))), icon["src"]
 
@@ -92,6 +106,7 @@ assert code == 200 and int(headers["Content-Length"]) > 0 and body == b""
 
 for path in ("/tidak-ada", "/index.php?page=tidak-ada", "/index.php?page%5B%5D=login",
              "/app/config/database.php", "/docs/PUTU_PDM.sql",
+             "/bin/putu-plus.php",
              "/assets/images/SOURCES.md"):
     assert request(path)[0] == 404, path
 

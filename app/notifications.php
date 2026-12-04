@@ -16,12 +16,15 @@ function notification_pending(array $channels, ?array $previous = null): array
                    u.id_kelas, u.nama, c.channel, c.target, c.connected, a.wa_sender
             FROM putu_bot.accounts a
             JOIN public.users u USING (id_user)
+            JOIN public.kelas k USING (id_kelas)
             CROSS JOIN LATERAL (VALUES
                 ('telegram', a.chat_id::text, a.connected_at),
                 ('whatsapp', a.wa_chat, a.wa_connected_at),
                 ('web', a.web_subscription::text, a.web_connected_at)
             ) AS c(channel, target, connected)
             WHERE c.target IS NOT NULL AND c.channel = ANY(CAST(:channels AS text[]))
+              AND GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP
+              AND (c.channel <> 'whatsapp' OR k.plus_until > CURRENT_TIMESTAMP)
         ), candidates AS (
             SELECT r.*, 'deadline' AS kind, t.id_tugas AS source_id,
                    to_char(t.deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') AS version,

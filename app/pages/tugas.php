@@ -98,7 +98,7 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                 <h1 class="mt-1 mb-4 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl">
                     Tugas saya<span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <?php if (($user['role'] ?? '') === 'admin'): ?>
+                <?php if ($user['role'] === 'admin' && $user['class_active']): ?>
                     <a href="<?= e(url('admin/tugas')) ?>" class="button page-add" aria-label="Tambah tugas">
                         <?= icon('plus', 'page-add-icon') ?>
                         <span class="page-add-label">Tambah tugas</span>

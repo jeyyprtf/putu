@@ -8,8 +8,12 @@ require_once __DIR__ . '/../notifications.php';
 require_once __DIR__ . '/../components/keluarKelas.php';
 require_once __DIR__ . '/../profil.php';
 
-$user = require_login();
+$user = require_login(allowExpiredWrites: true);
 $kelasError = keluar_kelas_proses($user);
+$billingNumber = env('PUTU_BILLING_WHATSAPP', '');
+$billingReady = preg_match('/^[1-9][0-9]{7,14}$/D', $billingNumber) === 1;
+$packageUntil = new DateTimeImmutable($user['plus_until'] ?? $user['trial_until']);
+$packageUntil = $packageUntil->setTimezone(new DateTimeZone('Asia/Jakarta'));
 
 // ---------------------------------------------------------------- l
 
@@ -79,6 +83,10 @@ try {
     if (is_post() && !in_array(post_str('aksi'), ['keluar_kelas', 'profil_simpan'], true)) {
         if (!csrf_verify()) {
             $telegramError = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+        } elseif (in_array(post_str('aksi'), ['whatsapp_connect', 'whatsapp_test'], true) && !$user['plus_active']) {
+            throw new InvalidArgumentException('WhatsApp tersedia untuk kelas dengan paket putu. Plus aktif.');
+        } elseif (in_array(post_str('aksi'), ['telegram_connect', 'telegram_test', 'web_connect', 'web_test'], true) && !$user['class_active']) {
+            throw new InvalidArgumentException('Aktifkan kembali paket kelas untuk menggunakan notifikasi.');
         } elseif (post_str('aksi') === 'telegram_connect') {
             header('Referrer-Policy: no-referrer');
             redirect(telegram_connect_url((int) $user['id_user']));
@@ -316,6 +324,35 @@ try {
                 </section>
             </div>
 
+            <section id="paket" aria-labelledby="paket-title" class="<?= e($settingPanel) ?> mt-5 scroll-mt-24 p-5 sm:p-6">
+                <h2 id="paket-title" class="text-base font-semibold">Paket kelas</h2>
+                <p class="mt-2 text-sm font-medium">
+                    <?= $user['plus_until'] !== null ? 'putu. Plus' : 'putu. · 30 hari gratis' ?>
+                    · <?= $user['class_active'] ? 'Aktif sampai' : 'Berakhir pada' ?>
+                    <?= e(date_id($packageUntil->format('Y-m-d'), true) . ', ' . $packageUntil->format('H:i') . ' WIB') ?>
+                </p>
+                <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+                    <?= $user['class_active']
+                        ? 'Plus mencakup semua fitur kelas serta pengingat tugas dan pengumuman melalui WhatsApp.'
+                        : 'Data kelas bisa dibaca. Aktifkan Plus untuk menyimpan perubahan akademik dan menerima notifikasi kembali.' ?>
+                </p>
+                <?php if ($user['role'] === 'admin' && $billingReady): ?>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <?php foreach (PUTU_PLUS_PRICES as $months => $amount): ?>
+                            <?php $message = 'Halo PUTU, saya ingin mengaktifkan Plus untuk kelas #' . $user['id_kelas'] . ' selama ' . $months . ' bulan (' . paket_rupiah($amount) . ').'; ?>
+                            <a class="<?= e($settingSecondary) ?>" href="<?= e('https://wa.me/' . $billingNumber . '?text=' . rawurlencode($message)) ?>" rel="noreferrer">
+                                <?= e($months . ' bulan · ' . paket_rupiah($amount)) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">Pilih periode untuk meminta instruksi pembayaran via WhatsApp. Plus aktif setelah transfer dikonfirmasi.</p>
+                <?php else: ?>
+                    <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
+                        <?= $user['role'] === 'admin' ? 'Hubungi pengelola PUTU untuk mengaktifkan Plus bagi kelas ini.' : 'Pembayaran Plus dikelola admin kelas.' ?>
+                    </p>
+                <?php endif; ?>
+            </section>
+
             <section aria-labelledby="telegram-title" class="<?= e($settingPanel) ?> mt-5 p-5 sm:p-6">
                 <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>
                 <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400">
@@ -341,7 +378,7 @@ try {
                         <?= $telegram['chat_id'] !== null ? 'Telegram terhubung' : 'Telegram belum terhubung' ?>
                     </p>
 
-                    <?php if ($telegram['chat_id'] === null && $telegramReady): ?>
+                    <?php if ($telegram['chat_id'] === null && $telegramReady && $user['class_active']): ?>
                         <p id="telegram-connect-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
                             Buka bot, tekan Start, lalu kembali dan muat ulang halaman ini untuk melihat status koneksi. Tautan berlaku 10 menit.
                         </p>
@@ -388,7 +425,7 @@ try {
                             <?= csrf_field() ?>
                             <button name="aksi" value="telegram_test"
                                     class="<?= e($settingSecondary) ?> disabled:cursor-not-allowed disabled:opacity-50"
-                                    aria-describedby="telegram-test-hint" <?= !$telegramReady ? 'disabled' : '' ?>>
+                                    aria-describedby="telegram-test-hint" <?= !$telegramReady || !$user['class_active'] ? 'disabled' : '' ?>>
                                 <?= icon('bell', 'size-4') ?>Tes notifikasi
                             </button>
                             <p id="telegram-test-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
@@ -420,23 +457,5 @@ try {
 
     <?php keluar_kelas_dialog($user, $profile['kelas']); ?>
     <?php require __DIR__ . '/../components/dock.php'; ?>
-
-    <script>
-        const tombolSalinKode = document.getElementById('copy-kode-gabung');
-        const statusSalinKode = document.getElementById('copy-kode-status');
-
-        tombolSalinKode?.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(tombolSalinKode.dataset.kode);
-                statusSalinKode.textContent = 'Tersalin!';
-
-                setTimeout(() => {
-                    statusSalinKode.textContent = '';
-                }, 3000);
-            } catch (error) {
-                statusSalinKode.textContent = 'Gagal menyalin. Salin kode secara manual.';
-            }
-        });
-    </script>
 </body>
 </html>

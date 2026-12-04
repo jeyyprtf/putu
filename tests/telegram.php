@@ -5,6 +5,7 @@ require __DIR__ . '/../app/telegram.php';
 require __DIR__ . '/../app/telegram-api.php';
 require __DIR__ . '/../app/notification-channels.php';
 require __DIR__ . '/../app/notifications.php';
+require __DIR__ . '/../app/paket.php';
 
 function check(bool $condition, string $message): void
 {
@@ -93,6 +94,12 @@ try {
     db_exec("UPDATE putu_bot.accounts SET connect_expires = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE id_user = :id", ['id' => $bob]);
     telegram_handle_update($update(102, '/start ' . $bobToken), $send);
     check(telegram_account($bob)['chat_id'] === null, 'Token kedaluwarsa harus ditolak.');
+    $bobToken = $tokenFromUrl(telegram_connect_url($bob));
+    $trialUntil = db_one('SELECT trial_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classA])['trial_until'];
+    db_exec('UPDATE kelas SET trial_until = CURRENT_TIMESTAMP WHERE id_kelas = :kelas', ['kelas' => $classA]);
+    telegram_handle_update($update(102, '/start ' . $bobToken), $send);
+    check(telegram_account($bob)['chat_id'] === null, 'Tautan Telegram tidak berlaku saat paket kelas habis.');
+    db_exec('UPDATE kelas SET trial_until = :until WHERE id_kelas = :kelas', ['until' => $trialUntil, 'kelas' => $classA]);
     telegram_handle_update($update(102, '/start ' . $tokenFromUrl(telegram_connect_url($bob))), $send);
     telegram_handle_update($update(103, '/start ' . $tokenFromUrl(telegram_connect_url($carol))), $send);
 
@@ -135,8 +142,46 @@ try {
     check($deliverTelegram($send) === 0, 'Pemeriksaan berikutnya tidak boleh mengirim duplikat.');
 
     $sender = '6281234567890';
+    $trialA = db_one("SELECT trial_until, trial_until = CURRENT_TIMESTAMP + INTERVAL '720 hours' AS starts_now
+                      FROM kelas WHERE id_kelas = :kelas", ['kelas' => $classA]);
+    check($trialA['starts_now'] === true, 'Kelas baru harus mulai dengan 30 hari gratis.');
+    try {
+        notification_whatsapp_url($alice, $sender);
+        throw new LogicException('Kelas trial tidak boleh menautkan WhatsApp.');
+    } catch (InvalidArgumentException $expected) {
+        check(telegram_account($alice)['wa_hash'] === null, 'Trial tidak boleh mendapatkan token WhatsApp.');
+    }
+    try {
+        paket_konfirmasi($classA, 1, 1, 'fixture-wrong-amount');
+        throw new LogicException('Nominal transfer yang salah diterima.');
+    } catch (InvalidArgumentException $expected) {
+        check(db_one('SELECT plus_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classA])['plus_until'] === null,
+            'Pembayaran yang ditolak tidak boleh mengubah paket.');
+    }
+    $plusA = paket_konfirmasi($classA, 1, 24000, 'fixture-monthly-1');
+    $expected = db_one("SELECT ((CAST(:until AS timestamptz) AT TIME ZONE 'Asia/Jakarta') + INTERVAL '1 month')
+                               AT TIME ZONE 'Asia/Jakarta' AS expiry", ['until' => $trialA['trial_until']]);
+    check($plusA === $expected['expiry'], 'Pembayaran saat trial mempertahankan sisa masa gratis.');
+    check(paket_konfirmasi($classB, 1, 24000, 'FIXTURE-MONTHLY-1') === null, 'Transfer tidak boleh dipakai di kelas lain.');
+    $renewal = paket_konfirmasi($classA, 6, 120000, 'fixture-semester-1');
+    $expected = db_one("SELECT ((CAST(:until AS timestamptz) AT TIME ZONE 'Asia/Jakarta') + INTERVAL '6 months')
+                               AT TIME ZONE 'Asia/Jakarta' AS expiry", ['until' => $plusA]);
+    check($renewal === $expected['expiry'], 'Perpanjangan menambah masa Plus yang masih aktif.');
+    check(db_one('SELECT plus_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classB])['plus_until'] === null,
+        'Aktivasi Plus hanya berlaku di kelas yang membayar.');
+    db_exec("UPDATE kelas SET trial_until = CURRENT_TIMESTAMP - INTERVAL '2 days' WHERE id_kelas = :kelas", ['kelas' => $classB]);
+    $restarted = paket_konfirmasi($classB, 1, 24000, 'fixture-after-expiry');
+    $expected = db_one("SELECT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta') + INTERVAL '1 month')
+                               AT TIME ZONE 'Asia/Jakarta' AS expiry");
+    check($restarted === $expected['expiry'], 'Masa Plus untuk paket yang sudah habis dihitung dari waktu konfirmasi.');
+    db_exec("UPDATE kelas SET trial_until = CURRENT_TIMESTAMP + INTERVAL '720 hours', plus_until = NULL
+             WHERE id_kelas = :kelas", ['kelas' => $classB]);
     $waUrl = notification_whatsapp_url($alice, $sender);
     parse_str(parse_url($waUrl, PHP_URL_QUERY), $waQuery);
+    db_exec('UPDATE users SET id_kelas = :kelas WHERE id_user = :user', ['kelas' => $classB, 'user' => $alice]);
+    check(str_contains(notification_whatsapp_command($sender, '123456@lid', $waQuery['text']), 'tidak berlaku'),
+        'Token lama harus ditolak jika pengguna pindah ke kelas trial.');
+    db_exec('UPDATE users SET id_kelas = :kelas WHERE id_user = :user', ['kelas' => $classA, 'user' => $alice]);
     check(str_contains(notification_whatsapp_command($sender, '123456@lid', $waQuery['text']), 'terhubung ke PUTU'), 'WhatsApp harus ditautkan dari chat pengirim.');
     check(str_contains(notification_whatsapp_command($sender, '987654@lid', $waQuery['text']), 'tidak berlaku'), 'Token WhatsApp tidak boleh dipakai ulang.');
     $webSession = str_repeat('a', 64);
@@ -160,6 +205,14 @@ try {
     notification_disconnect($alice, 'web', str_repeat('z', 64));
     $pending = notification_pending(['telegram', 'whatsapp', 'web']);
     check(array_column($pending, 'channel') === ['web', 'whatsapp'], 'Riwayat Telegram tidak boleh menghalangi kanal baru.');
+    db_exec('UPDATE kelas SET trial_until = CURRENT_TIMESTAMP, plus_until = CURRENT_TIMESTAMP WHERE id_kelas = :kelas',
+        ['kelas' => $classA]);
+    check(notification_pending(['telegram', 'whatsapp', 'web']) === [], 'Semua kiriman berhenti tepat saat masa aktif berakhir.');
+    db_exec('UPDATE kelas SET trial_until = :trial, plus_until = NULL WHERE id_kelas = :kelas',
+        ['trial' => $trialA['trial_until'], 'kelas' => $classA]);
+    check(array_column(notification_pending(['telegram', 'whatsapp', 'web']), 'channel') === ['web'],
+        'Kanal WhatsApp yang sudah pernah tersambung tetap dipagari jika Plus tidak aktif.');
+    db_exec('UPDATE kelas SET plus_until = :paid WHERE id_kelas = :kelas', ['paid' => $renewal, 'kelas' => $classA]);
     check(count(array_filter($pending, fn ($item) => (int) $item['source_id'] === $due && (int) $item['id_user'] === $alice)) === 2,
         'Kedua kanal baru hanya boleh menerima tugas aktif kelasnya.');
     $capture = function (array $item, array $message): void {
@@ -233,7 +286,9 @@ try {
     telegram_handle_update($update(101, '/start ' . $pendingToken), $send);
     check(telegram_account($alice)['chat_id'] === null, 'Disconnect harus membatalkan tautan yang belum digunakan.');
 
-    check((int) db_one("SELECT COUNT(*) AS n FROM pg_tables WHERE schemaname = 'putu_bot' AND rowsecurity")['n'] === 3, 'Semua tabel bot harus mengaktifkan RLS.');
+    check((int) db_one("SELECT COUNT(*) AS n FROM pg_tables
+                      WHERE schemaname = 'putu_bot' AND NOT rowsecurity")['n'] === 0,
+        'Semua tabel privat harus mengaktifkan RLS.');
     $offset = db_one('SELECT update_offset FROM putu_bot.state WHERE singleton');
     check((int) $offset['update_offset'] === 0, 'Offset polling harus tersimpan di DB.');
     $cooldown = new TelegramApiException(429, 123);

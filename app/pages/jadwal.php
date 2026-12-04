@@ -7,14 +7,14 @@ require_once __DIR__ . '/../jadwal.php';
 
 $user = require_login();
 $kelasId = (int) ($user['id_kelas'] ?? 0);
-$isAdmin = ($user['role'] ?? '') === 'admin';
+$canManageSchedule = $user['role'] === 'admin' && $user['class_active'];
 $days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 $hariIni = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
 $pilihan = jadwal_tanggal($_GET['tanggal'] ?? null) ?? $hariIni;
 $awal = $pilihan->modify('monday this week');
 $todayIndex = (int) $pilihan->format('N') - 1;
 $pesan = $_SESSION['jadwal_pesan'] ?? '';
-$popup = $isAdmin && !empty($_SESSION['jadwal_popup']);
+$popup = $canManageSchedule && !empty($_SESSION['jadwal_popup']);
 unset($_SESSION['jadwal_pesan'], $_SESSION['jadwal_popup']);
 $sementaraAktif = false;
 
@@ -46,7 +46,7 @@ $classesByDay = jadwal_per_hari($jadwal);
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal kuliah<span class="text-[#4F8A00] dark:text-lime-300">.</span></h1>
-                <?php if ($isAdmin && $sementaraAktif): ?>
+                <?php if ($canManageSchedule && $sementaraAktif): ?>
                     <a href="<?= e(url('admin/jadwal', ['mode' => 'sementara', 'tanggal' => $pilihan->format('Y-m-d')])) ?>"
                        class="button page-add ml-auto" data-putu-dialog data-schedule-add aria-label="Tambah jadwal sementara">
                         <?= icon('plus', 'page-add-icon') ?>
@@ -97,7 +97,7 @@ $classesByDay = jadwal_per_hari($jadwal);
                             <?php if ($kelasHariIni === []): ?>
                                 <div class="grid justify-items-center gap-3 py-6 text-center">
                                     <p class="text-sm text-[#57534E] dark:text-stone-400">Belum ada mata kuliah.</p>
-                                    <?php if ($isAdmin): ?>
+                                    <?php if ($canManageSchedule): ?>
                                         <a href="<?= e(url('admin/jadwal', ['tanggal' => $tanggalHari])) ?>" data-putu-dialog
                                            class="button button-secondary"><?= icon('plus', 'size-4') ?> Tambah jadwal rutin</a>
                                     <?php endif; ?>
@@ -159,7 +159,7 @@ $classesByDay = jadwal_per_hari($jadwal);
                                                 </div>
                                             </div>
 
-                                            <?php if ($isAdmin && $sementaraAktif): ?>
+                                            <?php if ($canManageSchedule && $sementaraAktif): ?>
                                                 <?php
                                                 $ubah = ['mode' => 'ubah', 'tanggal' => $tanggalHari];
                                                 if ($class['id'] > 0) {
@@ -178,7 +178,7 @@ $classesByDay = jadwal_per_hari($jadwal);
                                                         <?php endif; ?>
                                                     </div>
                                                 </details>
-                                            <?php elseif ($isAdmin): ?>
+                                            <?php elseif ($canManageSchedule): ?>
                                                 <a href="<?= e(url('admin/jadwal', ['id' => $class['id']])) ?>" data-putu-dialog class="button button-secondary">Edit</a>
                                             <?php endif; ?>
 
@@ -194,7 +194,7 @@ $classesByDay = jadwal_per_hari($jadwal);
         </main>
     </div>
     <?php require __DIR__ . '/../components/dock.php'; ?>
-    <?php if ($isAdmin): ?>
+    <?php if ($canManageSchedule): ?>
         <?php require __DIR__ . '/../components/dialog-shell.php'; ?>
         <?php if ($popup): ?>
             <dialog class="putu-dialog relative text-center" aria-labelledby="jadwal-added-title" data-auto-dialog>

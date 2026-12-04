@@ -16,6 +16,25 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .field::placeholder { color: var(--color-stone-400, #a8a29e); }
 .field:focus { border-color: var(--color-lime-300, #bef264); outline: 2px solid var(--color-lime-300, #bef264); outline-offset: 2px; }
 .field[aria-invalid="true"], .field:user-invalid { border-color: var(--color-red-300, #fca5a5); }
+input:is([type="date"], [type="time"], [type="datetime-local"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+@supports (-webkit-touch-callout: none) {
+    /* iOS WebKit can add inline padding outside a full-width date/time control. */
+    input:is([type="date"], [type="time"], [type="datetime-local"]) {
+        -webkit-appearance: none;
+        padding-inline: 0;
+        font-size: 16px;
+    }
+    input:is([type="date"], [type="time"], [type="datetime-local"])::-webkit-date-and-time-value {
+        padding-inline: .75rem;
+        min-height: 1.25em;
+        text-align: start;
+    }
+}
 .button { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: .5rem; border-radius: 1rem; padding: .75rem 1.25rem; background: var(--color-lime-500, #84cc16); color: var(--color-lime-950, #1a2e05); font-size: .875rem; font-weight: 700; transition: background .2s; }
 .button:hover { background: var(--color-lime-300, #bef264); }
 .button-secondary {
@@ -110,21 +129,6 @@ html:has(.course-drawer[open]) { overflow: hidden; }
 }
 .putu-dialog::backdrop { background: rgb(0 0 0 / .65); }
 html:has(.putu-dialog[open]) { overflow: hidden; }
-.putu-picker { position: relative; display: block; }
-.putu-picker-value { display: none; }
-.putu-picker[data-ready] input:not(:focus)::-webkit-datetime-edit { color: transparent; }
-.putu-picker[data-ready] input:not(:focus) + .putu-picker-value {
-    position: absolute;
-    inset: 0 2.5rem 0 1rem;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-    pointer-events: none;
-    white-space: nowrap;
-}
-@supports not selector(input::-webkit-datetime-edit) {
-    .putu-picker[data-ready] input:not(:focus) + .putu-picker-value { display: none; }
-}
 .tag { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .65rem; font-size: .7rem; font-weight: 500; line-height: 1.4; }
 .task-deadline {
     background: light-dark(#ECFCCB, rgb(163 230 53 / .1));

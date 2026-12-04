@@ -19,6 +19,7 @@ try {
     db_one('SELECT update_offset FROM putu_bot.state WHERE singleton');
     db_one('SELECT channel FROM putu_bot.deliveries LIMIT 1');
     db_one('SELECT aktif FROM public.tugas LIMIT 1');
+    db_one('SELECT trial_until, plus_until FROM public.kelas LIMIT 1');
     if (($argv[1] ?? '') === '--check') {
         $me = telegram_api('getMe');
         if (strcasecmp($me['username'], telegram_config('TELEGRAM_BOT_USERNAME')) !== 0) {

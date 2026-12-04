@@ -44,25 +44,16 @@
                         </select>
                     </label>
                 <?php else: ?>
-                    <label class="grid gap-1 text-sm font-medium"><?= $ubah ? 'Tanggal pengganti' : 'Tanggal pertemuan' ?>
-                        <span class="putu-picker">
-                            <input type="date" name="tanggal" min="2000-01-01" max="2100-12-31" required class="field" value="<?= e($form['tanggal']) ?>">
-                            <span class="putu-picker-value" aria-hidden="true"></span>
-                        </span>
+                    <label class="grid min-w-0 gap-1 text-sm font-medium"><?= $ubah ? 'Tanggal pengganti' : 'Tanggal pertemuan' ?>
+                        <input type="date" name="tanggal" min="2000-01-01" max="2100-12-31" required class="field" value="<?= e($form['tanggal']) ?>">
                     </label>
                 <?php endif; ?>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                     <label class="grid min-w-0 gap-1 text-sm font-medium">Jam mulai (WIB)
-                        <span class="putu-picker">
-                            <input type="time" name="jam_mulai" required class="field" value="<?= e($form['jam_mulai']) ?>">
-                            <span class="putu-picker-value" aria-hidden="true"></span>
-                        </span>
+                        <input type="time" name="jam_mulai" required class="field" value="<?= e($form['jam_mulai']) ?>">
                     </label>
                     <label class="grid min-w-0 gap-1 text-sm font-medium">Jam selesai (WIB)
-                        <span class="putu-picker">
-                            <input type="time" name="jam_selesai" required class="field" value="<?= e($form['jam_selesai']) ?>">
-                            <span class="putu-picker-value" aria-hidden="true"></span>
-                        </span>
+                        <input type="time" name="jam_selesai" required class="field" value="<?= e($form['jam_selesai']) ?>">
                     </label>
                 </div>
                 <fieldset class="grid grid-cols-2 gap-2" data-jenis-pertemuan>

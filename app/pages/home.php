@@ -101,7 +101,7 @@ $sharedFeatures = [
                 <div class="putu-stage" tabindex="0" aria-label="Gunakan tombol panah untuk menggeser pratinjau">
                     <?php foreach ($heroSlides as $index => $slide): ?>
                         <img
-                            src="<?= e(asset('public/assets/images/' . $slide['image']) . '?v=20261204') ?>"
+                            src="<?= e($versionedAsset('public/assets/images/' . $slide['image'])) ?>"
                             alt="<?= e($slide['alt']) ?>"
                             class="putu-slide"
                             data-position="<?= $index === 0 ? 'active' : 'hidden' ?>"
@@ -132,7 +132,6 @@ $sharedFeatures = [
                 <div class="mx-auto w-full max-w-7xl px-5 sm:px-10">
                     <div class="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p class="mb-2 text-sm font-semibold text-lime-800 dark:text-lime-300">Rencana harga</p>
                             <h2 id="harga-title" class="text-3xl font-bold tracking-tight sm:text-4xl">Pilih paket untuk kelasmu</h2>
                         </div>
                         <fieldset class="grid w-full grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 sm:w-auto dark:border-stone-700 dark:bg-stone-950">
@@ -152,7 +151,7 @@ $sharedFeatures = [
                         <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8 dark:border-stone-700 dark:bg-stone-950">
                             <h3 id="paket-gratis" class="text-xl font-extrabold tracking-tight">putu<span class="text-lime-700 dark:text-lime-300">.</span></h3>
                             <p class="mt-4 text-5xl leading-none font-bold tracking-tighter sm:text-6xl">Rp0</p>
-                            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">Untuk seluruh anggota kelas</p>
+                            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
 
                             <ul class="mt-5 space-y-2 border-t border-stone-200 pt-4 text-sm text-stone-700 dark:border-stone-800 dark:text-stone-300">
                                 <?php foreach ($sharedFeatures as $feature): ?>
@@ -164,7 +163,7 @@ $sharedFeatures = [
                             </ul>
 
                             <div class="mt-auto pt-5 md:pb-6">
-                                <a href="<?= e(url('register')) ?>" class="flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold transition hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Daftar gratis</a>
+                                <a href="<?= e(url('register')) ?>" class="flex min-h-11 items-center justify-center rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold transition hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Mulai 30 hari gratis</a>
                             </div>
                         </article>
 
@@ -173,10 +172,10 @@ $sharedFeatures = [
 
                             <div class="mt-4" data-price="semester">
                                 <p class="flex flex-wrap items-baseline gap-x-2">
-                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300">Rp20.000</strong>
+                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300"><?= e(paket_rupiah(intdiv(PUTU_PLUS_PRICES[6], 6))) ?></strong>
                                     <span class="text-sm text-stone-700 dark:text-stone-300">/ bulan per kelas</span>
                                 </p>
-                                <p class="mt-2 text-sm font-normal text-stone-600 dark:text-stone-400">Rp120.000 dibayar sekali untuk 6 bulan.</p>
+                                <p class="mt-2 text-sm font-normal text-stone-600 dark:text-stone-400"><?= e(paket_rupiah(PUTU_PLUS_PRICES[6])) ?> dibayar sekali untuk 6 bulan.</p>
                                 <div class="mt-3 flex flex-wrap items-center gap-2">
                                     <span class="rounded-md bg-lime-200 px-2.5 py-1 text-sm font-bold text-lime-950 dark:bg-lime-300">Hemat 16,7%</span>
                                     <p class="text-sm text-stone-700 dark:text-stone-300">Rp4.000/orang per semester untuk 30 anggota</p>
@@ -185,16 +184,16 @@ $sharedFeatures = [
 
                             <div class="mt-4" data-price="bulanan">
                                 <p class="flex flex-wrap items-baseline gap-x-2">
-                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300">Rp24.000</strong>
+                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300"><?= e(paket_rupiah(PUTU_PLUS_PRICES[1])) ?></strong>
                                     <span class="text-sm text-stone-700 dark:text-stone-300">/ bulan per kelas</span>
                                 </p>
-                                <p class="mt-2 text-sm">Dibayar tiap bulan.</p>
+                                <p class="mt-2 text-sm">Dibayar untuk 1 bulan.</p>
                             </div>
 
                             <ul class="mt-5 space-y-2 border-t border-lime-800/20 pt-4 text-sm text-stone-700 dark:border-lime-300/20 dark:text-stone-300">
                                 <li class="mb-3 flex items-start gap-2.5 rounded-xl border border-lime-700/20 bg-lime-100 px-3 py-2.5 dark:border-lime-300/20 dark:bg-lime-300/10">
                                     <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
-                                    <strong class="text-lime-900 dark:text-lime-300">Pengingat WhatsApp khusus Plus</strong>
+                                    <strong class="text-lime-900 dark:text-lime-300">Pengingat tugas dan pengumuman via WhatsApp</strong>
                                 </li>
                                 <?php foreach ($sharedFeatures as $feature): ?>
                                     <li class="flex items-start gap-2.5">
@@ -205,8 +204,8 @@ $sharedFeatures = [
                             </ul>
 
                             <div class="mt-auto pt-5">
-                                <a href="<?= e(url('register')) ?>" class="button w-full" aria-describedby="paket-plus-daftar">Dapatkan putu. Plus</a>
-                                <p id="paket-plus-daftar" class="mt-2 text-center text-xs text-stone-600 dark:text-stone-400">Mulai dengan daftar akun gratis.</p>
+                                <a href="<?= e($currentUser === null ? url('register') : url('pengaturan') . '#paket') ?>" class="button w-full" aria-describedby="paket-plus-daftar">Dapatkan putu. Plus</a>
+                                <p id="paket-plus-daftar" class="mt-2 text-center text-xs text-stone-600 dark:text-stone-400">Aktifkan Plus untuk lanjut mengelola kelas setelah masa gratis.</p>
                             </div>
                         </article>
                     </div>
@@ -233,7 +232,7 @@ $sharedFeatures = [
                                 </div>
                                 <div class="putu-visual">
                                     <img
-                                        src="<?= e(asset('public/assets/images/' . $slide['image']) . '?v=20261204') ?>"
+                                        src="<?= e($versionedAsset('public/assets/images/' . $slide['image'])) ?>"
                                         alt="<?= e($slide['alt']) ?>"
                                         draggable="false"
                                     >
