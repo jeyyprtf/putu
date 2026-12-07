@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/jadwal.php';
+require_once __DIR__ . '/pai-preferences.php';
 
 const PAI_RESERVATION = 1200;
 const PAI_TOPUP_AMOUNTS = [500, 1000, 2000];
@@ -214,7 +215,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
         if (pai_identity($channel, $chat, $sender) === $identity) {
             $result['usageUnknown'] = true;
             $result = pai_run_node([
-                'config' => $config, 'question' => $question, 'data' => $data,
+                'config' => $config, 'question' => $question, 'data' => $data, 'preferences' => pai_preferences($user),
                 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
                 'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
                 'history' => json_decode($session['history'] ?? '[]', true) ?? [],

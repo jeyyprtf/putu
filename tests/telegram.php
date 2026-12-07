@@ -231,7 +231,7 @@ try {
             check($message['title'] === 'PUTU · Tugas dekat' && str_starts_with($message['body'], 'Deadline ')
                 && !str_contains($message['body'], 'http'), 'Browser memakai judul tugas dan isi singkat tanpa URL.');
         } else {
-            check(str_starts_with($message['body'], "Tugas dekat\nDeadline "), 'Isi WhatsApp diawali judul dan deadline.');
+            check(str_contains($message['body'], "\n\nTugas dekat\nDeadline "), 'Isi WhatsApp menjaga judul dan deadline setelah pengantar.');
         }
     };
     check(notification_deliver(['telegram', 'web', 'whatsapp'], $capture) === 2, 'Satu kiriman per kanal yang dipilih.');

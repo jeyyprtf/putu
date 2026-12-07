@@ -53,9 +53,13 @@ Trial memberi fitur kelas dasar selama 30 hari. Setelah paket habis ada tenggat 
 
 Pemilik kelas membuka **Profil & pengaturan → Paket kelas** untuk mengaktifkan Plus sekelas atau memperpanjangnya. Paket bulanan Rp39.000. Semester setara Rp34.000/bulan dan ditagih Rp204.000 sekaligus. Aktifkan transaksi demo dengan `PUTU_DEMO_BILLING=1` pada lingkungan demo. Aktivasi transfer yang diverifikasi operator masih tersedia melalui `php bin/putu-plus.php`.
 
-Untuk database yang sudah terpasang, jalankan [migrasi arsip](docs/ARSIP.sql) jika belum ada, lalu [migrasi kepemilikan](docs/SUBSCRIPTION_V2.sql), lalu [migrasi PAI](docs/PAI.sql). Migrasi memilih admin yang menjadi satu-satunya admin sebagai pemilik kelas lama. Kelas lama dengan beberapa admin perlu penetapan owner oleh operator setelah pemilik dikonfirmasi. Installer baru sudah mencakup semua migrasi.
+Untuk database yang sudah terpasang, jalankan [migrasi arsip](docs/ARSIP.sql) jika belum ada, lalu [migrasi kepemilikan](docs/SUBSCRIPTION_V2.sql), lalu [migrasi PAI](docs/PAI.sql), dan [migrasi personalisasi](docs/PAI_PERSONALIZATION.sql). Migrasi memilih admin yang menjadi satu-satunya admin sebagai pemilik kelas lama. Kelas lama dengan beberapa admin perlu penetapan owner oleh operator setelah pemilik dikonfirmasi. Installer baru sudah mencakup semua migrasi.
 
 Untuk mengaktifkan PAI, isi `PAI_ENABLED=1`, `PAI_BASE_URL` (URL API termasuk awalan seperti `/v1`), `PAI_API_KEY`, `PAI_MODEL`, dan bila perlu `PAI_NODE_BIN` (path Node 22.12+ yang dapat dijalankan worker). PAI menerima pertanyaan teks di chat pribadi yang sudah ditautkan. Pertanyaan dan konteks kelas yang diperlukan dikirim ke JuanRouter. Riwayat sesi kanal disimpan sampai 72 jam sejak jawaban terakhir dan worker notifikasi membersihkan sesi kedaluwarsa secara berkala.
+
+Anggota Plus bisa mengatur preset, sapaan, panjang jawaban, emoji, dan gaya pengingat di **Profil & pengaturan → Gaya PAI**. Preferensi disimpan per akun dan berlaku di Telegram serta WhatsApp. Pengingat memakai variasi bawaan sesuai gaya dan kedekatan tenggat, tanpa panggilan model saat pengiriman.
+
+Opsional, operator dapat menjalankan `php bin/pai-reminder-copy.php` dengan konfigurasi JuanRouter yang sama untuk membuat variasi baru. Perintah ini hanya mengirim deskripsi preset ke provider dan menyimpan hasil secara atomik di direktori notifikasi privat. Biaya pembangkitan menjadi biaya operator. Jika provider gagal atau hasilnya tidak valid, cache sebelumnya atau variasi bawaan tetap digunakan. Jadwal, deadline dan tautan tetap berasal dari PUTU.
 
 Saldo default adalah 2.000 kredit per kelas per bulan kalender WIB. 1 kredit = 1.000 token, termasuk klasifikasi dan jawaban. Penggunaan aktual dibaca dari `usage.total_tokens`. Jika provider gagal melaporkan pemakaian, PUTU menandainya untuk diagnosis dan hanya memotong token yang berhasil dikonfirmasi. Top-up demo hanya tersedia untuk owner Plus. Saldo bulanan digunakan sebelum top-up.
 
@@ -86,7 +90,7 @@ python3 tests/notification-developer.py
 
 Jalankan `php tests/telegram.php` hanya pada database kosong berakhiran `_test` dengan schema PUTU. Tes mencakup masa aktif paket, transfer duplikat, batas akses WhatsApp, dan isolasi kelas tanpa mengirim notifikasi sungguhan. Untuk menguji gateway, pasang dependensi dengan `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, lalu jalankan `node --test notification-gateway/gateway.test.cjs`.
 
-Untuk tes transaksi demo, isolasi kelas, dua kanal PAI, dan debit token, jalankan `node tests/pai-provider.cjs` dengan database kosong berakhiran `_test`. Provider dan bot disimulasikan.
+Untuk tes transaksi demo, isolasi kelas, dua kanal PAI, dan debit token, jalankan `node tests/pai-provider.cjs` dengan database kosong berakhiran `_test`. Provider dan bot disimulasikan. Jalankan `php tests/notification-style.php` untuk menguji variasi pengingat dan fallback cache.
 
 Uji tampilan WebKit lokal mencakup form jadwal rutin, jadwal sementara, dan tenggat tugas pada lebar 320, 375, dan 390 px. Untuk verifikasi di iPhone, buka form tersebut di Safari, pilih tanggal dan jam, lalu simpan dan buka ulang untuk memastikan nilainya tersimpan.
 
@@ -147,9 +151,11 @@ Trial includes basic class features for 30 days. Expired classes have seven days
 
 Class owners activate class-wide Plus in **Profil & pengaturan → Paket kelas**. The monthly plan is Rp39,000 and the semester plan is Rp204,000 upfront, equivalent to Rp34,000 per month. Set `PUTU_DEMO_BILLING=1` in the demo environment to enable checkout and credit top-ups. Operators can still record a verified transfer with `php bin/putu-plus.php`.
 
-Existing installations apply [ARSIP.sql](docs/ARSIP.sql) if needed, then [SUBSCRIPTION_V2.sql](docs/SUBSCRIPTION_V2.sql), then [PAI.sql](docs/PAI.sql). An existing class with one admin gets that admin as its owner. Operators should confirm and assign owners of existing classes with multiple admins.
+Existing installations apply [ARSIP.sql](docs/ARSIP.sql) if needed, then [SUBSCRIPTION_V2.sql](docs/SUBSCRIPTION_V2.sql), then [PAI.sql](docs/PAI.sql) and [PAI_PERSONALIZATION.sql](docs/PAI_PERSONALIZATION.sql). An existing class with one admin gets that admin as its owner. Operators should confirm and assign owners of existing classes with multiple admins.
 
 Enable PAI with `PAI_ENABLED=1` and configure `PAI_BASE_URL`, `PAI_API_KEY`, `PAI_MODEL`, and optionally `PAI_NODE_BIN` for Node.js 22.12+. PAI works in linked private Telegram and WhatsApp chats. Necessary context is sent to JuanRouter and channel sessions expire after 72 hours. The default class allowance is 2,000 credits per calendar month in WIB. One credit equals 1,000 tokens, including classification and the response. Monthly credits are used before top-ups.
+
+Plus members can choose a tone preset, optional nickname, reply length, emoji, and reminder style under **Gaya PAI**. Reminder copy comes from reusable built-in variants, or an optional private pack refreshed by `php bin/pai-reminder-copy.php`. The refresh sends only preset descriptions to the provider. Failed refreshes retain the previous suitable pack, and delivery does not make per-recipient AI calls.
 
 
 ### Deployment and notifications
@@ -178,7 +184,7 @@ python3 tests/notification-developer.py
 
 Run `php tests/telegram.php` only against an empty database ending in `_test` with the PUTU schema installed. The test covers plan expiration, duplicate transfers, WhatsApp access, and class isolation without sending real notifications. To check the gateway, install its dependencies with `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, then run `node --test notification-gateway/gateway.test.cjs`.
 
-For demo billing, class isolation, both PAI channels, and token accounting, run `node tests/pai-provider.cjs` against a fresh database ending in `_test`. The provider and messaging channels are simulated.
+For demo billing, class isolation, both PAI channels, and token accounting, run `node tests/pai-provider.cjs` against a fresh database ending in `_test`. The provider and messaging channels are simulated. Run `php tests/notification-style.php` to test reminder variations and cache fallback.
 
 Local WebKit checks covered recurring schedules, temporary schedules, and assignment deadlines at widths of 320, 375, and 390 px. To verify on iPhone, open these forms in Safari, choose a date and time, save, and reopen each record to confirm the values were saved.
 

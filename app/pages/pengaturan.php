@@ -40,6 +40,22 @@ if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_t
         $packageError = 'Perubahan paket belum bisa disimpan.';
     }
 }
+$paiError = '';
+if (is_post() && post_str('aksi') === 'pai_prefs') {
+    try {
+        if (!csrf_verify()) throw new DomainException('Formulir sudah kedaluwarsa. Muat ulang dan coba lagi.');
+        pai_preferences_save((int) $user['id_user'], (int) $user['id_kelas'], post_str('preset'), post_str('nickname'),
+            post_str('answer_length'), post_str('emoji_enabled') === '1', post_str('reminder_style') === '1');
+        redirect(url('pengaturan', ['pai' => 'disimpan']) . '#gaya-pai');
+    } catch (DomainException $e) {
+        $paiError = $e->getMessage();
+    } catch (Throwable) {
+        error_log('[pai] Preferensi belum bisa disimpan.');
+        $paiError = 'Pengaturan PAI belum bisa disimpan. Coba lagi nanti.';
+    }
+}
+$paiPreferences = $user['plus_active'] ? pai_preferences((int) $user['id_user']) : null;
+
 $paiWallet = $user['plus_active'] ? pai_wallet((int) $user['id_kelas'], pai_period()) : null;
 $paymentHistory = $isOwner ? db_all("SELECT months, amount, payment_method,
         TO_CHAR(confirmed_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS confirmed
@@ -112,7 +128,7 @@ $telegramReady = telegram_configured();
 try {
     $telegram = telegram_account((int) $user['id_user']);
 
-    if (is_post() && !in_array(post_str('aksi'), ['keluar_kelas', 'profil_simpan', 'plus_demo', 'plus_contact', 'pai_topup'], true)) {
+    if (is_post() && !in_array(post_str('aksi'), ['keluar_kelas', 'profil_simpan', 'plus_demo', 'plus_contact', 'pai_topup', 'pai_prefs'], true)) {
         if (!csrf_verify()) {
             $telegramError = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
         } elseif (in_array(post_str('aksi'), ['whatsapp_connect', 'whatsapp_test', 'telegram_connect', 'telegram_test'], true) && !$user['plus_active']) {
@@ -357,6 +373,9 @@ try {
             </div>
 
             <?php require __DIR__ . '/../components/putu-plus.php'; ?>
+            <?php if ($paiPreferences !== null || $paiError !== ''): ?>
+                <?php require __DIR__ . '/../components/pai-preferences.php'; ?>
+            <?php endif; ?>
 
             <section aria-labelledby="telegram-title" class="<?= e($settingPanel) ?> mt-5 p-5 sm:p-6">
                 <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>

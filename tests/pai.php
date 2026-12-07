@@ -6,6 +6,7 @@ require __DIR__ . '/../app/anggota.php';
 require __DIR__ . '/../app/paket.php';
 require __DIR__ . '/../app/telegram.php';
 require __DIR__ . '/../app/auth.php';
+require __DIR__ . '/../app/notifications.php';
 
 function expect(bool $condition, string $message): void
 {
@@ -48,12 +49,27 @@ expect(pai_chat('telegram', '1001', '', '1', 'tugas') === null, 'Unlinked chat a
 db_exec('INSERT INTO putu_bot.accounts (id_user, chat_id, connected_at, wa_chat, wa_sender, wa_connected_at) VALUES (:id, 1001, CURRENT_TIMESTAMP, :wa, :sender, CURRENT_TIMESTAMP)',
     ['id' => $member, 'wa' => '123456@lid', 'sender' => '628123456789']);
 expect(str_contains(pai_chat('telegram', '1001', '', '1', 'tugas'), 'Plus aktif'), 'Trial can use AI');
+rejected(fn () => pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true),
+    'Trial can save Plus preferences');
 expect(paket_demo_upgrade($class, $owner, 6, $nonce), 'Owner upgrade failed');
 expect(!paket_demo_upgrade($class, $owner, 6, $nonce), 'Duplicate upgrade processed');
 $payment = db_one('SELECT months, amount, payment_method FROM putu_bot.class_payments WHERE id_kelas = :class', ['class' => $class]);
 expect((int) $payment['amount'] === 204000 && $payment['payment_method'] === 'demo', 'Wrong demo transaction');
 expect(pai_topup_demo($class, $owner, 500, $nonce), 'Owner topup failed');
 expect(!pai_topup_demo($class, $owner, 500, $nonce), 'Duplicate topup processed');
+rejected(fn () => pai_preferences_save($member, $classB, 'formal', 'Nara', 'singkat', false, true),
+    'Another class can be used to change preferences');
+rejected(fn () => pai_preferences_save($member, $class, 'formal', '<b>Nara</b>', 'singkat', false, true),
+    'Untrusted nickname accepted');
+rejected(fn () => pai_preferences_save($member, $class, 'raw prompt', 'Nara', 'singkat', false, true),
+    'Unknown preset accepted');
+pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true);
+$personal = pai_preferences($member);
+expect($personal['preset'] === 'formal' && $personal['nickname'] === 'Nara' && !$personal['emoji_enabled'],
+    'Personal preferences did not persist.');
+expect(pai_preferences($owner)['preset'] === 'default' && pai_preferences($other)['nickname'] === '',
+    'Personal preference escaped the account');
+
 rejected(fn () => pai_topup_demo($class, $other, 500, $nonce), 'Other class topup accepted');
 rejected(fn () => pai_topup_demo($class, $member, 500, $nonce), 'Member topup accepted');
 
@@ -77,13 +93,20 @@ db_exec("INSERT INTO pengumuman (id_kelas, dibuat_oleh, judul, isi_pengumuman, d
 expect(pai_data($class, $member, new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))['announcements'] === [],
     'Archived announcements must not be passed to the assistant.');
 
+$reminders = notification_pending(['telegram', 'whatsapp']);
+expect($reminders !== [], 'Reminder fixtures are missing');
+foreach ($reminders as $reminder) {
+    expect($reminder['preset'] === 'formal' && $reminder['nickname'] === 'Nara' && !$reminder['emoji_enabled'],
+        'Delivery must select the same account’s current preferences');
+}
 expect(pai_chat('whatsapp', '123456@lid', '628999999999', '1', 'tugas') === null, 'Wrong WA sender accepted');
 $sent = [];
 $send = function (int $id, string $message) use (&$sent): void { $sent[] = [$id, $message]; };
 $update = ['message' => ['message_id' => 5, 'chat' => ['id' => 1001, 'type' => 'private'],
     'from' => ['id' => 1001], 'text' => 'Tugasku yang belum selesai?']];
 telegram_handle_update($update, $send);
-expect(count($sent) === 1 && $sent[0][0] === 1001 && str_contains($sent[0][1], '1. Tugas lebih dekat')
+expect(count($sent) === 1 && $sent[0][0] === 1001 && str_starts_with($sent[0][1], 'Nara, ')
+    && !str_contains($sent[0][1], '✨') && str_contains($sent[0][1], '1. Tugas lebih dekat')
     && str_contains($sent[0][1], '2. Tugas berikutnya'), 'Telegram answer or deadline order wrong');
 telegram_handle_update($update, $send);
 expect(count($sent) === 1, 'Telegram redelivery duplicated answer');

@@ -106,7 +106,8 @@ code, headers, body = request("/notification-sw.js", "HEAD")
 assert code == 200 and int(headers["Content-Length"]) > 0 and body == b""
 
 for path in ("/tidak-ada", "/index.php?page=tidak-ada", "/index.php?page%5B%5D=login",
-             "/app/config/database.php", "/app/pai.php", "/pai/assistant.cjs", "/docs/PUTU_PDM.sql",
+             "/app/config/database.php", "/app/pai.php", "/app/pai-preferences.php", "/app/notification-style.php",
+             "/pai/assistant.cjs", "/bin/pai-reminder-copy.php", "/docs/PUTU_PDM.sql",
              "/bin/putu-plus.php",
              "/assets/images/SOURCES.md"):
     assert request(path)[0] == 404, path

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/notification-style.php';
+
 /** Satu aturan deadline dan pengumuman untuk semua kanal. */
 function notification_pending(array $channels, ?array $previous = null): array
 {
@@ -13,10 +15,12 @@ function notification_pending(array $channels, ?array $previous = null): array
     return db_all(
         "WITH recipients AS (
             SELECT a.id_user, a.reminders_enabled, a.news_enabled, a.reminder_hours,
-                   u.id_kelas, u.nama, c.channel, c.target, c.connected, a.wa_sender
+                   u.id_kelas, c.channel, c.target, c.connected, a.wa_sender,
+                   style.preset, style.nickname, style.emoji_enabled, style.reminder_style
             FROM putu_bot.accounts a
             JOIN public.users u USING (id_user)
             JOIN public.kelas k USING (id_kelas)
+            LEFT JOIN putu_bot.pai_preferences style ON style.id_user = u.id_user
             CROSS JOIN LATERAL (VALUES
                 ('telegram', a.chat_id::text, a.connected_at),
                 ('whatsapp', a.wa_chat, a.wa_connected_at),
@@ -77,14 +81,17 @@ function notification_message(array $item): array
         ];
     }
 
+    $intro = notification_style_intro($item);
+    $prefix = $intro === '' ? '' : $intro . "\n\n";
+    $emoji = $item['emoji_enabled'] ?? true;
     $subject = notification_excerpt($item['title'], $web ? 70 : 200);
     if ($item['kind'] === 'deadline') {
         $deadline = (new DateTimeImmutable($item['deadline']))->setTimezone($timezone)->format('d-m-Y H:i');
         $course = notification_excerpt($item['course'], $web ? 60 : 150);
         $details = "Deadline {$deadline} WIB\n{$course}";
         return [
-            'title' => $web ? "PUTU · {$subject}" : '⏰ PUTU · Pengingat tugas',
-            'body' => $web ? $details : "{$subject}\n{$details}",
+            'title' => $web ? "PUTU · {$subject}" : ($emoji ? '⏰ ' : '') . 'PUTU · Pengingat tugas',
+            'body' => $web ? $details : $prefix . "{$subject}\n{$details}",
             'path' => 'app/pages/tugas.php',
             'action' => 'Buka tugas di PUTU',
         ];
@@ -92,8 +99,8 @@ function notification_message(array $item): array
 
     $preview = notification_excerpt($item['body'], $web ? 100 : 320);
     return [
-        'title' => $web ? "PUTU · {$subject}" : '📢 PUTU · Pengumuman kelas',
-        'body' => $web ? $preview : "{$subject}\n\n{$preview}",
+        'title' => $web ? "PUTU · {$subject}" : ($emoji ? '📢 ' : '') . 'PUTU · Pengumuman kelas',
+        'body' => $web ? $preview : $prefix . "{$subject}\n\n{$preview}",
         'path' => 'app/pages/pengumuman.php',
         'action' => 'Buka pengumuman di PUTU',
     ];

@@ -50,3 +50,4 @@ COMMIT;
 \ir ARSIP.sql
 \ir SUBSCRIPTION_V2.sql
 \ir PAI.sql
+\ir PAI_PERSONALIZATION.sql
