@@ -31,8 +31,19 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 }
             }
             async destroy() { this.pupBrowser.connected = false; }
+            async sendMessage(chat, body) { process.send({ chat, body }); }
         }
+        const execFile = () => {};
+        execFile[Symbol.for('nodejs.util.promisify.custom')] = (file, args) => {
+            let complete;
+            const reply = new Promise(resolve => { complete = resolve; });
+            reply.child = { stdin: { on() {}, end(text) {
+                complete({ stdout: JSON.stringify({ chat: args[2], id: args[3], text }) });
+            } } };
+            return reply;
+        };
         Module._load = function (id, ...args) {
+            if (id === 'node:child_process') return { execFile };
             return id === 'whatsapp-web.js' ? { Client, LocalAuth: class {} } : load.call(this, id, ...args);
         };
         process.on('message', action => {
@@ -41,6 +52,12 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 error.stack += '\\n    at /test/whatsapp-web.js/src/Client.js:558:36';
                 Promise.reject(error);
                 setImmediate(() => process.send('navigation-handled'));
+            } else if (action === 'pai') {
+                const message = { from: '123456@lid', fromMe: false, body: 'Besok ada tugas?', type: 'chat', id: { _serialized: 'fixture-id' } };
+                client.emit('message', { ...message, from: '123456@g.us' });
+                client.emit('message', { ...message, fromMe: true });
+                client.emit('message', { ...message, type: 'image' });
+                client.emit('message', message);
             } else if (action === 'native-qr') {
                 client.pupPage = { evaluate: async () => 'data:image/png;base64,ZmFrZQ==' };
                 client.emit('authenticated');
@@ -81,6 +98,18 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         child.send('navigate');
         assert.equal((await navigation)[0], 'navigation-handled');
         assert.equal((await request('wa_debug')).state, 'ready');
+        const replies = [];
+        const record = message => replies.push(message);
+        child.on('message', record);
+        const pai = once(child, 'message');
+        child.send('pai');
+        assert.deepEqual((await pai)[0], {
+            chat: '123456@lid',
+            body: JSON.stringify({ chat: '123456@lid', id: 'fixture-id', text: 'Besok ada tugas?' }),
+        });
+        await delay(25);
+        child.off('message', record);
+        assert.equal(replies.length, 1, 'Group, outgoing, and media events must not get a bot reply.');
         const key = (await request('status')).publicKey;
         const nativeQr = once(child, 'message');
         child.send('native-qr');

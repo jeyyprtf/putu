@@ -41,6 +41,10 @@ if (in_array($path, $pages, true)) {
 }
 
 $assets = [
+    '/manifest.webmanifest' => 'application/manifest+json',
+    '/public/assets/icons/putu-180.png' => 'image/png',
+    '/public/assets/icons/putu-192.png' => 'image/png',
+    '/public/assets/icons/putu-512.png' => 'image/png',
     '/resources/css/app.css' => 'text/css; charset=utf-8',
     '/public/assets/images/kelas-reminder.webp' => 'image/webp',
     '/public/assets/images/library-study.jpg' => 'image/jpeg',
@@ -59,6 +63,7 @@ $assets = [
     '/public/assets/images/jadwal-mobile.webp' => 'image/webp',
 
     '/public/assets/js/app.js' => 'text/javascript; charset=utf-8',
+    '/public/assets/js/putu-plus.js' => 'text/javascript; charset=utf-8',
     '/public/assets/js/web-push.js' => 'text/javascript; charset=utf-8',
     '/notification-sw.js' => 'text/javascript; charset=utf-8',
 ];

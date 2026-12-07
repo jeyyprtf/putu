@@ -2,6 +2,7 @@
 /** Telegram: koneksi akun, preferensi, dan pemilihan notifikasi dari data PUTU. */
 
 require_once __DIR__ . '/notification-storage.php';
+require_once __DIR__ . '/pai.php';
 
 function telegram_saved_bot(bool $reload = false): array
 {
@@ -64,6 +65,11 @@ function telegram_connect_url(int $idUser): string
     if (!telegram_configured()) {
         throw new RuntimeException('Konfigurasi bot Telegram belum lengkap.');
     }
+    $eligible = db_one("SELECT 1 FROM users u JOIN kelas k USING (id_kelas)
+        WHERE u.id_user = :id AND k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP", ['id' => $idUser]);
+    if ($eligible === null) {
+        throw new InvalidArgumentException('Telegram tersedia dengan putu. Plus aktif.');
+    }
     $token = bin2hex(random_bytes(24));
     db_exec(
         "INSERT INTO putu_bot.accounts (id_user, connect_hash, connect_expires)
@@ -82,6 +88,7 @@ function telegram_disconnect(int $idUser): void
              connect_hash = NULL, connect_expires = NULL WHERE id_user = :id',
         ['id' => $idUser]
     );
+    db_exec("DELETE FROM putu_bot.pai_sessions WHERE id_user = :id AND channel = 'telegram'", ['id' => $idUser]);
 }
 
 /** Pesan tes selalu menuju akun yang terhubung ke user login, bukan chat_id dari form. */
@@ -116,7 +123,7 @@ function telegram_handle_update(array $update, callable $send): void
              WHERE connect_hash = :hash AND connect_expires > CURRENT_TIMESTAMP
                AND EXISTS (SELECT 1 FROM public.users u JOIN public.kelas k USING (id_kelas)
                            WHERE u.id_user = accounts.id_user
-                             AND GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP)
+                             AND k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP)
                AND NOT EXISTS (SELECT 1 FROM putu_bot.accounts WHERE chat_id = :existing)
              RETURNING id_user',
             ['chat' => $chatId, 'hash' => hash('sha256', $match[1]), 'existing' => $chatId]
@@ -131,6 +138,16 @@ function telegram_handle_update(array $update, callable $send): void
         }
         $send($chatId, 'Koneksi PUTU diputus. Kamu tidak akan menerima notifikasi lagi. Hubungkan kembali lewat Pengaturan PUTU.');
     } else {
-        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n\nFitur chat asisten belum tersedia.");
+        if (env('PAI_ENABLED', '0') === '1' && !str_starts_with($text, '/') && is_int($message['message_id'] ?? null)) {
+            try {
+                $reply = pai_chat('telegram', (string) $chatId, '', (string) $message['message_id'], $text);
+            } catch (Throwable) {
+                error_log('[pai/telegram] Percakapan gagal diproses.');
+                $reply = 'PAI belum bisa menjawab saat ini. Coba lagi sebentar, ya.';
+            }
+            if ($reply !== null) $send($chatId, $reply);
+            if (pai_identity('telegram', (string) $chatId, '') !== null) return;
+        }
+        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n\nDengan putu. Plus, kirim pertanyaan tentang tugas atau jadwalmu langsung di sini.");
     }
 }

@@ -5,7 +5,7 @@ $title = 'Anggota Kelas';
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../anggota.php';
 
-$user = require_login(allowExpiredWrites: true);
+$user = require_login();
 $idUser = (int) $user['id_user'];
 
 $anggota = [];
@@ -31,7 +31,7 @@ try {
     $akun = $stmt->fetch(PDO::FETCH_ASSOC);
 
     $kelasId = (int) ($akun['id_kelas'] ?? 0);
-    $isAdminKelas = $kelasId > 0 && ($akun['role'] ?? '') === 'admin';
+    $isAdminKelas = $kelasId > 0 && $user['class_active'] && ($akun['role'] ?? '') === 'admin';
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
@@ -60,7 +60,7 @@ try {
 
             $_SESSION['anggota_pesan'] = $aksi === 'keluarkan'
                 ? 'Anggota berhasil dikeluarkan dari kelas.'
-                : 'Jabatan anggota berhasil diperbarui.';
+                : ($aksi === 'transfer_owner' ? 'Pemilik kelas berhasil dipindahkan.' : 'Jabatan anggota berhasil diperbarui.');
 
             // Pertahankan URL halaman, termasuk parameter router jika ada.
             $urlHalaman = '/' . ltrim($_SERVER['REQUEST_URI'], '/');

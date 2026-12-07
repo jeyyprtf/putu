@@ -41,7 +41,7 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
     assert f'rel="manifest" href="{manifest_link}"'.encode() in body, path
     assert b'rel="apple-touch-icon" sizes="180x180" href="/public/assets/icons/putu-180.png"' in body, path
 
-for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php",
+for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php", "/app/pages/arsip.php",
              "/app/pages/admin/jadwal.php", "/app/pages/admin/tugas.php"):
     code, headers, _ = request(path)
     assert code == 302 and headers["Location"] == "/app/pages/login.php", path
@@ -74,6 +74,7 @@ assets = {
     "/public/assets/images/hero-tugas.webp": "image/webp",
     "/public/assets/images/hero-jadwal.webp": "image/webp",
     "/public/assets/js/app.js": "text/javascript",
+    "/public/assets/js/putu-plus.js": "text/javascript",
     "/public/assets/js/web-push.js": "text/javascript",
     "/notification-sw.js": "text/javascript",
 }
@@ -105,7 +106,7 @@ code, headers, body = request("/notification-sw.js", "HEAD")
 assert code == 200 and int(headers["Content-Length"]) > 0 and body == b""
 
 for path in ("/tidak-ada", "/index.php?page=tidak-ada", "/index.php?page%5B%5D=login",
-             "/app/config/database.php", "/docs/PUTU_PDM.sql",
+             "/app/config/database.php", "/app/pai.php", "/pai/assistant.cjs", "/docs/PUTU_PDM.sql",
              "/bin/putu-plus.php",
              "/assets/images/SOURCES.md"):
     assert request(path)[0] == 404, path

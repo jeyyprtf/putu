@@ -23,6 +23,7 @@ function keluar_kelas_proses(array $user): string
         $pdo = db();
         $pdo->beginTransaction();
 
+        $kelas = db_one('SELECT owner_id FROM kelas WHERE id_kelas = :id FOR UPDATE', ['id' => $kelasForm]);
         // Kunci anggota kelas secara berurutan selama proses keluar.
         $stmt = $pdo->prepare(
             'SELECT id_user, role
@@ -52,7 +53,13 @@ function keluar_kelas_proses(array $user): string
             throw new DomainException('Kamu sudah tidak tergabung dalam kelas ini.');
         }
 
-        if ($akun['role'] === 'admin' && $jumlahAdmin <= 1) {
+        if ((int) ($kelas['owner_id'] ?? 0) === $idUser) {
+            if (count($anggotaKelas) > 1) {
+                throw new DomainException('Pindahkan kepemilikan lewat halaman Anggota sebelum keluar.');
+            }
+            db_exec('UPDATE kelas SET closed_at = CURRENT_TIMESTAMP, owner_id = NULL, owner_contact_public = FALSE
+                WHERE id_kelas = :id', ['id' => $kelasForm]);
+        } elseif ($akun['role'] === 'admin' && $jumlahAdmin <= 1) {
             throw new DomainException(
                 'Kamu adalah satu-satunya admin kelas. Jadikan anggota lain sebagai admin sebelum keluar.'
             );
@@ -75,6 +82,8 @@ function keluar_kelas_proses(array $user): string
             );
         }
 
+        db_exec('DELETE FROM putu_bot.pai_sessions WHERE id_kelas = :class AND id_user = :user',
+            ['class' => $kelasForm, 'user' => $idUser]);
         $pdo->commit();
 
         // Akun tetap login; pengguna dapat bergabung atau membuat kelas baru.
@@ -108,6 +117,8 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
     if ($kelasId < 1) {
         return;
     }
+    $isOwner = (int) ($user['owner_id'] ?? 0) === (int) $user['id_user'];
+    $alone = $isOwner && (int) db_one('SELECT COUNT(*) AS n FROM users WHERE id_kelas = :kelas', ['kelas' => $kelasId])['n'] === 1;
     ?>
 
     <dialog
@@ -125,7 +136,13 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
         </h2>
 
         <p id="deskripsi-keluar-kelas" class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
-            Kamu tidak lagi dapat mengakses tugas, jadwal, dan pengumuman dari kelas ini.
+            <?php if ($alone): ?>
+                Kelas ini akan ditutup karena kamu satu-satunya anggota. Akunmu tetap aktif.
+            <?php elseif ($isOwner): ?>
+                Pindahkan kepemilikan di <a class="underline" href="<?= e(url('anggota')) ?>">halaman Anggota</a> sebelum keluar.
+            <?php else: ?>
+                Kamu tidak lagi dapat mengakses tugas, jadwal, dan pengumuman dari kelas ini.
+            <?php endif; ?>
         </p>
 
         <div class="mt-5 rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] p-4 dark:border-stone-800 dark:bg-stone-950">
@@ -161,8 +178,9 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
 
                 <button
                     type="submit"
+                    <?= $isOwner && !$alone ? 'disabled' : '' ?>
                     class="inline-flex min-h-11 w-full items-center justify-center rounded-2xl
-                           border border-[#B91C1C] bg-transparent px-5 py-3 text-sm font-bold
+                           disabled:cursor-not-allowed disabled:opacity-50 border border-[#B91C1C] bg-transparent px-5 py-3 text-sm font-bold
                            text-[#B91C1C] transition hover:bg-red-50
                            dark:border-red-400 dark:text-red-300 dark:hover:bg-red-400/10"
                 >

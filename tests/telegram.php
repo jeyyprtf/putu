@@ -64,6 +64,13 @@ try {
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         return $query['start'];
     };
+    try {
+        telegram_connect_url($alice);
+        throw new LogicException('Trial boleh membuat tautan Telegram.');
+    } catch (InvalidArgumentException $expected) {
+        check(telegram_account($alice)['connect_hash'] === null, 'Trial tidak boleh mendapatkan token Telegram.');
+    }
+    db_exec("UPDATE kelas SET plus_until = CURRENT_TIMESTAMP + INTERVAL '10 days'");
     $oldToken = $tokenFromUrl(telegram_connect_url($alice));
     $token = $tokenFromUrl(telegram_connect_url($alice));
     check(strlen($token) === 48 && $token !== $oldToken, 'Token harus acak dan sesuai batas deep link.');
@@ -95,11 +102,11 @@ try {
     telegram_handle_update($update(102, '/start ' . $bobToken), $send);
     check(telegram_account($bob)['chat_id'] === null, 'Token kedaluwarsa harus ditolak.');
     $bobToken = $tokenFromUrl(telegram_connect_url($bob));
-    $trialUntil = db_one('SELECT trial_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classA])['trial_until'];
-    db_exec('UPDATE kelas SET trial_until = CURRENT_TIMESTAMP WHERE id_kelas = :kelas', ['kelas' => $classA]);
+    $linkUntil = db_one('SELECT plus_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classA])['plus_until'];
+    db_exec('UPDATE kelas SET plus_until = CURRENT_TIMESTAMP WHERE id_kelas = :kelas', ['kelas' => $classA]);
     telegram_handle_update($update(102, '/start ' . $bobToken), $send);
     check(telegram_account($bob)['chat_id'] === null, 'Tautan Telegram tidak berlaku saat paket kelas habis.');
-    db_exec('UPDATE kelas SET trial_until = :until WHERE id_kelas = :kelas', ['until' => $trialUntil, 'kelas' => $classA]);
+    db_exec('UPDATE kelas SET plus_until = :until WHERE id_kelas = :kelas', ['until' => $linkUntil, 'kelas' => $classA]);
     telegram_handle_update($update(102, '/start ' . $tokenFromUrl(telegram_connect_url($bob))), $send);
     telegram_handle_update($update(103, '/start ' . $tokenFromUrl(telegram_connect_url($carol))), $send);
 
@@ -141,6 +148,7 @@ try {
     check($deliverTelegram($send) === 2, 'Kirim dua reminder yang memenuhi syarat.');
     check($deliverTelegram($send) === 0, 'Pemeriksaan berikutnya tidak boleh mengirim duplikat.');
 
+    db_exec('UPDATE kelas SET plus_until = NULL');
     $sender = '6281234567890';
     $trialA = db_one("SELECT trial_until, trial_until = CURRENT_TIMESTAMP + INTERVAL '720 hours' AS starts_now
                       FROM kelas WHERE id_kelas = :kelas", ['kelas' => $classA]);
@@ -158,19 +166,19 @@ try {
         check(db_one('SELECT plus_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classA])['plus_until'] === null,
             'Pembayaran yang ditolak tidak boleh mengubah paket.');
     }
-    $plusA = paket_konfirmasi($classA, 1, 24000, 'fixture-monthly-1');
+    $plusA = paket_konfirmasi($classA, 1, 39000, 'fixture-monthly-1');
     $expected = db_one("SELECT ((CAST(:until AS timestamptz) AT TIME ZONE 'Asia/Jakarta') + INTERVAL '1 month')
                                AT TIME ZONE 'Asia/Jakarta' AS expiry", ['until' => $trialA['trial_until']]);
     check($plusA === $expected['expiry'], 'Pembayaran saat trial mempertahankan sisa masa gratis.');
-    check(paket_konfirmasi($classB, 1, 24000, 'FIXTURE-MONTHLY-1') === null, 'Transfer tidak boleh dipakai di kelas lain.');
-    $renewal = paket_konfirmasi($classA, 6, 120000, 'fixture-semester-1');
+    check(paket_konfirmasi($classB, 1, 39000, 'FIXTURE-MONTHLY-1') === null, 'Transfer tidak boleh dipakai di kelas lain.');
+    $renewal = paket_konfirmasi($classA, 6, 204000, 'fixture-semester-1');
     $expected = db_one("SELECT ((CAST(:until AS timestamptz) AT TIME ZONE 'Asia/Jakarta') + INTERVAL '6 months')
                                AT TIME ZONE 'Asia/Jakarta' AS expiry", ['until' => $plusA]);
     check($renewal === $expected['expiry'], 'Perpanjangan menambah masa Plus yang masih aktif.');
     check(db_one('SELECT plus_until FROM kelas WHERE id_kelas = :kelas', ['kelas' => $classB])['plus_until'] === null,
         'Aktivasi Plus hanya berlaku di kelas yang membayar.');
     db_exec("UPDATE kelas SET trial_until = CURRENT_TIMESTAMP - INTERVAL '2 days' WHERE id_kelas = :kelas", ['kelas' => $classB]);
-    $restarted = paket_konfirmasi($classB, 1, 24000, 'fixture-after-expiry');
+    $restarted = paket_konfirmasi($classB, 1, 39000, 'fixture-after-expiry');
     $expected = db_one("SELECT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta') + INTERVAL '1 month')
                                AT TIME ZONE 'Asia/Jakarta' AS expiry");
     check($restarted === $expected['expiry'], 'Masa Plus untuk paket yang sudah habis dihitung dari waktu konfirmasi.');
@@ -182,6 +190,7 @@ try {
     check(str_contains(notification_whatsapp_command($sender, '123456@lid', $waQuery['text']), 'tidak berlaku'),
         'Token lama harus ditolak jika pengguna pindah ke kelas trial.');
     db_exec('UPDATE users SET id_kelas = :kelas WHERE id_user = :user', ['kelas' => $classA, 'user' => $alice]);
+    db_exec('UPDATE kelas SET plus_until = :until WHERE id_kelas = :kelas', ['until' => $restarted, 'kelas' => $classB]);
     check(str_contains(notification_whatsapp_command($sender, '123456@lid', $waQuery['text']), 'terhubung ke PUTU'), 'WhatsApp harus ditautkan dari chat pengirim.');
     check(str_contains(notification_whatsapp_command($sender, '987654@lid', $waQuery['text']), 'tidak berlaku'), 'Token WhatsApp tidak boleh dipakai ulang.');
     $webSession = str_repeat('a', 64);
@@ -207,7 +216,8 @@ try {
     check(array_column($pending, 'channel') === ['web', 'whatsapp'], 'Riwayat Telegram tidak boleh menghalangi kanal baru.');
     db_exec('UPDATE kelas SET trial_until = CURRENT_TIMESTAMP, plus_until = CURRENT_TIMESTAMP WHERE id_kelas = :kelas',
         ['kelas' => $classA]);
-    check(notification_pending(['telegram', 'whatsapp', 'web']) === [], 'Semua kiriman berhenti tepat saat masa aktif berakhir.');
+    check(array_column(notification_pending(['telegram', 'whatsapp', 'web']), 'channel') === ['web'],
+        'Telegram dan WhatsApp berhenti setelah Plus habis. Browser tetap aktif selama tenggat.');
     db_exec('UPDATE kelas SET trial_until = :trial, plus_until = NULL WHERE id_kelas = :kelas',
         ['trial' => $trialA['trial_until'], 'kelas' => $classA]);
     check(array_column(notification_pending(['telegram', 'whatsapp', 'web']), 'channel') === ['web'],

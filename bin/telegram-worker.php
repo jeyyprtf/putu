@@ -19,7 +19,8 @@ try {
     db_one('SELECT update_offset FROM putu_bot.state WHERE singleton');
     db_one('SELECT channel FROM putu_bot.deliveries LIMIT 1');
     db_one('SELECT aktif FROM public.tugas LIMIT 1');
-    db_one('SELECT trial_until, plus_until FROM public.kelas LIMIT 1');
+    db_one('SELECT trial_until, plus_until, owner_id FROM public.kelas LIMIT 1');
+    db_one('SELECT expires_at FROM putu_bot.pai_sessions LIMIT 1');
     if (($argv[1] ?? '') === '--check') {
         $me = telegram_api('getMe');
         if (strcasecmp($me['username'], telegram_config('TELEGRAM_BOT_USERNAME')) !== 0) {
@@ -69,12 +70,17 @@ try {
     fwrite(STDERR, "[notifikasi] Status worker tidak dapat ditulis. Periksa direktori notifikasi.\n");
 }
 $heartbeatAt = 0;
+$cleanupAt = 0;
 $retryAt = [];
 while (true) {
     try {
         if ($heartbeat !== null && time() >= $heartbeatAt) {
             @touch($heartbeat);
             $heartbeatAt = time() + 20;
+        }
+        if (time() >= $cleanupAt) {
+            db_exec('DELETE FROM putu_bot.pai_sessions WHERE expires_at <= CURRENT_TIMESTAMP');
+            $cleanupAt = time() + 300;
         }
         telegram_saved_bot(true);
         $channels = [];

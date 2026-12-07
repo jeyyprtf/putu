@@ -4,11 +4,11 @@
 
 ## Bahasa Indonesia
 
-PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, dan mengikuti pengumuman kelas. Mahasiswa bisa membuat atau bergabung ke kelas, mencatat progres tugas pribadi, dan memperbarui profil. Admin mengelola anggota, mata kuliah, dosen, ruangan, jadwal, tugas, dan pengumuman kelasnya. Pengingat tersedia lewat Telegram dan browser selama paket aktif. putu. Plus menambahkan WhatsApp.
+PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, dan mengikuti pengumuman kelas. Mahasiswa bisa membuat atau bergabung ke kelas, mencatat progres tugas pribadi, dan memperbarui profil. Admin mengelola anggota, mata kuliah, dosen, ruangan, jadwal, tugas, dan pengumuman kelasnya. Pengingat browser tersedia saat kelas aktif. putu. Plus menyediakan pengingat Telegram, WhatsApp, dan PAI.
 
 ### Jalankan di komputer lokal
 
-**Prasyarat.** Git, PHP 8.3+ dengan ekstensi `pdo_pgsql`, `curl`, dan `mbstring`, klien `psql`, serta satu proyek Supabase baru. Tampilan memakai Tailwind Browser v4 dan Google Fonts melalui internet. Node.js 22.12+ dan npm hanya diperlukan untuk gateway notifikasi dan tesnya.
+**Prasyarat.** Git, PHP 8.3+ dengan ekstensi `pdo_pgsql`, `curl`, dan `mbstring`, klien `psql`, serta satu proyek Supabase baru. Tampilan memakai Tailwind Browser v4 dan Google Fonts melalui internet. Node.js 22.12+ dipakai gateway notifikasi dan PAI. npm diperlukan untuk dependensi gateway.
 
 1. **Clone dan siapkan konfigurasi.**
 
@@ -47,25 +47,18 @@ Jalankan [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) jika tabel jadwal sem
 
 Jadwal lama akan berstatus Luring. Mata kuliah yang riwayatnya memakai satu dosen mendapat pengampu tersebut secara otomatis. Untuk mata kuliah dengan beberapa dosen di riwayat atau tanpa riwayat, pilih pengampu di **Admin → Mata kuliah**.
 
-### Paket putu. dan putu. Plus
+### Trial, putu. Plus, dan PAI
 
-| Paket | Harga per kelas | Akses |
-| --- | --- | --- |
-| putu. | Rp0 selama 30 hari pertama | Tugas, jadwal, pengumuman, serta notifikasi Telegram dan browser |
-| putu. Plus | Rp24.000 untuk 1 bulan atau Rp120.000 untuk 6 bulan | Semua fitur putu. dan notifikasi WhatsApp |
+Trial memberi fitur kelas dasar selama 30 hari. Setelah paket habis ada tenggat 7 hari, lalu satu bulan hanya-baca. Sesudah itu aplikasi menandai akhir masa simpan. Demo tetap menyimpan data.
 
-Kelas baru mendapat 30 hari gratis sejak dibuat. Setelah masa aktif habis, data akademik masih bisa dibaca. Aktifkan Plus untuk melanjutkan perubahan akademik dan pengiriman notifikasi. Pengaturan profil dan keanggotaan tetap dapat digunakan.
+Pemilik kelas membuka **Profil & pengaturan → Paket kelas** untuk mengaktifkan Plus sekelas atau memperpanjangnya. Paket bulanan Rp39.000. Semester setara Rp34.000/bulan dan ditagih Rp204.000 sekaligus. Aktifkan transaksi demo dengan `PUTU_DEMO_BILLING=1` pada lingkungan demo. Aktivasi transfer yang diverifikasi operator masih tersedia melalui `php bin/putu-plus.php`.
 
-Untuk database yang sudah dipakai, jalankan [PAKET_KELAS.sql](docs/PAKET_KELAS.sql) sekali sebelum memperbarui aplikasi web dan worker. Kelas lama mendapat 30 hari gratis sejak migrasi. Instalasi baru sudah memasang migrasi ini.
+Untuk database yang sudah terpasang, jalankan [migrasi arsip](docs/ARSIP.sql) jika belum ada, lalu [migrasi kepemilikan](docs/SUBSCRIPTION_V2.sql), lalu [migrasi PAI](docs/PAI.sql). Migrasi memilih admin yang menjadi satu-satunya admin sebagai pemilik kelas lama. Kelas lama dengan beberapa admin perlu penetapan owner oleh operator setelah pemilik dikonfirmasi. Installer baru sudah mencakup semua migrasi.
 
-Isi `PUTU_BILLING_WHATSAPP` dengan nomor pembayaran pengelola dalam format internasional tanpa `+`. Admin kelas memilih periode di **Profil & pengaturan → Paket kelas** untuk meminta instruksi transfer. Setelah memeriksa transfer di rekening penerima, pengelola PUTU mencatat referensi pembayaran yang unik dari terminal server.
+Untuk mengaktifkan PAI, isi `PAI_ENABLED=1`, `PAI_BASE_URL` (URL API termasuk awalan seperti `/v1`), `PAI_API_KEY`, `PAI_MODEL`, dan bila perlu `PAI_NODE_BIN` (path Node 22.12+ yang dapat dijalankan worker). PAI menerima pertanyaan teks di chat pribadi yang sudah ditautkan. Pertanyaan dan konteks kelas yang diperlukan dikirim ke JuanRouter. Riwayat sesi kanal disimpan sampai 72 jam sejak jawaban terakhir dan worker notifikasi membersihkan sesi kedaluwarsa secara berkala.
 
-```bash
-php bin/putu-plus.php ID_KELAS 1 24000 REFERENSI_TRANSFER
-php bin/putu-plus.php ID_KELAS 6 120000 REFERENSI_TRANSFER
-```
+Saldo default adalah 2.000 kredit per kelas per bulan kalender WIB. 1 kredit = 1.000 token, termasuk klasifikasi dan jawaban. Penggunaan aktual dibaca dari `usage.total_tokens`. Jika provider gagal melaporkan pemakaian, PUTU menandainya untuk diagnosis dan hanya memotong token yang berhasil dikonfirmasi. Top-up demo hanya tersedia untuk owner Plus. Saldo bulanan digunakan sebelum top-up.
 
-Jalankan satu perintah sesuai transfer yang diterima. Referensi transfer hanya bisa digunakan sekali. Plus langsung membuka WhatsApp. Durasi yang dibeli ditambahkan ke akhir paket yang masih aktif, atau dihitung dari waktu konfirmasi jika paket sudah habis.
 
 ### Deploy dan notifikasi
 
@@ -93,6 +86,8 @@ python3 tests/notification-developer.py
 
 Jalankan `php tests/telegram.php` hanya pada database kosong berakhiran `_test` dengan schema PUTU. Tes mencakup masa aktif paket, transfer duplikat, batas akses WhatsApp, dan isolasi kelas tanpa mengirim notifikasi sungguhan. Untuk menguji gateway, pasang dependensi dengan `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, lalu jalankan `node --test notification-gateway/gateway.test.cjs`.
 
+Untuk tes transaksi demo, isolasi kelas, dua kanal PAI, dan debit token, jalankan `node tests/pai-provider.cjs` dengan database kosong berakhiran `_test`. Provider dan bot disimulasikan.
+
 Uji tampilan WebKit lokal mencakup form jadwal rutin, jadwal sementara, dan tenggat tugas pada lebar 320, 375, dan 390 px. Untuk verifikasi di iPhone, buka form tersebut di Safari, pilih tanggal dan jam, lalu simpan dan buka ulang untuk memastikan nilainya tersimpan.
 
 Mulai kontribusi dari issue atau pull request yang fokus. Jelaskan perubahan dan cara mengujinya. Agen coding bisa mulai dari [AGENTS.md](AGENTS.md) untuk arsitektur, batas akses, dan perintah pengujian.
@@ -103,11 +98,11 @@ Kode dan dokumentasi asli PUTU tersedia dengan [lisensi MIT](LICENSE). Foto perp
 
 ## English
 
-PUTU is an academic workspace for tracking assignments, class schedules, and announcements. Students can create or join a class, track their own assignment progress, and update their profile. Class admins manage members, courses, lecturers, rooms, schedules, assignments, and announcements. Active plans include Telegram and browser notifications. putu. Plus adds WhatsApp.
+PUTU is an academic workspace for tracking assignments, class schedules, and announcements. Students can create or join a class, track their own assignment progress, and update their profile. Class admins manage members, courses, lecturers, rooms, schedules, assignments, and announcements. Active classes can use browser reminders. putu. Plus adds Telegram and WhatsApp reminders and PAI.
 
 ### Run locally
 
-**Requirements.** Git, PHP 8.3+ with `pdo_pgsql`, `curl`, and `mbstring`, the `psql` client, and a fresh Supabase project. The UI loads Tailwind Browser v4 and Google Fonts over the internet. Node.js 22.12+ and npm are needed for the notification gateway and its tests.
+**Requirements.** Git, PHP 8.3+ with `pdo_pgsql`, `curl`, and `mbstring`, the `psql` client, and a fresh Supabase project. The UI loads Tailwind Browser v4 and Google Fonts over the internet. Node.js 22.12+ runs the notification gateway and PAI. npm installs gateway dependencies.
 
 1. **Clone and configure.**
 
@@ -146,25 +141,16 @@ Run [JADWAL_SEMENTARA.sql](docs/JADWAL_SEMENTARA.sql) if the temporary schedule 
 
 Existing meetings become in-person. Courses with one lecturer in their schedule history receive that lecturer automatically. For courses with multiple historical lecturers or no schedule history, select a lecturer in **Admin → Mata kuliah**.
 
-### Class plans
+### Trial, putu. Plus, and PAI
 
-| Plan | Price per class | Access |
-| --- | --- | --- |
-| putu. | Free for the first 30 days | Assignments, schedules, announcements, and Telegram and browser notifications |
-| putu. Plus | Rp24,000 for 1 month or Rp120,000 for 6 months | All putu. features and WhatsApp notifications |
+Trial includes basic class features for 30 days. Expired classes have seven days of grace, then one calendar month of read-only access. The demo retains class data after the retention window.
 
-New classes get 30 free days from creation. Academic data stays readable after expiration, and profile and membership settings stay available. Activate Plus to resume academic changes and notification delivery.
+Class owners activate class-wide Plus in **Profil & pengaturan → Paket kelas**. The monthly plan is Rp39,000 and the semester plan is Rp204,000 upfront, equivalent to Rp34,000 per month. Set `PUTU_DEMO_BILLING=1` in the demo environment to enable checkout and credit top-ups. Operators can still record a verified transfer with `php bin/putu-plus.php`.
 
-On an existing database, run [PAKET_KELAS.sql](docs/PAKET_KELAS.sql) once before updating the web app and worker. Existing classes get 30 free days from migration. Fresh installs include this migration.
+Existing installations apply [ARSIP.sql](docs/ARSIP.sql) if needed, then [SUBSCRIPTION_V2.sql](docs/SUBSCRIPTION_V2.sql), then [PAI.sql](docs/PAI.sql). An existing class with one admin gets that admin as its owner. Operators should confirm and assign owners of existing classes with multiple admins.
 
-Set `PUTU_BILLING_WHATSAPP` to the operator's payment contact in international format without `+`. Class admins request transfer instructions from **Profil & pengaturan → Paket kelas**. After confirming receipt, run the command that matches the transfer on the server.
+Enable PAI with `PAI_ENABLED=1` and configure `PAI_BASE_URL`, `PAI_API_KEY`, `PAI_MODEL`, and optionally `PAI_NODE_BIN` for Node.js 22.12+. PAI works in linked private Telegram and WhatsApp chats. Necessary context is sent to JuanRouter and channel sessions expire after 72 hours. The default class allowance is 2,000 credits per calendar month in WIB. One credit equals 1,000 tokens, including classification and the response. Monthly credits are used before top-ups.
 
-```bash
-php bin/putu-plus.php CLASS_ID 1 24000 TRANSFER_REFERENCE
-php bin/putu-plus.php CLASS_ID 6 120000 TRANSFER_REFERENCE
-```
-
-Each transfer reference can be used once. Plus unlocks WhatsApp immediately. The purchased term extends any remaining class access or starts at confirmation if the plan has expired.
 
 ### Deployment and notifications
 
@@ -191,6 +177,8 @@ python3 tests/notification-developer.py
 ```
 
 Run `php tests/telegram.php` only against an empty database ending in `_test` with the PUTU schema installed. The test covers plan expiration, duplicate transfers, WhatsApp access, and class isolation without sending real notifications. To check the gateway, install its dependencies with `PUPPETEER_SKIP_DOWNLOAD=true npm --prefix notification-gateway ci`, then run `node --test notification-gateway/gateway.test.cjs`.
+
+For demo billing, class isolation, both PAI channels, and token accounting, run `node tests/pai-provider.cjs` against a fresh database ending in `_test`. The provider and messaging channels are simulated.
 
 Local WebKit checks covered recurring schedules, temporary schedules, and assignment deadlines at widths of 320, 375, and 390 px. To verify on iPhone, open these forms in Safari, choose a date and time, save, and reopen each record to confirm the values were saved.
 

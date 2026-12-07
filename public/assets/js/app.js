@@ -483,6 +483,7 @@ update();
     const role = document.getElementById('anggota-role');
     const edit = document.getElementById('anggota-edit');
     const konfirmasi = document.getElementById('anggota-konfirmasi');
+    const transfer = document.getElementById('anggota-transfer');
     const namaKonfirmasi = document.getElementById('anggota-konfirmasi-nama');
     const mintaKeluar = document.getElementById('anggota-minta-keluar');
     const batal = document.getElementById('anggota-batal');
@@ -498,6 +499,7 @@ update();
 
         edit.hidden = false;
         konfirmasi.hidden = true;
+        if (transfer) transfer.open = false;
         dialog.showModal();
         role.focus();
     });

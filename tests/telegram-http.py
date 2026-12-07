@@ -1,4 +1,4 @@
-"""Run only against a local server using a disposable test DB; creates test users/classes."""
+"""Run on a local test DB with demo billing and a Supabase Auth fixture; creates test users/classes."""
 import http.cookiejar
 import re
 import sys
@@ -47,6 +47,10 @@ email = 'telegram-http-' + uuid.uuid4().hex[:10] + '@example.test'
 _, html, _ = request(browser, '/app/pages/register.php', {
     '_csrf': csrf(html), 'nama': 'Telegram HTTP Test', 'email': email, 'password': 'Test-local-only-1729'
 })
+_, login, _ = request(browser, '/app/pages/login.php')
+request(browser, '/app/pages/login.php', {
+    '_csrf': csrf(login), 'email': email, 'password': 'Test-local-only-1729'
+})
 _, html, _ = request(browser, '/app/pages/gabung.php?mode=create')
 _, html, _ = request(browser, '/app/pages/gabung.php?mode=create', {'_csrf': csrf(html), 'name': 'Telegram Test Class'})
 _, html, _ = request(browser, settings)
@@ -57,7 +61,7 @@ assert 'value="telegram_test"' not in html, 'Tombol tes hanya untuk akun terhubu
 _, rejected, _ = request(browser, settings, {'aksi': 'telegram_test'})
 assert 'Sesi form kedaluwarsa' in rejected
 _, rejected, _ = request(browser, settings, {'_csrf': csrf(html), 'aksi': 'telegram_test', 'chat_id': '999999'})
-assert 'Hubungkan akun Telegram terlebih dahulu' in rejected
+assert 'Telegram dan WhatsApp tersedia' in rejected
 
 _, rejected, _ = request(browser, settings, {'aksi': 'telegram_save', 'reminder_hours': '6'})
 assert 'Sesi form kedaluwarsa' in rejected
@@ -80,12 +84,20 @@ second = client()
 _, other, _ = request(second, '/app/pages/register.php')
 request(second, '/app/pages/register.php', {'_csrf': csrf(other), 'nama': 'Other User',
     'email': 'other-' + email, 'password': 'Test-local-only-1729'})
+_, login, _ = request(second, '/app/pages/login.php')
+request(second, '/app/pages/login.php', {
+    '_csrf': csrf(login), 'email': 'other-' + email, 'password': 'Test-local-only-1729'
+})
 _, other, _ = request(second, '/app/pages/gabung.php?mode=create')
 request(second, '/app/pages/gabung.php?mode=create', {'_csrf': csrf(other), 'name': 'Other Test Class'})
 _, other, _ = request(second, settings)
 assert re.search(r'name="reminder_hours"[^>]*value="24"', other)
 
-status, _, headers = request(browser, settings, {'_csrf': csrf(html), 'aksi': 'telegram_connect'})
+_, upgraded, _ = request(browser, settings, {
+    '_csrf': csrf(html), 'aksi': 'plus_demo', 'months': '1', 'nonce': uuid.uuid4().hex
+})
+assert 'Plus aktif untuk seluruh kelas' in upgraded
+status, _, headers = request(browser, settings, {'_csrf': csrf(upgraded), 'aksi': 'telegram_connect'})
 assert status == 302
 assert re.fullmatch(r'https://t.me/putu_pbl_bot\?start=[a-f0-9]{48}', headers['Location'])
 assert headers['Referrer-Policy'] == 'no-referrer'

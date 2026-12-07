@@ -3,7 +3,7 @@
     "name": "PUTU",
     "short_name": "PUTU",
     "lang": "id",
-    "description": "Tugas, jadwal kuliah, dan pengumuman kelas.",
+    "description": "Tugas, jadwal, dan pengumuman kelas. putu. Plus mencakup pengingat Telegram, WhatsApp, dan PAI.",
     "start_url": "./app/pages/dashboard.php",
     "scope": "./",
     "display": "standalone",

@@ -23,8 +23,9 @@ function notification_pending(array $channels, ?array $previous = null): array
                 ('web', a.web_subscription::text, a.web_connected_at)
             ) AS c(channel, target, connected)
             WHERE c.target IS NOT NULL AND c.channel = ANY(CAST(:channels AS text[]))
-              AND GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP
-              AND (c.channel <> 'whatsapp' OR k.plus_until > CURRENT_TIMESTAMP)
+              AND k.closed_at IS NULL
+              AND ((c.channel = 'web' AND COALESCE(k.plus_until, k.trial_until) + INTERVAL '168 hours' > CURRENT_TIMESTAMP)
+                   OR k.plus_until > CURRENT_TIMESTAMP)
         ), candidates AS (
             SELECT r.*, 'deadline' AS kind, t.id_tugas AS source_id,
                    to_char(t.deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') AS version,
@@ -39,8 +40,8 @@ function notification_pending(array $channels, ?array $previous = null): array
             UNION ALL
             SELECT r.*, 'pengumuman', p.id_pengumuman, '', p.judul, NULL, NULL, p.isi_pengumuman, p.created_at
             FROM recipients r
-            JOIN public.pengumuman p ON p.id_kelas = r.id_kelas
-            WHERE r.news_enabled AND p.created_at >= r.connected
+            JOIN public.v_pengumuman_status_arsip p ON p.id_kelas = r.id_kelas
+            WHERE p.arsip_at IS NULL AND r.news_enabled AND p.created_at >= r.connected
         )
         SELECT n.* FROM candidates n
         WHERE NOT EXISTS (

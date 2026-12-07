@@ -1,6 +1,6 @@
 <?php
 
-const PUTU_PLUS_PRICES = [1 => 24000, 6 => 120000];
+const PUTU_PLUS_PRICES = [1 => 39000, 6 => 204000];
 
 function paket_rupiah(int $amount): string
 {
@@ -20,7 +20,7 @@ function paket_konfirmasi(int $kelas, int $months, int $amount, string $referenc
         "WITH confirmed AS (
             INSERT INTO putu_bot.class_payments (reference, id_kelas, months, amount)
             SELECT :reference, id_kelas, :months, :amount
-            FROM public.kelas WHERE id_kelas = :kelas
+            FROM public.kelas WHERE id_kelas = :kelas AND closed_at IS NULL
             ON CONFLICT (reference) DO NOTHING
             RETURNING id_kelas, months
          )
@@ -33,4 +33,36 @@ function paket_konfirmasi(int $kelas, int $months, int $amount, string $referenc
     );
 
     return $result['plus_until'] ?? null;
+}
+
+function paket_demo_upgrade(int $kelas, int $owner, int $months, string $nonce): bool
+{
+    if (!isset(PUTU_PLUS_PRICES[$months]) || !preg_match('/^[a-f0-9]{32}$/D', $nonce)) {
+        throw new DomainException('Pilihan paket tidak valid.');
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $row = db_one("SELECT k.owner_id FROM kelas k JOIN users u
+            ON u.id_user = k.owner_id AND u.id_kelas = k.id_kelas AND u.role = 'admin'
+            WHERE k.id_kelas = :kelas AND k.closed_at IS NULL FOR UPDATE OF k", ['kelas' => $kelas]);
+        if ($row === null || (int) $row['owner_id'] !== $owner) {
+            throw new DomainException('Hanya pemilik kelas yang dapat mengaktifkan Plus.');
+        }
+        $inserted = db_exec("INSERT INTO putu_bot.class_payments
+            (reference, id_kelas, months, amount, payment_method, purchased_by)
+            VALUES (:reference, :kelas, :months, :amount, 'demo', :owner) ON CONFLICT (reference) DO NOTHING",
+            ['reference' => 'DEMO-' . $kelas . '-' . $nonce, 'kelas' => $kelas, 'months' => $months,
+                'amount' => PUTU_PLUS_PRICES[$months], 'owner' => $owner]);
+        if ($inserted === 1) {
+            db_exec("UPDATE kelas SET plus_until = ((GREATEST(plus_until, CURRENT_TIMESTAMP) AT TIME ZONE 'Asia/Jakarta')
+                + make_interval(months => :months)) AT TIME ZONE 'Asia/Jakarta' WHERE id_kelas = :kelas",
+                ['months' => $months, 'kelas' => $kelas]);
+        }
+        $pdo->commit();
+        return $inserted === 1;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
 }

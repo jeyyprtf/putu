@@ -44,7 +44,7 @@ function notification_whatsapp_url(int $userId, string $sender): string
         "INSERT INTO putu_bot.accounts (id_user, wa_hash, wa_expires)
          SELECT u.id_user, :hash, CURRENT_TIMESTAMP + INTERVAL '10 minutes'
          FROM public.users u JOIN public.kelas k USING (id_kelas)
-         WHERE u.id_user = :id AND k.plus_until > CURRENT_TIMESTAMP
+         WHERE u.id_user = :id AND k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP
          ON CONFLICT (id_user) DO UPDATE SET wa_hash = EXCLUDED.wa_hash, wa_expires = EXCLUDED.wa_expires
          WHERE putu_bot.accounts.wa_chat IS NULL",
         ['id' => $userId, 'hash' => hash('sha256', $token)]
@@ -61,9 +61,10 @@ function notification_whatsapp_command(string $sender, string $chat, string $com
         throw new InvalidArgumentException('WhatsApp hanya dapat dihubungkan dari chat pribadi.');
     }
     if (strcasecmp($command, 'STOP') === 0) {
-        db_exec('UPDATE putu_bot.accounts SET wa_chat = NULL, wa_sender = NULL, wa_connected_at = NULL,
-                 wa_hash = NULL, wa_expires = NULL WHERE wa_chat = :chat AND wa_sender = :sender',
+        $account = db_one('UPDATE putu_bot.accounts SET wa_chat = NULL, wa_sender = NULL, wa_connected_at = NULL,
+                 wa_hash = NULL, wa_expires = NULL WHERE wa_chat = :chat AND wa_sender = :sender RETURNING id_user',
                 ['chat' => $chat, 'sender' => $sender]);
+        if ($account !== null) clear_whatsapp_pai((int) $account['id_user']);
         return 'Notifikasi WhatsApp PUTU dihentikan.';
     }
     if (!preg_match('/^PUTU ([a-f0-9]{48})$/iD', $command, $match)) {
@@ -74,7 +75,7 @@ function notification_whatsapp_command(string $sender, string $chat, string $com
              wa_hash = NULL, wa_expires = NULL
          WHERE wa_hash = :hash AND wa_expires > CURRENT_TIMESTAMP AND wa_chat IS NULL
            AND EXISTS (SELECT 1 FROM public.users u JOIN public.kelas k USING (id_kelas)
-                       WHERE u.id_user = accounts.id_user AND k.plus_until > CURRENT_TIMESTAMP)
+                       WHERE u.id_user = accounts.id_user AND k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP)
            AND NOT EXISTS (SELECT 1 FROM putu_bot.accounts WHERE wa_chat = :existing)',
         ['chat' => $chat, 'sender' => $sender, 'hash' => hash('sha256', strtolower($match[1])), 'existing' => $chat]
     );
@@ -127,7 +128,13 @@ function notification_disconnect(int $userId, string $channel, ?string $session 
     } elseif ($channel === 'whatsapp') {
         db_exec('UPDATE putu_bot.accounts SET wa_chat = NULL, wa_sender = NULL, wa_connected_at = NULL,
                  wa_hash = NULL, wa_expires = NULL WHERE id_user = :id', ['id' => $userId]);
+        clear_whatsapp_pai($userId);
     }
+}
+
+function clear_whatsapp_pai(int $userId): void
+{
+    db_exec("DELETE FROM putu_bot.pai_sessions WHERE id_user = :id AND channel = 'whatsapp'", ['id' => $userId]);
 }
 
 function notification_web_expire(int $userId, string $subscription, string $connected): void

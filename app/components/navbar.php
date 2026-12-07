@@ -27,8 +27,8 @@ $navbarIconClass = 'inline-flex size-11 shrink-0 items-center justify-center rou
         </div>
     </div>
 </header>
-<?php if ($page !== 'pengaturan' && isset($currentUser['class_active']) && !$currentUser['class_active']): ?>
+<?php if ($page !== 'pengaturan' && !empty($currentUser['id_kelas']) && in_array($currentUser['package_status'], ['grace', 'read_only', 'pending_deletion'], true)): ?>
     <p class="bg-amber-50 px-5 py-3 text-center text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
-        Masa aktif kelas berakhir. <a class="font-semibold underline" href="<?= e(url('pengaturan')) ?>#paket">Lihat paket kelas</a>
+        <?= $currentUser['package_status'] === 'grace' ? 'Masa aktif berakhir. Kelas masih dalam tenggat 7 hari.' : 'Masa aktif berakhir. Data kelas hanya bisa dibaca.' ?> <a class="font-semibold underline" href="<?= e(url('pengaturan')) ?>#paket">Lihat paket kelas</a>
     </p>
 <?php endif; ?>
