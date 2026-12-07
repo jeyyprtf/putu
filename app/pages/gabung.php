@@ -79,7 +79,7 @@ if (is_post()) {
                 $noticeIsError = true;
 
             } elseif (!kelas_gabung($idUser, $classCode)) {
-                $notice = 'Kode kelas tidak ditemukan.';
+                $notice = 'Kelas tidak ditemukan, sudah penuh, atau sedang hanya-baca.';
                 $noticeIsError = true;
 
             } else {

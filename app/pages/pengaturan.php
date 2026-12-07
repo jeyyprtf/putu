@@ -10,10 +10,58 @@ require_once __DIR__ . '/../profil.php';
 
 $user = require_login(allowExpiredWrites: true);
 $kelasError = keluar_kelas_proses($user);
-$billingNumber = env('PUTU_BILLING_WHATSAPP', '');
-$billingReady = preg_match('/^[1-9][0-9]{7,14}$/D', $billingNumber) === 1;
-$packageUntil = new DateTimeImmutable($user['plus_until'] ?? $user['trial_until']);
-$packageUntil = $packageUntil->setTimezone(new DateTimeZone('Asia/Jakarta'));
+$isOwner = (int) $user['owner_id'] === (int) $user['id_user'] && $user['role'] === 'admin';
+$demoBilling = env('PUTU_DEMO_BILLING', '0') === '1';
+$packageError = '';
+if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_topup'], true)) {
+    try {
+        if (!csrf_verify() || !$isOwner) {
+            throw new DomainException('Formulir tidak berlaku atau kamu bukan pemilik kelas.');
+        }
+        if (post_str('aksi') === 'plus_demo') {
+            if (!$demoBilling) {
+                throw new DomainException('Pembelian demo sedang tidak aktif.');
+            }
+            paket_demo_upgrade((int) $user['id_kelas'], (int) $user['id_user'], (filter_var(post_str('months'), FILTER_VALIDATE_INT) ?: 0), post_str('nonce'));
+        } elseif (post_str('aksi') === 'pai_topup') {
+            if (!$demoBilling) throw new DomainException('Top-up demo sedang tidak aktif.');
+            pai_topup_demo((int) $user['id_kelas'], (int) $user['id_user'], (filter_var(post_str('credits'), FILTER_VALIDATE_INT) ?: 0), post_str('nonce'));
+            redirect(url('pengaturan', ['paket' => 'topup']) . '#paket');
+        } else {
+            db_exec('UPDATE kelas SET owner_contact_public = CAST(:visible AS boolean)
+                WHERE id_kelas = :kelas AND owner_id = :owner AND closed_at IS NULL',
+                ['visible' => post_str('visible') === '1' ? 'true' : 'false', 'kelas' => $user['id_kelas'], 'owner' => $user['id_user']]);
+        }
+        redirect(url('pengaturan', ['paket' => post_str('aksi') === 'plus_demo' ? 'aktif' : 'kontak']) . '#paket');
+    } catch (DomainException $e) {
+        $packageError = $e->getMessage();
+    } catch (Throwable $e) {
+        error_log('[paket] ' . $e->getMessage());
+        $packageError = 'Perubahan paket belum bisa disimpan.';
+    }
+}
+$paiError = '';
+if (is_post() && post_str('aksi') === 'pai_prefs') {
+    try {
+        if (!csrf_verify()) throw new DomainException('Formulir sudah kedaluwarsa. Muat ulang dan coba lagi.');
+        pai_preferences_save((int) $user['id_user'], (int) $user['id_kelas'], post_str('preset'), post_str('nickname'),
+            post_str('answer_length'), post_str('emoji_enabled') === '1', post_str('reminder_style') === '1');
+        redirect(url('pengaturan', ['pai' => 'disimpan']) . '#gaya-pai');
+    } catch (DomainException $e) {
+        $paiError = $e->getMessage();
+    } catch (Throwable) {
+        error_log('[pai] Preferensi belum bisa disimpan.');
+        $paiError = 'Pengaturan PAI belum bisa disimpan. Coba lagi nanti.';
+    }
+}
+$paiPreferences = $user['plus_active'] ? pai_preferences((int) $user['id_user']) : null;
+
+$paiWallet = $user['plus_active'] ? pai_wallet((int) $user['id_kelas'], pai_period()) : null;
+$paymentHistory = $isOwner ? db_all("SELECT months, amount, payment_method,
+        TO_CHAR(confirmed_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS confirmed
+    FROM putu_bot.class_payments WHERE id_kelas = :class ORDER BY confirmed_at DESC, reference DESC LIMIT 5",
+    ['class' => $user['id_kelas']]) : [];
+$packageUntil = (new DateTimeImmutable($user['package_until']))->setTimezone(new DateTimeZone('Asia/Jakarta'));
 
 // ---------------------------------------------------------------- l
 
@@ -80,12 +128,12 @@ $telegramReady = telegram_configured();
 try {
     $telegram = telegram_account((int) $user['id_user']);
 
-    if (is_post() && !in_array(post_str('aksi'), ['keluar_kelas', 'profil_simpan'], true)) {
+    if (is_post() && !in_array(post_str('aksi'), ['keluar_kelas', 'profil_simpan', 'plus_demo', 'plus_contact', 'pai_topup', 'pai_prefs'], true)) {
         if (!csrf_verify()) {
             $telegramError = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
-        } elseif (in_array(post_str('aksi'), ['whatsapp_connect', 'whatsapp_test'], true) && !$user['plus_active']) {
-            throw new InvalidArgumentException('WhatsApp tersedia untuk kelas dengan paket putu. Plus aktif.');
-        } elseif (in_array(post_str('aksi'), ['telegram_connect', 'telegram_test', 'web_connect', 'web_test'], true) && !$user['class_active']) {
+        } elseif (in_array(post_str('aksi'), ['whatsapp_connect', 'whatsapp_test', 'telegram_connect', 'telegram_test'], true) && !$user['plus_active']) {
+            throw new InvalidArgumentException('Telegram dan WhatsApp tersedia dengan putu. Plus aktif.');
+        } elseif (in_array(post_str('aksi'), ['web_connect', 'web_test', 'telegram_save'], true) && !$user['class_active']) {
             throw new InvalidArgumentException('Aktifkan kembali paket kelas untuk menggunakan notifikasi.');
         } elseif (post_str('aksi') === 'telegram_connect') {
             header('Referrer-Policy: no-referrer');
@@ -324,34 +372,10 @@ try {
                 </section>
             </div>
 
-            <section id="paket" aria-labelledby="paket-title" class="<?= e($settingPanel) ?> mt-5 scroll-mt-24 p-5 sm:p-6">
-                <h2 id="paket-title" class="text-base font-semibold">Paket kelas</h2>
-                <p class="mt-2 text-sm font-medium">
-                    <?= $user['plus_until'] !== null ? 'putu. Plus' : 'putu. · 30 hari gratis' ?>
-                    · <?= $user['class_active'] ? 'Aktif sampai' : 'Berakhir pada' ?>
-                    <?= e(date_id($packageUntil->format('Y-m-d'), true) . ', ' . $packageUntil->format('H:i') . ' WIB') ?>
-                </p>
-                <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400">
-                    <?= $user['class_active']
-                        ? 'Plus mencakup semua fitur kelas serta pengingat tugas dan pengumuman melalui WhatsApp.'
-                        : 'Data kelas bisa dibaca. Aktifkan Plus untuk menyimpan perubahan akademik dan menerima notifikasi kembali.' ?>
-                </p>
-                <?php if ($user['role'] === 'admin' && $billingReady): ?>
-                    <div class="mt-4 flex flex-wrap gap-2">
-                        <?php foreach (PUTU_PLUS_PRICES as $months => $amount): ?>
-                            <?php $message = 'Halo PUTU, saya ingin mengaktifkan Plus untuk kelas #' . $user['id_kelas'] . ' selama ' . $months . ' bulan (' . paket_rupiah($amount) . ').'; ?>
-                            <a class="<?= e($settingSecondary) ?>" href="<?= e('https://wa.me/' . $billingNumber . '?text=' . rawurlencode($message)) ?>" rel="noreferrer">
-                                <?= e($months . ' bulan · ' . paket_rupiah($amount)) ?>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                    <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">Pilih periode untuk meminta instruksi pembayaran via WhatsApp. Plus aktif setelah transfer dikonfirmasi.</p>
-                <?php else: ?>
-                    <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
-                        <?= $user['role'] === 'admin' ? 'Hubungi pengelola PUTU untuk mengaktifkan Plus bagi kelas ini.' : 'Pembayaran Plus dikelola admin kelas.' ?>
-                    </p>
-                <?php endif; ?>
-            </section>
+            <?php require __DIR__ . '/../components/putu-plus.php'; ?>
+            <?php if ($paiPreferences !== null || $paiError !== ''): ?>
+                <?php require __DIR__ . '/../components/pai-preferences.php'; ?>
+            <?php endif; ?>
 
             <section aria-labelledby="telegram-title" class="<?= e($settingPanel) ?> mt-5 p-5 sm:p-6">
                 <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>
@@ -367,7 +391,9 @@ try {
                     <p role="alert" class="mt-4 text-sm text-[#B91C1C] dark:text-red-300"><?= e($telegramError) ?></p>
                 <?php endif; ?>
 
-                <?php if (!$telegramReady): ?>
+                <?php if (!$user['plus_active']): ?>
+                    <p class="mt-4 text-sm">Telegram tersedia dengan <a class="underline" href="#paket">putu. Plus</a>.</p>
+                <?php elseif (!$telegramReady): ?>
                     <p class="mt-4 text-sm text-[#57534E] dark:text-stone-400">
                         Bot Telegram belum diaktifkan oleh pengelola PUTU.
                     </p>
@@ -378,7 +404,7 @@ try {
                         <?= $telegram['chat_id'] !== null ? 'Telegram terhubung' : 'Telegram belum terhubung' ?>
                     </p>
 
-                    <?php if ($telegram['chat_id'] === null && $telegramReady && $user['class_active']): ?>
+                    <?php if ($telegram['chat_id'] === null && $telegramReady && $user['plus_active']): ?>
                         <p id="telegram-connect-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
                             Buka bot, tekan Start, lalu kembali dan muat ulang halaman ini untuk melihat status koneksi. Tautan berlaku 10 menit.
                         </p>
@@ -417,7 +443,7 @@ try {
                                    <?= $telegram['news_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
                             Kirim pengumuman kelas ke kanal yang terhubung
                         </label>
-                        <button type="submit" class="<?= e($settingButton) ?>">Simpan notifikasi</button>
+                        <button type="submit" class="<?= e($settingButton) ?> disabled:opacity-50" <?= !$user['class_active'] ? 'disabled' : '' ?>>Simpan notifikasi</button>
                     </form>
 
                     <?php if ($telegram['chat_id'] !== null): ?>
@@ -425,7 +451,7 @@ try {
                             <?= csrf_field() ?>
                             <button name="aksi" value="telegram_test"
                                     class="<?= e($settingSecondary) ?> disabled:cursor-not-allowed disabled:opacity-50"
-                                    aria-describedby="telegram-test-hint" <?= !$telegramReady || !$user['class_active'] ? 'disabled' : '' ?>>
+                                    aria-describedby="telegram-test-hint" <?= !$telegramReady || !$user['plus_active'] ? 'disabled' : '' ?>>
                                 <?= icon('bell', 'size-4') ?>Tes notifikasi
                             </button>
                             <p id="telegram-test-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">

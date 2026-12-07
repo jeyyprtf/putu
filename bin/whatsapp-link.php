@@ -5,9 +5,15 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../app/config/database.php';
 require __DIR__ . '/../app/notification-channels.php';
+require_once __DIR__ . '/../app/pai.php';
 
 try {
-    echo notification_whatsapp_command($argv[1] ?? '', $argv[2] ?? '', trim((string) fgets(STDIN, 100))), "\n";
+    $text = trim((string) fgets(STDIN, 3001));
+    if (isset($argv[3])) {
+        echo pai_chat('whatsapp', $argv[2] ?? '', $argv[1] ?? '', $argv[3], $text) ?? '';
+    } else {
+        echo notification_whatsapp_command($argv[1] ?? '', $argv[2] ?? '', $text), "\n";
+    }
 } catch (Throwable) {
     exit(1);
 }

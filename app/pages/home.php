@@ -62,7 +62,6 @@ $sharedFeatures = [
     'Tugas & progres',
     'Jadwal kuliah',
     'Pengumuman kelas',
-    'Pengingat Telegram',
     'Notifikasi browser',
 ];
 ?>
@@ -149,7 +148,7 @@ $sharedFeatures = [
 
                     <div class="grid gap-4 md:grid-cols-2 md:gap-6">
                         <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8 dark:border-stone-700 dark:bg-stone-950">
-                            <h3 id="paket-gratis" class="text-xl font-extrabold tracking-tight">putu<span class="text-lime-700 dark:text-lime-300">.</span></h3>
+                            <h3 id="paket-gratis" class="text-xl font-extrabold tracking-tight">putu<span class="text-lime-700 dark:text-lime-300">.</span> Trial</h3>
                             <p class="mt-4 text-5xl leading-none font-bold tracking-tighter sm:text-6xl">Rp0</p>
                             <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
 
@@ -177,8 +176,8 @@ $sharedFeatures = [
                                 </p>
                                 <p class="mt-2 text-sm font-normal text-stone-600 dark:text-stone-400"><?= e(paket_rupiah(PUTU_PLUS_PRICES[6])) ?> dibayar sekali untuk 6 bulan.</p>
                                 <div class="mt-3 flex flex-wrap items-center gap-2">
-                                    <span class="rounded-md bg-lime-200 px-2.5 py-1 text-sm font-bold text-lime-950 dark:bg-lime-300">Hemat 16,7%</span>
-                                    <p class="text-sm text-stone-700 dark:text-stone-300">Rp4.000/orang per semester untuk 30 anggota</p>
+                                    <span class="rounded-md bg-lime-200 px-2.5 py-1 text-sm font-bold text-lime-950 dark:bg-lime-300">Hemat <?= (int) round(100 * (1 - PUTU_PLUS_PRICES[6] / (PUTU_PLUS_PRICES[1] * 6))) ?>%</span>
+                                    <p class="text-sm text-stone-700 dark:text-stone-300"><?= e(paket_rupiah(intdiv(PUTU_PLUS_PRICES[6], 30))) ?>/orang per semester untuk 30 anggota</p>
                                 </div>
                             </div>
 
@@ -193,7 +192,7 @@ $sharedFeatures = [
                             <ul class="mt-5 space-y-2 border-t border-lime-800/20 pt-4 text-sm text-stone-700 dark:border-lime-300/20 dark:text-stone-300">
                                 <li class="mb-3 flex items-start gap-2.5 rounded-xl border border-lime-700/20 bg-lime-100 px-3 py-2.5 dark:border-lime-300/20 dark:bg-lime-300/10">
                                     <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
-                                    <strong class="text-lime-900 dark:text-lime-300">Pengingat tugas dan pengumuman via WhatsApp</strong>
+                                    <strong class="text-lime-900 dark:text-lime-300">PAI dan pengingat lewat Telegram &amp; WhatsApp</strong>
                                 </li>
                                 <?php foreach ($sharedFeatures as $feature): ?>
                                     <li class="flex items-start gap-2.5">

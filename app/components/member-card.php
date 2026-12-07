@@ -7,9 +7,14 @@ $idAnggota = (int) $m['id_user'];
 
 $isAdmin = ($m['role'] ?? '') === 'admin';
 $isSelf = $idAnggota === $idUser;
-$bisaKelola = $isAdminKelas && !$isSelf;
+$isOwnerCard = $idAnggota === (int) $user['owner_id'];
+$bisaKelola = $isAdminKelas && !$isSelf && !$isOwnerCard;
 
 $labelRole = $isAdmin ? 'Admin kelas' : 'Mahasiswa';
+if ($isOwnerCard && !$isSelf) {
+    $hp = '';
+    if (!$user['owner_contact_public']) $email = '';
+}
 $sub = $hp !== '' ? $hp : $email;
 
 preg_match('/^\X/u', trim($nama), $huruf);
@@ -41,7 +46,7 @@ $inisial = strtoupper($huruf[0] ?? '?');
             <span class="tag shrink-0 <?= $isAdmin
                 ? 'bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/15 dark:text-lime-200'
                 : 'bg-[#EEECE9] text-[#57534E] dark:bg-white/5 dark:text-stone-300' ?>">
-                <?= e($labelRole) ?>
+                <?= e($isOwnerCard ? 'Pemilik kelas' : $labelRole) ?>
             </span>
         </div>
 

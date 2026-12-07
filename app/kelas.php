@@ -33,8 +33,8 @@ function kelas_buat(int $idUser, string $nama): ?string
             $pdo->beginTransaction();
 
             $kelas = db_one(
-                'INSERT INTO kelas (nama_kelas, kode_gabung) VALUES (:nama, :kode) RETURNING id_kelas',
-                ['nama' => $nama, 'kode' => $kode]
+                'INSERT INTO kelas (nama_kelas, kode_gabung, owner_id) VALUES (:nama, :kode, :owner) RETURNING id_kelas',
+                ['nama' => $nama, 'kode' => $kode, 'owner' => $idUser]
             );
 
             // "AND id_kelas IS NULL" mencegah user yang sudah punya kelas membuat kelas lagi.
@@ -72,13 +72,20 @@ function kelas_buat(int $idUser, string $nama): ?string
  */
 function kelas_gabung(int $idUser, string $kode): bool
 {
-    $kelas = db_one('SELECT id_kelas FROM kelas WHERE kode_gabung = :kode', ['kode' => $kode]);
-    if ($kelas === null) {
-        return false;
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $kelas = db_one("SELECT id_kelas FROM kelas WHERE kode_gabung = :kode AND closed_at IS NULL
+            AND COALESCE(plus_until, trial_until) + INTERVAL '168 hours' > CURRENT_TIMESTAMP FOR UPDATE", ['kode' => $kode]);
+        $count = $kelas === null ? null : db_one('SELECT COUNT(*) AS total FROM users WHERE id_kelas = :kelas', ['kelas' => $kelas['id_kelas']]);
+        $joined = $count !== null && (int) $count['total'] < 50 && db_exec(
+            'UPDATE users SET id_kelas = :kelas WHERE id_user = :user AND id_kelas IS NULL',
+            ['kelas' => $kelas['id_kelas'], 'user' => $idUser]
+        ) === 1;
+        $pdo->commit();
+        return $joined;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
     }
-
-    return db_exec(
-        'UPDATE users SET id_kelas = :kelas WHERE id_user = :user AND id_kelas IS NULL',
-        ['kelas' => $kelas['id_kelas'], 'user' => $idUser]
-    ) === 1;
 }

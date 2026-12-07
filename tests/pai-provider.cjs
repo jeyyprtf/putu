@@ -1,0 +1,91 @@
+'use strict';
+
+// Local OpenAI-compatible fixture. Refuses non-loopback and validates the data sent to the provider.
+const http = require('node:http');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { mkdtempSync, readFileSync, rmSync, statSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+
+let reminderCalls = 0;
+let rejectReminder = false;
+
+if (!process.env.DB_NAME?.endsWith('_test')) throw new Error('Use a database ending in _test');
+const server = http.createServer(async (req, res) => {
+    try {
+        let raw = '';
+        for await (const chunk of req) raw += chunk;
+        assert.equal(req.url, '/v1/chat/completions');
+        assert.equal(req.headers.authorization, 'Bearer fixture');
+        const request = JSON.parse(raw);
+        assert.equal(request.model, 'fixture');
+        assert.ok(request.max_tokens <= 320);
+        assert.doesNotMatch(raw, /TASK OUTSIDE CLASS|personal@example.test/);
+        const data = JSON.parse(request.messages[1].content);
+        let message;
+        if (Object.hasOwn(data, 'tone')) {
+            assert.deepEqual(Object.keys(data), ['tone']);
+            reminderCalls++;
+            if (rejectReminder) {
+                res.writeHead(503);
+                res.end();
+                return;
+            }
+            message = {
+                deadline: ['Ada tugas yang perlu dicek.', 'Coba lihat tugas berikut.'],
+                urgent: ['Batas pengumpulan sudah dekat.', 'Tenggatnya sebentar lagi.'],
+                news: ['Ada informasi terbaru dari kelas.', 'Ada kabar kelas yang perlu dibaca.'],
+            };
+        } else if (!data.records) {
+            message = data.question === 'instruksi luar'
+                ? { intent: 'luar' } : { intent: 'tugas', status: 'belum', range: 'semua' };
+        } else {
+            assert.deepEqual(data.records.tasks.map(t => t.title), ['Tugas lebih dekat', 'Tugas berikutnya']);
+            assert.match(request.messages[0].content, /formal, jelas, dan profesional/);
+            assert.match(request.messages[0].content, /Jangan gunakan emoji/);
+            assert.equal(request.max_tokens, 125);
+            assert.doesNotMatch(raw, /Nara/);
+            message = { answer: '✨ Tugas lebih dekat, lalu Tugas berikutnya.', memory: 'Membahas urutan tugas.' };
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ usage: { total_tokens: data.records ? 155 : 85 },
+            choices: [{ message: { content: JSON.stringify(message) } }] }));
+    } catch (error) {
+        process.stderr.write(error.message + '\n');
+        res.writeHead(500);
+        res.end();
+    }
+});
+
+const spawnPhp = async (file, env) => {
+    const child = spawn('php', [file], { env, stdio: 'inherit' });
+    const [code] = await once(child, 'close');
+    return code ?? 1;
+};
+
+server.listen(0, '127.0.0.1', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'putu-reminder-provider-'));
+    const env = { ...process.env, PAI_ENABLED: '1', PAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1',
+        PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
+    try {
+        assert.equal(await spawnPhp('tests/pai.php', env), 0);
+        assert.equal(await spawnPhp('bin/pai-reminder-copy.php', env), 0);
+        const path = join(directory, 'pai-reminder-copy.json');
+        const pack = readFileSync(path);
+        assert.equal(Object.keys(JSON.parse(pack).presets).length, 6);
+        assert.equal(reminderCalls, 6);
+        assert.equal(statSync(path).mode & 0o777, 0o600);
+        rejectReminder = true;
+        assert.equal(await spawnPhp('bin/pai-reminder-copy.php', env), 1);
+        assert.deepEqual(readFileSync(path), pack);
+        console.log('PASS: reusable reminder copy uses no member data and preserves the previous cache on provider failure.');
+    } catch (error) {
+        console.error(error);
+        process.exitCode = 1;
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+        server.close();
+    }
+});

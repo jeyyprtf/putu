@@ -144,17 +144,33 @@ function startWhatsApp() {
         console.error('Autentikasi WhatsApp gagal.');
         markOffline();
     });
+    let paiInFlight = 0;
     client.on('message', async message => {
         if (whatsapp !== client || !sender || !chatId.test(message.from) || message.fromMe) return;
+        if (typeof message.body !== 'string' || message.type !== 'chat') return;
         const command = message.body.trim();
-        if (!/^(?:PUTU [a-f0-9]{48}|STOP)$/i.test(command)) return;
+        if (!command) return;
+        const linking = /^(?:PUTU [a-f0-9]{48}|STOP)$/i.test(command);
+        const args = [join(__dirname, '../bin/whatsapp-link.php'), sender, message.from];
+        if (!linking) {
+            const messageId = message.id?._serialized;
+            if (!messageId || paiInFlight >= 4) return;
+            paiInFlight++;
+            args.push(messageId);
+        }
         try {
-            const child = runPhp('/usr/bin/php', [join(__dirname, '../bin/whatsapp-link.php'), sender, message.from], { timeout: 10000 });
-            child.child.stdin.end(command);
+            const child = runPhp('/usr/bin/php', args, { timeout: linking ? 10000 : 26000 });
+            child.child.stdin.on('error', () => {});
+            child.child.stdin.end(command.slice(0, 750));
             const { stdout } = await child;
-            await client.sendMessage(message.from, stdout.trim(), { linkPreview: false, sendSeen: false });
-        } catch (error) {
-            console.error('Gagal memproses sambungan WhatsApp:', String(error?.message || error).replace(/\s+/g, ' ').slice(0, 120));
+            const reply = stdout.trim();
+            if (reply && whatsapp === client) {
+                await client.sendMessage(message.from, reply, { linkPreview: false, sendSeen: false });
+            }
+        } catch {
+            console.error('Gagal memproses pesan WhatsApp PUTU.');
+        } finally {
+            if (!linking) paiInFlight--;
         }
     });
     client.initialize().catch(async error => {

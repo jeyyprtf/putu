@@ -68,11 +68,25 @@ function current_user(bool $refresh = false): ?array
 
     $user = db_one(
         'SELECT u.id_user, u.nama, u.email, u.role, u.id_kelas, k.nama_kelas, k.kode_gabung,
-                k.trial_until, k.plus_until,
-                GREATEST(k.trial_until, k.plus_until) > CURRENT_TIMESTAMP AS class_active,
-                COALESCE(k.plus_until > CURRENT_TIMESTAMP, FALSE) AS plus_active
+                k.trial_until, k.plus_until, k.owner_id, k.owner_contact_public,
+                owner.nama AS owner_name,
+                CASE WHEN k.owner_contact_public THEN owner.email END AS owner_email,
+                COALESCE(k.plus_until, k.trial_until) AS package_until,
+                COALESCE(k.closed_at IS NULL AND COALESCE(k.plus_until, k.trial_until)
+                    + INTERVAL \'168 hours\' > CURRENT_TIMESTAMP, FALSE) AS class_active,
+                COALESCE(k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP, FALSE) AS plus_active,
+                CASE
+                    WHEN k.closed_at IS NOT NULL THEN \'closed\'
+                    WHEN k.plus_until > CURRENT_TIMESTAMP THEN \'plus\'
+                    WHEN k.trial_until > CURRENT_TIMESTAMP AND k.plus_until IS NULL THEN \'trial\'
+                    WHEN COALESCE(k.plus_until, k.trial_until) + INTERVAL \'168 hours\' > CURRENT_TIMESTAMP THEN \'grace\'
+                    WHEN (((COALESCE(k.plus_until, k.trial_until) AT TIME ZONE \'Asia/Jakarta\')
+                        + INTERVAL \'168 hours\') + INTERVAL \'1 month\') AT TIME ZONE \'Asia/Jakarta\' > CURRENT_TIMESTAMP THEN \'read_only\'
+                    ELSE \'pending_deletion\'
+                END AS package_status
          FROM users AS u
          LEFT JOIN kelas AS k ON k.id_kelas = u.id_kelas
+         LEFT JOIN users AS owner ON owner.id_user = k.owner_id AND owner.id_kelas = k.id_kelas
          WHERE u.id_user = :id',
         ['id' => $id]
     );
@@ -164,7 +178,8 @@ function home_url_for(array $user): string
 
 function role_label(array $user): string
 {
-    return $user['role'] === 'admin' ? 'Admin kelas' : 'Mahasiswa';
+    return $user['role'] !== 'admin' ? 'Mahasiswa'
+        : ((int) ($user['owner_id'] ?? 0) === (int) $user['id_user'] ? 'Pemilik kelas' : 'Admin kelas');
 }
 
 // ---------------------------------------------------------------- CSRF

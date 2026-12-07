@@ -50,6 +50,14 @@
             >
                 Keluarkan dari kelas
             </button>
+
+            <?php if ((int) $user['owner_id'] === $idUser): ?>
+                <details id="anggota-transfer" class="mt-3 text-sm">
+                    <summary class="cursor-pointer">Pindahkan kepemilikan</summary>
+                    <p class="mt-2">Anggota ini akan menjadi admin dan pemilik kelas serta mengelola paket Plus.</p>
+                    <button type="submit" name="aksi" value="transfer_owner" class="button button-secondary mt-2">Konfirmasi pemindahan</button>
+                </details>
+            <?php endif; ?>
         </div>
 
         <div id="anggota-konfirmasi" hidden>

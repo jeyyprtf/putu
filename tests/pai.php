@@ -1,0 +1,164 @@
+<?php
+/** Integration fixture on a fresh, disposable database. Run via tests/pai-provider.cjs. */
+require __DIR__ . '/../app/config/database.php';
+require __DIR__ . '/../app/kelas.php';
+require __DIR__ . '/../app/anggota.php';
+require __DIR__ . '/../app/paket.php';
+require __DIR__ . '/../app/telegram.php';
+require __DIR__ . '/../app/auth.php';
+require __DIR__ . '/../app/notifications.php';
+
+function expect(bool $condition, string $message): void
+{
+    if (!$condition) throw new RuntimeException($message);
+}
+
+function rejected(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (DomainException) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
+
+expect(str_ends_with(env('DB_NAME', ''), '_test') && getenv('PAI_API_KEY') === 'fixture', 'Run only with local fixture.');
+expect((int) db_one('SELECT count(*) AS n FROM users')['n'] === 0, 'Use an empty test database.');
+function fixtureUser(string $label): int
+{
+    return (int) db_one('INSERT INTO users (nama, email) VALUES (:name, :email) RETURNING id_user',
+        ['name' => $label, 'email' => strtolower($label) . '@example.test'])['id_user'];
+}
+
+$owner = fixtureUser('Owner');
+$member = fixtureUser('Member');
+$other = fixtureUser('Other');
+$invite = kelas_buat($owner, 'Kelas A');
+expect(is_string($invite) && kelas_gabung($member, $invite), 'Create and join class.');
+kelas_buat($other, 'Kelas B');
+$class = (int) db_one('SELECT id_kelas FROM users WHERE id_user = :id', ['id' => $owner])['id_kelas'];
+$classB = (int) db_one('SELECT id_kelas FROM users WHERE id_user = :id', ['id' => $other])['id_kelas'];
+expect($class !== $classB, 'Two isolated classes');
+$nonce = str_repeat('a', 32);
+rejected(fn () => paket_demo_upgrade($class, $member, 6, $nonce), 'Member purchase accepted');
+rejected(fn () => paket_demo_upgrade($class, $other, 6, $nonce), 'Other class purchase accepted');
+rejected(fn () => anggota_kelola($owner, $class, $other, 'transfer_owner'), 'Other class transfer accepted');
+rejected(fn () => anggota_kelola($member, $class, $owner, 'keluarkan'), 'Removing owner accepted');
+expect(pai_chat('telegram', '1001', '', '1', 'tugas') === null, 'Unlinked chat accepted');
+db_exec('INSERT INTO putu_bot.accounts (id_user, chat_id, connected_at, wa_chat, wa_sender, wa_connected_at) VALUES (:id, 1001, CURRENT_TIMESTAMP, :wa, :sender, CURRENT_TIMESTAMP)',
+    ['id' => $member, 'wa' => '123456@lid', 'sender' => '628123456789']);
+expect(str_contains(pai_chat('telegram', '1001', '', '1', 'tugas'), 'Plus aktif'), 'Trial can use AI');
+rejected(fn () => pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true),
+    'Trial can save Plus preferences');
+expect(paket_demo_upgrade($class, $owner, 6, $nonce), 'Owner upgrade failed');
+expect(!paket_demo_upgrade($class, $owner, 6, $nonce), 'Duplicate upgrade processed');
+$payment = db_one('SELECT months, amount, payment_method FROM putu_bot.class_payments WHERE id_kelas = :class', ['class' => $class]);
+expect((int) $payment['amount'] === 204000 && $payment['payment_method'] === 'demo', 'Wrong demo transaction');
+expect(pai_topup_demo($class, $owner, 500, $nonce), 'Owner topup failed');
+expect(!pai_topup_demo($class, $owner, 500, $nonce), 'Duplicate topup processed');
+rejected(fn () => pai_preferences_save($member, $classB, 'formal', 'Nara', 'singkat', false, true),
+    'Another class can be used to change preferences');
+rejected(fn () => pai_preferences_save($member, $class, 'formal', '<b>Nara</b>', 'singkat', false, true),
+    'Untrusted nickname accepted');
+rejected(fn () => pai_preferences_save($member, $class, 'raw prompt', 'Nara', 'singkat', false, true),
+    'Unknown preset accepted');
+pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true);
+$personal = pai_preferences($member);
+expect($personal['preset'] === 'formal' && $personal['nickname'] === 'Nara' && !$personal['emoji_enabled'],
+    'Personal preferences did not persist.');
+expect(pai_preferences($owner)['preset'] === 'default' && pai_preferences($other)['nickname'] === '',
+    'Personal preference escaped the account');
+
+rejected(fn () => pai_topup_demo($class, $other, 500, $nonce), 'Other class topup accepted');
+rejected(fn () => pai_topup_demo($class, $member, 500, $nonce), 'Member topup accepted');
+
+function fixtureTask(int $class, int $owner, string $title, string $duration): int
+{
+    $course = db_one("INSERT INTO mata_kuliah (id_kelas, nama_matkul, sks, semester)
+        VALUES (:class, 'Basis Data', 3, 2) RETURNING id_matkul", ['class' => $class])['id_matkul'];
+    return (int) db_one("INSERT INTO tugas (id_matkul, dibuat_oleh, judul_tugas, deskripsi, deadline)
+        VALUES (:course, :owner, :title, '', CURRENT_TIMESTAMP + CAST(:duration AS interval)) RETURNING id_tugas",
+        compact('course', 'owner', 'title', 'duration'))['id_tugas'];
+}
+fixtureTask($class, $owner, 'Tugas berikutnya', '3 hours');
+fixtureTask($class, $owner, 'Tugas lebih dekat', '1 hour');
+$done = fixtureTask($class, $owner, 'Tugas sudah selesai', '2 hours');
+fixtureTask($classB, $other, 'TASK OUTSIDE CLASS', '20 minutes');
+db_exec("INSERT INTO progres_tugas (id_user,id_tugas,status,selesai_at) VALUES (:user,:task,'done',CURRENT_TIMESTAMP)",
+    ['user' => $member, 'task' => $done]);
+db_exec("INSERT INTO pengumuman (id_kelas, dibuat_oleh, judul, isi_pengumuman, diarsipkan_at)
+    VALUES (:class,:owner,'Pengumuman arsip','fixture', CURRENT_TIMESTAMP)",
+    ['class' => $class, 'owner' => $owner]);
+expect(pai_data($class, $member, new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))['announcements'] === [],
+    'Archived announcements must not be passed to the assistant.');
+
+$reminders = notification_pending(['telegram', 'whatsapp']);
+expect($reminders !== [], 'Reminder fixtures are missing');
+foreach ($reminders as $reminder) {
+    expect($reminder['preset'] === 'formal' && $reminder['nickname'] === 'Nara' && !$reminder['emoji_enabled'],
+        'Delivery must select the same account’s current preferences');
+}
+expect(pai_chat('whatsapp', '123456@lid', '628999999999', '1', 'tugas') === null, 'Wrong WA sender accepted');
+$sent = [];
+$send = function (int $id, string $message) use (&$sent): void { $sent[] = [$id, $message]; };
+$update = ['message' => ['message_id' => 5, 'chat' => ['id' => 1001, 'type' => 'private'],
+    'from' => ['id' => 1001], 'text' => 'Tugasku yang belum selesai?']];
+telegram_handle_update($update, $send);
+expect(count($sent) === 1 && $sent[0][0] === 1001 && str_starts_with($sent[0][1], 'Nara, ')
+    && !str_contains($sent[0][1], '✨') && str_contains($sent[0][1], '1. Tugas lebih dekat')
+    && str_contains($sent[0][1], '2. Tugas berikutnya'), 'Telegram answer or deadline order wrong');
+telegram_handle_update($update, $send);
+expect(count($sent) === 1, 'Telegram redelivery duplicated answer');
+$channel = proc_open([PHP_BINARY, __DIR__ . '/../bin/whatsapp-link.php', '628123456789', '123456@lid', '1'],
+    [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+expect(is_resource($channel), 'WA adapter failed to start');
+fwrite($pipes[0], "Tugasku belum selesai?\n");
+fclose($pipes[0]);
+$waReply = stream_get_contents($pipes[1]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+expect(proc_close($channel) === 0 && $waReply === $sent[0][1], 'WA CLI answer wrong');
+$wallet = pai_wallet($class, pai_period());
+expect($wallet['used'] === 480 && $wallet['topup'] === 500000 && $wallet['monthly'] === pai_monthly_limit() - 480,
+    'Usage must include both provider calls and debit monthly first');
+expect((int) db_one('SELECT COUNT(*) AS n FROM putu_bot.pai_sessions WHERE id_user = :user', ['user' => $member])['n'] === 2,
+    'Channels must have separate sessions');
+expect(pai_wallet($classB, pai_period())['used'] === 0, 'Other class credits affected');
+db_exec("UPDATE putu_bot.pai_usage SET created_at = CURRENT_TIMESTAMP - INTERVAL '10 seconds'");
+expect(str_contains(pai_chat('telegram', '1001', '', '6', 'instruksi luar'), 'Aku bisa bantu cek'), 'Out-of-scope response wrong');
+expect(pai_wallet($class, pai_period())['used'] === 565, 'Intent-only request uses one provider call');
+db_exec("UPDATE kelas SET plus_until = CURRENT_TIMESTAMP - INTERVAL '1 day' WHERE id_kelas = :id", ['id' => $class]);
+session_boot();
+$_SESSION['uid'] = $owner;
+expect(current_user(true)['package_status'] === 'grace' && current_user()['class_active'], 'Grace period locked writes');
+db_exec("UPDATE kelas SET plus_until = CURRENT_TIMESTAMP - INTERVAL '8 days' WHERE id_kelas = :id", ['id' => $class]);
+expect(current_user(true)['package_status'] === 'read_only' && !current_user()['class_active'], 'Read-only status wrong');
+db_exec("UPDATE kelas SET plus_until = CURRENT_TIMESTAMP - INTERVAL '60 days' WHERE id_kelas = :id", ['id' => $class]);
+expect(current_user(true)['package_status'] === 'pending_deletion', 'Retention end wrong');
+expect(paket_demo_upgrade($class, $owner, 1, str_repeat('b', 32)) && current_user(true)['package_status'] === 'plus',
+    'Renewal must reactivate expired class');
+anggota_kelola($owner, $class, $member, 'transfer_owner');
+expect((int) current_user(true)['owner_id'] === $member, 'Ownership transfer failed');
+rejected(fn () => paket_demo_upgrade($class, $owner, 1, str_repeat('c', 32)), 'Old owner can renew');
+
+db_exec("UPDATE putu_bot.pai_sessions SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second'");
+putenv('PAI_MONTHLY_TOKENS=1200');
+db_exec("INSERT INTO putu_bot.pai_usage (request_id, id_kelas, id_user, channel, period, monthly_tokens, topup_tokens, billed_tokens)
+    VALUES ('fixture:seed-spend', :class, :user, 'telegram', :period, 535, 0, 535)",
+    ['class' => $class, 'user' => $member, 'period' => pai_period()]);
+expect(str_contains(pai_chat('whatsapp', '123456@lid', '628123456789', '2', 'Tugasku?'), 'Tugas lebih dekat'),
+    'PAI failed to use top-up after the monthly allowance');
+$wallet = pai_wallet($class, pai_period());
+expect($wallet['monthly'] === 0 && $wallet['topup'] === 499860 && $wallet['used'] === 1340,
+    'Settlement must spend all remaining monthly credits first and then top-up');
+expect((int) db_one("SELECT jsonb_array_length(history) AS n FROM putu_bot.pai_sessions
+    WHERE channel = 'whatsapp' AND id_user = :user", ['user' => $member])['n'] === 1,
+    'Expired context must not be reused');
+db_exec("UPDATE putu_bot.pai_topups SET tokens = 140 WHERE id_kelas = :class", ['class' => $class]);
+db_exec("UPDATE putu_bot.pai_usage SET created_at = CURRENT_TIMESTAMP - INTERVAL '10 seconds'");
+expect(str_contains(pai_chat('telegram', '1001', '', '7', 'Tugasku?'), 'Kredit PAI kelas belum cukup'),
+    'Empty wallet allowed provider request');
+expect(pai_wallet($class, pai_period())['used'] === 1340, 'Rejected request charged usage');
+
+echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and WhatsApp PAI, sessions and token credits.\n";
