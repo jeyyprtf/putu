@@ -9,7 +9,7 @@ $kelasId = (int) $user['id_kelas'];
 $isAdmin = ($user['role'] ?? '') === 'admin';
 $tab = ($_GET['tab'] ?? '') === 'pengumuman' ? 'pengumuman' : 'tugas';
 $arsipTugas = $tab === 'tugas';
-$bisaPulihkan = $arsipTugas || $isAdmin;
+$bisaPulihkan = $user['class_active'] && ($arsipTugas || $isAdmin);
 $tabUrl = url('arsip', ['tab' => $tab]);
 
 $error = '';
