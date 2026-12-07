@@ -74,7 +74,7 @@ Saldo default adalah 2.000 kredit per kelas per bulan kalender WIB. 1 kredit = 1
 
 Di Safari iPhone atau iPad, buka PUTU, ketuk **Bagikan → Tambahkan ke Layar Utama**, lalu biarkan **Buka sebagai App Web** aktif jika muncul. Ikon PUTU akan membuka dashboard atau mengarahkan ke login jika belum masuk. Pada iOS/iPadOS 16.4 ke atas, aktifkan notifikasi browser dari pengaturan PUTU setelah membuka aplikasi dari Layar Utama.
 
-Jika Nginx memakai allowlist tambahan, izinkan `/manifest.webmanifest` dan tiga ikon PNG `putu-180.png`, `putu-192.png`, serta `putu-512.png` di `/public/assets/icons/`.
+Jika Nginx memakai allowlist tambahan, izinkan `/manifest.webmanifest`, `/public/assets/js/putu-plus.js`, dan tiga ikon PNG `putu-180.png`, `putu-192.png`, serta `putu-512.png` di `/public/assets/icons/`.
 
 ### Uji dan kontribusi
 
@@ -168,7 +168,7 @@ Plus members can choose a tone preset, optional nickname, reply length, emoji, a
 
 In Safari on iPhone or iPad, open PUTU and tap **Share → Add to Home Screen**. Keep **Open as Web App** enabled if shown. The icon opens the dashboard or takes signed-out users to login. Open the app from the Home Screen before enabling browser notifications in PUTU settings.
 
-If Nginx uses an additional allowlist, include `/manifest.webmanifest` and the three PNG icons `putu-180.png`, `putu-192.png`, and `putu-512.png` under `/public/assets/icons/`.
+If Nginx uses an additional allowlist, include `/manifest.webmanifest`, `/public/assets/js/putu-plus.js`, and the three PNG icons `putu-180.png`, `putu-192.png`, and `putu-512.png` under `/public/assets/icons/`.
 
 ### Checks and contributions
 

@@ -20,7 +20,8 @@ const server = http.createServer(async (req, res) => {
         assert.equal(req.url, '/v1/chat/completions');
         assert.equal(req.headers.authorization, 'Bearer fixture');
         const request = JSON.parse(raw);
-        assert.equal(request.model, 'fixture');
+        assert.equal(request.model, 'fixture-deepseek');
+        assert.deepEqual(request.thinking, { type: 'disabled' });
         assert.ok(request.max_tokens <= 320);
         assert.doesNotMatch(raw, /TASK OUTSIDE CLASS|personal@example.test/);
         const data = JSON.parse(request.messages[1].content);
@@ -68,7 +69,7 @@ const spawnPhp = async (file, env) => {
 server.listen(0, '127.0.0.1', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'putu-reminder-provider-'));
     const env = { ...process.env, PAI_ENABLED: '1', PAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1',
-        PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
+        PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture-deepseek', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
     try {
         assert.equal(await spawnPhp('tests/pai.php', env), 0);
         assert.equal(await spawnPhp('bin/pai-reminder-copy.php', env), 0);
