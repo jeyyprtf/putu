@@ -21,23 +21,31 @@
         authFeedback('Pemulihan password belum tersedia. Hubungi admin kelas kamu.');
     });
 
-    // Filter dan urutan daftar tugas. Sumber kebenaran ada di atribut kartu
-    // (data-status, data-deadline, data-course) yang dirender PHP dari database.
-    // Tidak ada penyimpanan di browser: status diubah lewat form POST.
+    const dayMs = 86_400_000;
+    const wibOffsetMs = 7 * 60 * 60 * 1000;
+    const wibDate = (now) => new Date(now + wibOffsetMs).toISOString().slice(0, 10);
+    const daysUntil = (date, today) => (Date.parse(date) - Date.parse(today)) / dayMs;
+    const deadlineTime = (item) => Date.parse(item.dataset.deadlineAt || `${item.dataset.deadline}T23:59:00+07:00`);
+    const isDone = (item) => item.dataset.status === 'done';
+
+    const updateBadge = (item, now = Date.now(), today = wibDate(now)) => {
+        const badge = item.querySelector('[data-deadline-badge]');
+        if (!badge) return;
+        const days = daysUntil(item.dataset.deadline, today);
+        const done = isDone(item);
+        const late = !done && now > deadlineTime(item);
+        const calendarLabel = ['Hari ini', 'Besok'][days] ?? `${days} hari lagi`;
+
+        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : calendarLabel;
+        badge.dataset.urgent = String(!done && !late && days >= 0 && days <= 2);
+        badge.dataset.late = String(late);
+        badge.dataset.done = String(done);
+    };
+
+    // Filter dan urutkan tugas memakai data yang dirender PHP dari database.
+    // Progres disimpan ke database melalui form POST (AJAX jika tersedia).
     const taskList = one('#task-list');
     if (taskList) {
-        const today = taskList.dataset.today;
-        const daysLeft = (card) => Math.round((Date.parse(`${card.dataset.deadline}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
-        const isDone = (card) => card.dataset.status === 'done';
-        const deadlineLabel = (card) => {
-            const days = daysLeft(card);
-            if (isDone(card)) return 'Selesai';
-            if (days < 0) return 'Terlambat';
-            if (days === 0) return 'Hari ini';
-            if (days === 1) return 'Besok';
-            return `${days} hari lagi`;
-        };
-
         const statusModes = ['all', 'unfinished', 'done'];
         const statusLabels = { all: 'Semua', unfinished: 'Belum', done: 'Selesai' };
         const statusNames = { all: 'Semua', unfinished: 'Belum selesai', done: 'Selesai' };
@@ -47,6 +55,26 @@
         let courseFilter = '';
         let latestFirst = false;
         const cards = all('[data-task-card]');
+        const archiveDialog = one('#task-archive-dialog');
+        const archiveQueue = [];
+        let archiveFormInDialog = null;
+        const showArchivePrompt = () => {
+            if (!archiveDialog?.showModal || archiveFormInDialog || archiveQueue.length === 0) return;
+            const card = archiveQueue.shift();
+            archiveFormInDialog = card.querySelector('[data-task-archive-form]');
+            one('#task-archive-detail').textContent = card.querySelector('h2')?.textContent.trim() || '';
+            archiveDialog.returnValue = '';
+            archiveDialog.showModal();
+        };
+        archiveDialog?.addEventListener('close', () => {
+            const form = archiveFormInDialog;
+            archiveFormInDialog = null;
+            if (archiveDialog.returnValue === 'arsipkan') {
+                form?.requestSubmit();
+                return;
+            }
+            showArchivePrompt();
+        });
 
         const applyFilters = () => {
             let visible = 0;
@@ -85,15 +113,89 @@
             }
         };
 
-        // Label badge dihitung ulang di browser supaya tetap akurat walau
-        // halaman dibuka lama. Data aslinya tetap dari PHP.
-        for (const card of cards) {
-            const badge = card.querySelector('[data-deadline-badge]');
-            if (!badge) continue;
-            badge.textContent = deadlineLabel(card);
-            badge.dataset.urgent = String(daysLeft(card) >= 0 && daysLeft(card) <= 2);
-            badge.dataset.late = String(daysLeft(card) < 0);
-            badge.dataset.done = String(isDone(card));
+        // Simpan langsung saat dropdown berubah, tanpa mengganti halaman.
+        // Form POST biasa tetap tersedia sebagai fallback tanpa JavaScript/fetch.
+        if (typeof fetch === 'function' && typeof FormData === 'function') {
+            for (const card of cards) {
+                const form = card.querySelector('[data-task-status-form]');
+                const select = form?.querySelector('[data-task-status]');
+                const save = form?.querySelector('[data-task-save]');
+                const feedback = form?.querySelector('[data-task-save-feedback]');
+                if (!form || !select || !save || !feedback) continue;
+                let saving = false;
+                const report = (message, state) => {
+                    feedback.textContent = message;
+                    feedback.dataset.state = state;
+                    feedback.hidden = false;
+                    const live = one('#task-feedback');
+                    if (live) live.textContent = `${card.querySelector('h2')?.textContent.trim() || 'Tugas'}: ${message}`;
+                };
+                const persist = async () => {
+                    if (saving) return;
+                    const previous = card.dataset.status;
+                    const requested = select.value;
+                    if (previous === requested) return;
+                    const body = new FormData(form);
+                    saving = true;
+                    select.disabled = true;
+                    form.setAttribute('aria-busy', 'true');
+                    report('Menyimpan…', 'pending');
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body,
+                            credentials: 'same-origin',
+                            headers: { Accept: 'application/json' },
+                        });
+                        if (!response.headers.get('Content-Type')?.includes('application/json')) {
+                            throw new Error('Sesi atau respons server tidak valid. Muat ulang halaman lalu coba lagi.');
+                        }
+                        const result = await response.json();
+                        if (!response.ok || result.ok !== true) {
+                            throw new Error(result.message || 'Status gagal disimpan. Coba lagi.');
+                        }
+                        if (result.status !== requested || result.id_tugas !== card.dataset.taskId) {
+                            throw new Error('Respons status tidak sesuai. Muat ulang halaman untuk memeriksa progres.');
+                        }
+                        card.dataset.status = result.status;
+                        select.value = result.status;
+                        updateBadge(card);
+                        applyFilters();
+                        // Daftar kartu memuat seluruh tugas kelas, bukan hanya hasil filter.
+                        const active = cards.filter((item) => !isDone(item)).length;
+                        for (const counter of all('[data-count="active"]')) counter.textContent = String(active);
+                        feedback.hidden = true;
+                        feedback.textContent = '';
+                        delete feedback.dataset.state;
+                        const live = one('#task-feedback');
+                        if (live) live.textContent = '';
+
+                        const archiveForm = card.querySelector('[data-task-archive-form]');
+                        if (archiveForm) {
+                            archiveForm.hidden = !isDone(card);
+                            if (isDone(card)) {
+                                archiveQueue.push(card);
+                                showArchivePrompt();
+                            }
+                        }
+                    } catch (error) {
+                        select.value = previous;
+                        report(error instanceof TypeError
+                            ? 'Koneksi bermasalah. Status belum terkonfirmasi; coba lagi atau muat ulang.'
+                            : (error.message || 'Status gagal disimpan. Coba lagi.'), 'error');
+                    } finally {
+                        saving = false;
+                        select.disabled = false;
+                        form.removeAttribute('aria-busy');
+                    }
+                };
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    void persist();
+                });
+                select.addEventListener('change', () => void persist());
+                save.hidden = true;
+            }
         }
 
         one('#status-filter')?.addEventListener('click', () => {
@@ -118,7 +220,7 @@
         });
 
         const sortTasks = () => {
-            cards.sort((a, b) => (latestFirst ? -1 : 1) * a.dataset.deadline.localeCompare(b.dataset.deadline));
+            cards.sort((a, b) => (latestFirst ? -1 : 1) * (deadlineTime(a) - deadlineTime(b)));
             one('#task-list')?.append(...cards);
             const button = one('#task-sort');
             if (button) {
@@ -150,30 +252,13 @@
         const tasks = JSON.parse(data.textContent);
         const today = data.dataset.today;
         const statuses = Object.fromEntries(tasks.map((task) => [task.id, task.status]));
-        const daysLeft = (task) => Math.round((Date.parse(`${task.deadline}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
-        const deadlineLabel = (task) => {
-            const days = daysLeft(task);
-            if (statuses[task.id] === 'done') return 'Selesai';
-            if (days < 0) return 'Terlambat';
-            if (days === 0) return 'Hari ini';
-            if (days === 1) return 'Besok';
-            return `${days} hari lagi`;
-        };
 
         const counts = { all: tasks.length, active: 0, priority: 0, calm: 0, todo: 0, doing: 0, done: 0 };
         for (const task of tasks) {
             counts[statuses[task.id]]++;
             if (statuses[task.id] !== 'done') {
                 counts.active++;
-                if (daysLeft(task) <= 2) counts.priority++;
-            }
-            const row = all('[data-priority-task]').find((item) => item.dataset.priorityTask === String(task.id));
-            const badge = row?.querySelector('[data-deadline-badge]');
-            if (badge) {
-                badge.textContent = deadlineLabel(task);
-                badge.dataset.urgent = String(daysLeft(task) >= 0 && daysLeft(task) <= 2);
-                badge.dataset.late = String(daysLeft(task) < 0);
-                badge.dataset.done = String(statuses[task.id] === 'done');
+                if (daysUntil(task.deadline, today) <= 2) counts.priority++;
             }
         }
         counts.calm = counts.active - counts.priority;
@@ -191,6 +276,28 @@
             if (!row.hidden) shown++;
         }
         if (one('#priorities-empty')) one('#priorities-empty').hidden = counts.active !== 0;
+    }
+
+    const deadlineItems = all('[data-task-card], [data-priority-task][data-status]');
+    if (deadlineItems.length > 0) {
+        let timer;
+        const refreshBadges = () => {
+            clearTimeout(timer);
+            const now = Date.now();
+            const today = wibDate(now);
+            // Perbarui saat deadline terlewati atau tanggal WIB berganti.
+            let next = Date.parse(today) - wibOffsetMs + dayMs;
+            for (const item of deadlineItems) {
+                updateBadge(item, now, today);
+                const deadline = deadlineTime(item);
+                if (deadline >= now) next = Math.min(next, deadline + 1);
+            }
+            timer = setTimeout(refreshBadges, next - now);
+        };
+        refreshBadges();
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refreshBadges();
+        });
     }
 
     const schedule = one('#schedule-list');
@@ -752,6 +859,17 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     if (!dialog || typeof dialog.showModal !== 'function') return;
 
     const headers = { 'X-PUTU-Dialog': '1' };
+    const dateFormat = new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    });
+    const showPickerValue = (input) => {
+        const picker = input.closest('.putu-picker');
+        if (!picker) return;
+        picker.querySelector('.putu-picker-value').textContent = input.type === 'date'
+            ? (input.value ? dateFormat.format(new Date(input.value + 'T00:00:00Z')) : 'Pilih tanggal')
+            : (input.value || '--:--');
+        picker.setAttribute('data-ready', '');
+    };
     let opening = false;
     let submitting = false;
 
@@ -767,6 +885,7 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
         if (!fragment) throw new Error('Form tidak tersedia');
         dialog.replaceChildren(fragment);
         syncForm(dialog);
+        dialog.querySelectorAll('.putu-picker input').forEach(showPickerValue);
         if (!dialog.open) dialog.showModal();
         dialog.querySelector('h2')?.focus({ preventScroll: true });
         return true;
@@ -804,6 +923,8 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     dialog.addEventListener('cancel', (event) => {
         if (submitting) event.preventDefault();
     });
+
+    dialog.addEventListener('input', (event) => showPickerValue(event.target));
 
     dialog.addEventListener('submit', async (event) => {
         const form = event.target;

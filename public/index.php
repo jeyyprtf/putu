@@ -25,6 +25,7 @@ $pages = [
     '/app/pages/tugas.php',
     '/app/pages/jadwal.php',
     '/app/pages/pengumuman.php',
+    '/app/pages/arsip.php',
     '/app/pages/anggota.php',
     '/app/pages/pengaturan.php',
     '/app/pages/developer.php',
@@ -40,10 +41,6 @@ if (in_array($path, $pages, true)) {
 }
 
 $assets = [
-    '/manifest.webmanifest' => 'application/manifest+json',
-    '/public/assets/icons/putu-180.png' => 'image/png',
-    '/public/assets/icons/putu-192.png' => 'image/png',
-    '/public/assets/icons/putu-512.png' => 'image/png',
     '/resources/css/app.css' => 'text/css; charset=utf-8',
     '/public/assets/images/kelas-reminder.webp' => 'image/webp',
     '/public/assets/images/library-study.jpg' => 'image/jpeg',

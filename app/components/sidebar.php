@@ -13,7 +13,7 @@ if ($sidebarIdUser > 0 && $sidebarIdKelas > 0) {
 
 $sidebarIsAdmin = ($user['role'] ?? '') === 'admin';
 $sidebarAdminAktif = $sidebarIsAdmin && ($page === 'admin' || str_starts_with($page, 'admin/'));
-$sidebarLainnyaAktif = in_array($page, ['anggota', 'pengaturan'], true) || $sidebarAdminAktif;
+$sidebarLainnyaAktif = in_array($page, ['anggota', 'pengaturan', 'arsip'], true) || $sidebarAdminAktif;
 
 $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-sm text-[#57534E] hover:bg-[#EEECE9] hover:text-[#1C1917]'
     . ' aria-[current=page]:bg-[#ECFCCB] aria-[current=page]:font-semibold aria-[current=page]:text-[#1E240E]'
@@ -59,6 +59,9 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
                 <span>Lainnya</span>
             </summary>
             <div class="mt-2 space-y-1 rounded-2xl bg-[#EEECE9] p-2 dark:bg-stone-950/80">
+                <a href="<?= e(url('arsip')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'arsip' ? 'aria-current="page"' : '' ?>>
+                    <?= icon('archive') ?><span>Arsip</span>
+                </a>
                 <a href="<?= e(url('anggota')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'anggota' ? 'aria-current="page"' : '' ?>>
                     <?= icon('users') ?><span>Anggota kelas</span>
                 </a>

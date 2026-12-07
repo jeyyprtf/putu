@@ -16,14 +16,15 @@
  * (id, title, course, code, type, description, deadline, status) supaya
  * komponen task-card.php dan app.js tidak perlu diubah bentuk datanya.
  *
- * deadline dikirim sebagai tanggal (YYYY-MM-DD) waktu Asia/Jakarta, bukan
- * timestamp penuh, karena tampilan dan label deadline hanya butuh tanggal.
+ * deadline adalah tanggal kalender WIB untuk ringkasan, sedangkan deadline_at
+ * adalah waktu tenggat ISO 8601 untuk perbandingan dan tampilan hingga jam.
  */
 function tugas_daftar(int $idUser, int $kelasId): array
 {
     $baris = db_all(
         "SELECT t.id_tugas, t.judul_tugas, t.deskripsi, t.jenis_tugas,
                 to_char(t.deadline AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS deadline,
+                to_char(t.deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS deadline_at,
                 m.nama_matkul,
                 COALESCE(p.status, 'todo') AS status
          FROM tugas AS t
@@ -32,6 +33,7 @@ function tugas_daftar(int $idUser, int $kelasId): array
                 ON p.id_tugas = t.id_tugas AND p.id_user = :user
          WHERE m.id_kelas = :kelas
              AND t.aktif = TRUE
+             AND p.diarsipkan_at IS NULL
          ORDER BY t.deadline ASC, t.id_tugas ASC",
         ['user' => $idUser, 'kelas' => $kelasId]
     );
@@ -46,6 +48,7 @@ function tugas_daftar(int $idUser, int $kelasId): array
         'type'        => $labelJenis[$b['jenis_tugas']] ?? $b['jenis_tugas'],
         'description' => $b['deskripsi'],
         'deadline'    => $b['deadline'],
+        'deadline_at' => $b['deadline_at'],
         'status'      => $b['status'],
     ], $baris);
 }
@@ -66,6 +69,7 @@ function tugas_jumlah_aktif(int $idUser, int $kelasId): int
                 ON p.id_tugas = t.id_tugas AND p.id_user = :user
          WHERE m.id_kelas = :kelas
            AND t.aktif = TRUE
+           AND p.diarsipkan_at IS NULL
            AND COALESCE(p.status, 'todo') IN ('todo', 'doing')",
         ['user' => $idUser, 'kelas' => $kelasId]
     );
@@ -127,36 +131,53 @@ function progres_set(int $idUser, int $idTugas, string $status): bool
         throw new InvalidArgumentException('Status tugas tidak dikenal.');
     }
 
-    // Cek kepemilikan: tugas harus terhubung ke kelas tempat user berada.
-    // Ini mencegah user mengubah progres tugas kelas lain lewat id karangan.
-    $milik = db_one(
-        'SELECT 1 AS ada
+    $selesai = $status === 'done' ? (new DateTimeImmutable())->format('Y-m-d H:i:sP') : null;
+
+    return db_exec(
+        'INSERT INTO progres_tugas (id_user, id_tugas, status, selesai_at)
+         SELECT u.id_user, t.id_tugas, :status, :selesai
          FROM tugas AS t
          JOIN mata_kuliah AS m ON m.id_matkul = t.id_matkul
          JOIN users AS u ON u.id_kelas = m.id_kelas
-         WHERE u.id_user = :user AND t.id_tugas = :tugas',
-        ['user' => $idUser, 'tugas' => $idTugas]
-    );
-
-    if ($milik === null) {
-        return false;
-    }
-
-    // null dikirim apa adanya; PDO mengubahnya menjadi NULL di PostgreSQL.
-    $selesai = $status === 'done' ? (new DateTimeImmutable())->format('Y-m-d H:i:sP') : null;
-
-    db_exec(
-        'INSERT INTO progres_tugas (id_user, id_tugas, status, selesai_at)
-         VALUES (:user, :tugas, :status, :selesai)
+         WHERE u.id_user = :user AND t.id_tugas = :tugas AND t.aktif
          ON CONFLICT (id_user, id_tugas)
-         DO UPDATE SET status = EXCLUDED.status, selesai_at = EXCLUDED.selesai_at',
+         DO UPDATE SET status = EXCLUDED.status, selesai_at = EXCLUDED.selesai_at
+         WHERE progres_tugas.diarsipkan_at IS NULL',
         [
             'user'    => $idUser,
             'tugas'   => $idTugas,
             'status'  => $status,
             'selesai' => $selesai,
         ]
-    );
+    ) === 1;
+}
 
-    return true;
+/** Daftar tugas yang diarsipkan oleh pengguna dan masih tersedia di kelasnya. */
+function tugas_arsip_daftar(int $idUser, int $kelasId): array
+{
+    return db_all(
+        "SELECT id_tugas AS id, judul_tugas AS title, deskripsi AS description, nama_matkul AS course,
+                to_char(deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS deadline_at
+         FROM v_arsip_tugas
+         WHERE id_user = :user AND id_kelas = :kelas
+         ORDER BY diarsipkan_at DESC, id_tugas DESC",
+        ['user' => $idUser, 'kelas' => $kelasId]
+    );
+}
+
+/** Ubah arsip pribadi tanpa mengubah status Selesai atau waktu penyelesaian. */
+function tugas_set_arsip(int $idUser, int $kelasId, int $idTugas, bool $arsip): bool
+{
+    return db_exec(
+        "UPDATE progres_tugas AS p
+         SET diarsipkan_at = CASE WHEN aksi.arsip THEN COALESCE(p.diarsipkan_at, CURRENT_TIMESTAMP) END
+         FROM tugas AS t
+         JOIN mata_kuliah AS m ON m.id_matkul = t.id_matkul
+         JOIN users AS u ON u.id_kelas = m.id_kelas
+         CROSS JOIN (SELECT CAST(:arsip AS boolean) AS arsip) AS aksi
+         WHERE p.id_user = u.id_user AND u.id_user = :user AND m.id_kelas = :kelas
+           AND p.id_tugas = t.id_tugas AND t.id_tugas = :tugas
+           AND t.aktif AND p.status = 'done'",
+        ['arsip' => $arsip ? 'true' : 'false', 'user' => $idUser, 'kelas' => $kelasId, 'tugas' => $idTugas]
+    ) === 1;
 }

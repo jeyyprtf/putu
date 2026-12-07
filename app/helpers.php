@@ -109,14 +109,31 @@ function date_id(string $date, bool $year = false): string
     return $day->format('j') . ' ' . $months[(int) $day->format('n')] . ($year ? ' ' . $day->format('Y') : '');
 }
 
+function task_deadline_at(array $task): DateTimeImmutable
+{
+    $zone = new DateTimeZone('Asia/Jakarta');
+    // Data lama yang hanya menyimpan tanggal memakai pukul 23.59 WIB.
+    return (new DateTimeImmutable($task['deadline_at'] ?? ($task['deadline'] . 'T23:59:00'), $zone))
+        ->setTimezone($zone);
+}
+
+function task_deadline_text(DateTimeImmutable $deadline): string
+{
+    return date_id($deadline->format('Y-m-d'), true) . ' · ' . $deadline->format('H.i') . ' WIB';
+}
+
 function deadline_label(array $task): string
 {
     if ($task['status'] === 'done') {
         return 'Selesai';
     }
-    $days = (int) (new DateTimeImmutable('today'))->diff(new DateTimeImmutable($task['deadline']))->format('%r%a');
+    $deadline = task_deadline_at($task);
+    $now = new DateTimeImmutable('now', $deadline->getTimezone());
+    if ($now > $deadline) {
+        return 'Terlambat';
+    }
+    $days = (int) $now->setTime(0, 0)->diff($deadline->setTime(0, 0))->format('%a');
     return match (true) {
-        $days < 0 => 'Terlambat',
         $days === 0 => 'Hari ini',
         $days === 1 => 'Besok',
         default => $days . ' hari lagi',
@@ -129,6 +146,7 @@ function icon(string $name, string $class = 'size-5'): string
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
         'users' => '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2"/><path d="M16.4 4.3a4 4 0 0 1 0 7.4"/><path d="M22 21v-1.5a6 6 0 0 0-4.5-5.8"/>',
         'grid' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        'archive' => '<path d="M4 9v11h16V9M10 13h4"/><rect x="3" y="4" width="18" height="5" rx="1"/>',
         'tasks' => '<path d="M21 12v.8a9 9 0 1 1-5.3-8.2"/><path d="m9 11 3 3L22 4"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',
         'bell' => '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',

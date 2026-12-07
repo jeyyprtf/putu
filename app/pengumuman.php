@@ -12,18 +12,36 @@
  * Semua pengumuman milik satu kelas, terbaru di atas.
  * Sudah termasuk nama penulis supaya halaman tidak perlu JOIN sendiri.
  */
-function pengumuman_daftar(int $kelasId): array
+function pengumuman_daftar(int $kelasId, bool $arsip = false): array
 {
     return db_all(
         "SELECT p.id_pengumuman, p.judul, p.isi_pengumuman, p.is_penting,
                 to_char(p.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal,
                 u.nama AS penulis
-         FROM pengumuman AS p
+         FROM v_pengumuman_status_arsip AS p
          JOIN users AS u ON u.id_user = p.dibuat_oleh
-         WHERE p.id_kelas = :kelas
-         ORDER BY p.created_at DESC, p.id_pengumuman DESC",
-        ['kelas' => $kelasId]
+         WHERE p.id_kelas = :kelas AND (p.arsip_at IS NOT NULL) = CAST(:arsip AS boolean)
+         ORDER BY COALESCE(p.arsip_at, p.created_at) DESC, p.id_pengumuman DESC",
+        ['kelas' => $kelasId, 'arsip' => $arsip ? 'true' : 'false']
     );
+}
+
+/** Hanya admin dari kelas pemilik yang boleh mengarsipkan atau memulihkan. */
+function pengumuman_set_arsip(int $idPengumuman, int $kelasId, int $idAdmin, bool $arsip): bool
+{
+    return db_exec(
+        "UPDATE pengumuman AS p
+         SET diarsipkan_at = CASE WHEN aksi.arsip THEN COALESCE(p.diarsipkan_at, CURRENT_TIMESTAMP) END,
+             arsip_otomatis_dikecualikan = CASE
+                 WHEN aksi.arsip THEN p.arsip_otomatis_dikecualikan
+                 ELSE p.created_at + INTERVAL '720 hours' <= CURRENT_TIMESTAMP
+             END
+         FROM users AS u
+         CROSS JOIN (SELECT CAST(:arsip AS boolean) AS arsip) AS aksi
+         WHERE p.id_pengumuman = :id AND p.id_kelas = :kelas
+           AND u.id_user = :admin AND u.id_kelas = p.id_kelas AND u.role = 'admin'",
+        ['id' => $idPengumuman, 'kelas' => $kelasId, 'admin' => $idAdmin, 'arsip' => $arsip ? 'true' : 'false']
+    ) === 1;
 }
 
 /**

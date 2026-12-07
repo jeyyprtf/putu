@@ -39,7 +39,7 @@ $percent = $taskCounts['all'] > 0
 
 // 5. Urutkan tugas berdasarkan deadline terdekat & ambil 5 tugas aktif teratas
 $deadlineTasks = $tasks;
-usort($deadlineTasks, static fn(array $a, array $b): int => strcmp((string) ($a['deadline'] ?? ''), (string) ($b['deadline'] ?? '')));
+usort($deadlineTasks, static fn(array $a, array $b): int => task_deadline_at($a) <=> task_deadline_at($b));
 
 $activeTasks = array_values(array_filter(
     $deadlineTasks,
@@ -160,10 +160,15 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     </div>
                     <div class="divide-y divide-[#D6D3D1] dark:divide-stone-800">
                         <?php foreach ($deadlineTasks as $task): ?>
-                            <?php $deadlineLabel = deadline_label($task); ?>
+                            <?php
+                            $deadline = task_deadline_at($task);
+                            $deadlineLabel = deadline_label($task);
+                            ?>
                             <a href="<?= e(url('tugas', ['task' => $task['id']])) ?>"
                                 data-priority-task="<?= e($task['id']) ?>"
                                 data-deadline="<?= e($task['deadline']) ?>"
+                                data-deadline-at="<?= e($deadline->format('Y-m-d\TH:i:s.vP')) ?>"
+                                data-status="<?= e($task['status']) ?>"
                                 <?= !in_array($task['id'], $nearestTaskIds, true) ? 'hidden' : '' ?>
                                 class="group flex items-start gap-3 py-3"
                             >
@@ -179,8 +184,8 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                                         data-late="<?= $deadlineLabel === 'Terlambat' ? 'true' : 'false' ?>"
                                         data-done="<?= $task['status'] === 'done' ? 'true' : 'false' ?>"
                                     ><?= e($deadlineLabel) ?></span>
-                                    <time datetime="<?= e($task['deadline']) ?>" class="mt-1 block text-[11px] text-[#57534E] dark:text-stone-400">
-                                        <?= e(date_id($task['deadline'])) ?>
+                                    <time datetime="<?= e($deadline->format('Y-m-d\TH:i:s.vP')) ?>" class="mt-1 block text-[11px] text-[#57534E] dark:text-stone-400">
+                                        <?= e(task_deadline_text($deadline)) ?>
                                     </time>
                                 </div>
                             </a>

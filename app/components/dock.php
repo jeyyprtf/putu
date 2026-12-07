@@ -7,6 +7,7 @@ $dockTabs = [
 ];
 
 $dockMenu = [
+    ['route' => 'arsip',      'icon' => 'archive', 'label' => 'Arsip'],
     ['route' => 'anggota',    'icon' => 'users', 'label' => 'Anggota kelas'],
     ['route' => 'pengaturan', 'icon' => 'user',  'label' => 'Profil & pengaturan'],
 ];
@@ -17,7 +18,7 @@ if ($dockIsAdmin) {
     $dockMenu[] = ['route' => 'admin/admin', 'page' => 'admin', 'icon' => 'grid', 'label' => 'Halaman admin'];
 }
 
-$dockLainnyaAktif = in_array($page, ['anggota', 'pengaturan'], true)
+$dockLainnyaAktif = in_array($page, ['anggota', 'pengaturan', 'arsip'], true)
     || ($dockIsAdmin && ($page === 'admin' || str_starts_with($page, 'admin/')));
 ?>
 

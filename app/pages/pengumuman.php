@@ -1,12 +1,11 @@
 <?php
-/** Daftar pengumuman kelas dan aksi hapus untuk admin. */
+/** Daftar pengumuman aktif dan aksi kelas untuk admin. */
 $page = 'pengumuman';
 $title = 'Pengumuman';
 require_once __DIR__ . '/../bootstrap.php';
 
 $user = require_login();
-$isAdmin = $user['role'] === 'admin';
-$canManageAnnouncements = $isAdmin && $user['class_active'];
+$isAdmin = ($user['role'] ?? '') === 'admin';
 $kelasId = (int) ($user['id_kelas'] ?? 0);
 if ($kelasId < 1) {
     http_response_code(403);
@@ -17,12 +16,13 @@ $pesanOk = [
     'dibuat' => 'Pengumuman diterbitkan.',
     'diubah' => 'Pengumuman diperbarui.',
     'dihapus' => 'Pengumuman dihapus.',
+    'arsip' => 'Pengumuman dipindahkan ke Arsip.',
 ];
 $okKey = $_GET['ok'] ?? '';
 $ok = is_string($okKey) ? ($pesanOk[$okKey] ?? '') : '';
 $error = '';
 
-// Aksi hapus dari kartu pengumuman.
+// Aksi admin dari kartu pengumuman.
 if (is_post()) {
     if (!$isAdmin) {
         http_response_code(403);
@@ -31,19 +31,26 @@ if (is_post()) {
     try {
         if (!csrf_verify()) {
             $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
-        } elseif (post_str('aksi') !== 'hapus') {
-            $error = 'Aksi tidak dikenal.';
         } else {
+            $aksi = post_str('aksi');
             $id = filter_var(post_str('id_pengumuman'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($id !== false && pengumuman_hapus($id, $kelasId)) {
-                redirect(url('pengumuman', ['ok' => 'dihapus']));
-                exit;
+            if (!in_array($aksi, ['hapus', 'arsipkan'], true)) {
+                $error = 'Aksi tidak dikenal.';
+            } elseif ($id === false) {
+                $error = 'Pengumuman tidak ditemukan di kelasmu.';
+            } else {
+                $berhasil = $aksi === 'arsipkan'
+                    ? pengumuman_set_arsip($id, $kelasId, (int) $user['id_user'], true)
+                    : pengumuman_hapus($id, $kelasId);
+                if ($berhasil) {
+                    redirect(url('pengumuman', ['ok' => $aksi === 'arsipkan' ? 'arsip' : 'dihapus']));
+                }
+                $error = 'Pengumuman tidak ditemukan di kelasmu.';
             }
-            $error = 'Pengumuman tidak ditemukan di kelasmu.';
         }
     } catch (Throwable $e) {
-        error_log('[pengumuman] hapus: ' . $e->getMessage());
-        $error = 'Pengumuman gagal dihapus. Coba lagi nanti.';
+        error_log('[pengumuman] aksi: ' . $e->getMessage());
+        $error = 'Perubahan pengumuman gagal. Coba lagi nanti.';
     }
 }
 
@@ -79,7 +86,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     Kabar kelas<span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <?php if ($canManageAnnouncements): ?>
+                <?php if ($isAdmin): ?>
                     <a href="<?= e(url('admin/pengumuman')) ?>" class="button page-add" aria-label="Tambah pengumuman">
                         <?= icon('plus', 'page-add-icon') ?>
                         <span class="page-add-label">Tambah pengumuman</span>
@@ -123,7 +130,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                         </span>
                         <h2 class="mt-4 text-lg font-semibold">Belum ada pengumuman.</h2>
                         <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                            <?= $canManageAnnouncements ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
+                            <?= $isAdmin ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -143,11 +150,24 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                             <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
                                 Oleh <?= e($item['penulis']) ?>
                             </p>
-                            <?php if ($penting): ?>
-                                <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
-                                    <?= icon('bell', 'size-3') ?> Penting
-                                </span>
-                            <?php endif; ?>
+                            <div class="ml-auto flex items-center gap-2">
+                                <?php if ($penting): ?>
+                                    <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
+                                        <?= icon('bell', 'size-3') ?> Penting
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($isAdmin): ?>
+                                    <form action="<?= e(url('pengumuman')) ?>" method="POST">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="aksi" value="arsipkan">
+                                        <input type="hidden" name="id_pengumuman" value="<?= e($id) ?>">
+                                        <button type="submit"
+                                                class="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
+                                            Arsipkan
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <h2 class="mt-3 text-xl font-semibold tracking-tight"><?= e($item['judul']) ?></h2>
@@ -167,7 +187,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                 <?= e(date_id($item['tanggal'])) ?>
                             </span>
 
-                            <?php if ($canManageAnnouncements): ?>
+                            <?php if ($isAdmin): ?>
                                 <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0 lg:items-center">
                                     <a href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
                                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#D6D3D1] px-3 py-2 text-xs font-semibold text-[#57534E] transition hover:bg-[#EEECE9] lg:w-auto dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800">
