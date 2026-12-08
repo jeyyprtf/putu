@@ -47,6 +47,28 @@ $activeTasks = array_values(array_filter(
 ));
 $nearestTaskIds = array_column(array_slice($activeTasks, 0, 5), 'id');
 
+// Kredit AI adalah saldo bersama kelas dan hanya tersedia saat Plus aktif.
+$paiWallet = null;
+if (!empty($user['plus_active'])) {
+    try {
+        require_once __DIR__ . '/../pai.php';
+        $paiWallet = pai_wallet($kelasId, pai_period());
+        $paiLimit = pai_monthly_limit();
+        $paiMonthly = max(0, (int) $paiWallet['monthly']);
+        $paiTopup = max(0, (int) $paiWallet['topup']);
+        $paiPercent = min(100, 100 * $paiMonthly / $paiLimit);
+        $paiColor = match (true) {
+            $paiPercent <= 15 => 'red',
+            $paiPercent <= 40 => 'orange',
+            $paiPercent <= 65 => 'yellow',
+            default => 'lime',
+        };
+    } catch (Throwable $e) {
+        $paiWallet = null;
+        error_log('[dashboard:pai] ' . $e->getMessage());
+    }
+}
+
 // 6. Pastikan data nama profil mengikuti user yang sedang login
 $profile['name'] = $user['nama'] ?? ($profile['name'] ?? 'Mahasiswa');
 ?>
@@ -110,6 +132,29 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     </div>
                 </section>
             </div>
+            <?php if ($paiWallet !== null): ?>
+                <section aria-labelledby="pai-credit-title" class="<?= e($dashboardPanel) ?> mb-4 p-4 sm:p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 id="pai-credit-title" class="text-base font-semibold">Kredit Putu AI</h2>
+                            <p class="mt-1 text-xs text-[#57534E] sm:text-sm dark:text-stone-400">Kredit bersama kelas</p>
+                        </div>
+                        <a href="<?= e(url('pengaturan')) ?>#paket" class="<?= e($dashboardLink) ?> inline-flex min-h-11 shrink-0 items-center gap-1 text-xs sm:text-sm">
+                            Lihat detail <?= icon('arrow', 'size-3') ?>
+                        </a>
+                    </div>
+                    <p class="mt-3 text-sm text-[#57534E] dark:text-stone-400">
+                        <strong class="text-xl font-semibold text-[#1C1917] dark:text-stone-100"><?= e(pai_credits($paiMonthly)) ?></strong>
+                        dari <?= e(pai_credits($paiLimit)) ?> kredit bulanan tersisa
+                    </p>
+                    <meter class="class-credit-meter mt-2" data-quota="<?= e($paiColor) ?>" min="0"
+                        max="<?= $paiLimit ?>" value="<?= $paiMonthly ?>"
+                        aria-label="Sisa kredit AI bulanan kelas"></meter>
+                    <?php if ($paiTopup > 0): ?>
+                        <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">+<?= e(pai_credits($paiTopup)) ?> kredit top-up</p>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                 <section aria-labelledby="today-agenda-title" class="<?= e($dashboardPanel) ?> p-4 sm:p-5">
                     <div class="flex items-start justify-between gap-3">
