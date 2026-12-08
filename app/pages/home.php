@@ -2,6 +2,7 @@
 $page = 'home';
 $title = 'Tugas, jadwal, dan pengumuman kelas';
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../pai.php';
 
 $heroSlides = [
     [
@@ -63,6 +64,12 @@ $sharedFeatures = [
     'Jadwal kuliah',
     'Pengumuman kelas',
     'Notifikasi browser',
+];
+
+$plusFeatures = [
+    pai_credits(pai_monthly_limit()) . ' AI Credits per bulan',
+    'Pengingat via WhatsApp',
+    'Pengingat via Telegram',
 ];
 ?>
 <!DOCTYPE html>
@@ -128,13 +135,11 @@ $sharedFeatures = [
             </section>
 
             <?php require_once __DIR__ . '/../components/plan-brand.php'; ?>
-            <section id="harga" aria-labelledby="harga-title" class="scroll-mt-20 bg-[#f7f4ed] py-9 text-stone-950 sm:py-12 dark:bg-stone-900 dark:text-stone-100">
-                <div class="mx-auto w-full max-w-7xl px-5 sm:px-10">
-                    <div class="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <h2 id="harga-title" class="text-3xl font-bold tracking-tight sm:text-4xl">Pilih paket untuk kelasmu</h2>
-                        </div>
-                        <fieldset class="grid w-full grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 sm:w-auto dark:border-stone-700 dark:bg-stone-950">
+            <section id="harga" aria-labelledby="harga-title" class="scroll-mt-20 bg-[#f5f2e9] py-9 text-stone-950 md:py-12 dark:bg-stone-900 dark:text-stone-100">
+                <div class="mx-auto w-full max-w-7xl px-5 md:px-10">
+                    <div class="mb-6 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
+                        <h2 id="harga-title" class="max-w-64 text-[28px] leading-[1.2] font-bold tracking-tight md:max-w-none md:text-4xl">Pilih paket untuk kelasmu</h2>
+                        <fieldset class="grid w-full grid-cols-2 gap-1 rounded-xl border border-stone-300 bg-white p-1 md:w-52 dark:border-stone-700 dark:bg-stone-950">
                             <legend class="sr-only">Periode putu. Plus</legend>
                             <label class="cursor-pointer">
                                 <input id="periode-bulanan" type="radio" name="periode-harga" value="bulanan" class="peer sr-only">
@@ -148,12 +153,12 @@ $sharedFeatures = [
                     </div>
 
                     <div class="grid gap-4 md:grid-cols-2 md:gap-6">
-                        <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8 dark:border-stone-700 dark:bg-stone-950">
-                            <div class="-mx-5 -mt-5 sm:-mx-8 sm:-mt-8">
+                        <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white px-5 pb-5 md:px-8 md:pb-6 dark:border-stone-700 dark:bg-stone-950">
+                            <div class="-mx-5 md:-mx-8">
                                 <?php plan_brand('paket-gratis', true, true); ?>
                             </div>
-                            <p class="mt-4 text-5xl leading-none font-bold tracking-tighter sm:text-6xl">Rp0</p>
-                            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
+                            <p class="mt-3 text-5xl leading-none font-bold tracking-tighter md:text-6xl">Rp0</p>
+                            <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
 
                             <ul class="mt-5 space-y-2 border-t border-stone-200 pt-4 text-sm text-stone-700 dark:border-stone-800 dark:text-stone-300">
                                 <?php foreach ($sharedFeatures as $feature): ?>
@@ -169,36 +174,45 @@ $sharedFeatures = [
                             </div>
                         </article>
 
-                        <article aria-labelledby="paket-plus" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-lime-700/50 bg-lime-50 p-5 shadow-sm sm:p-8 dark:border-lime-400/40 dark:bg-[#171d11]">
-                            <div class="-mx-5 -mt-5 sm:-mx-8 sm:-mt-8">
+                        <article aria-labelledby="paket-plus" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-lime-800/35 bg-[#f4fce4] px-5 pb-5 md:px-8 md:pb-6 dark:border-lime-400/40 dark:bg-[#171d11]">
+                            <div class="-mx-5 md:-mx-8">
                                 <?php plan_brand('paket-plus', false, true); ?>
                             </div>
 
-                            <div class="mt-4" data-price="semester">
-                                <p class="flex flex-wrap items-baseline gap-x-2">
-                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300"><?= e(paket_rupiah(intdiv(PUTU_PLUS_PRICES[6], 6))) ?></strong>
+                            <div class="mt-3" data-price="semester">
+                                <p class="flex flex-col gap-1 md:flex-row md:flex-wrap md:items-baseline">
+                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 md:text-6xl dark:text-lime-300"><?= e(paket_rupiah(intdiv(PUTU_PLUS_PRICES[6], 6))) ?></strong>
                                     <span class="text-sm text-stone-700 dark:text-stone-300">/ bulan per kelas</span>
                                 </p>
-                                <p class="mt-2 text-sm font-normal text-stone-600 dark:text-stone-400"><?= e(paket_rupiah(PUTU_PLUS_PRICES[6])) ?> dibayar sekali untuk 6 bulan.</p>
-                                <div class="mt-3 flex flex-wrap items-center gap-2">
+                                <p class="mt-1 text-sm text-stone-600 dark:text-stone-400"><?= e(paket_rupiah(PUTU_PLUS_PRICES[6])) ?> dibayar sekali untuk 6 bulan.</p>
+                                <div class="mt-3 flex flex-col items-start gap-2 md:flex-row md:flex-wrap md:items-center">
                                     <span class="rounded-md bg-lime-200 px-2.5 py-1 text-sm font-bold text-lime-950 dark:bg-lime-300">Hemat <?= (int) round(100 * (1 - PUTU_PLUS_PRICES[6] / (PUTU_PLUS_PRICES[1] * 6))) ?>%</span>
                                     <p class="text-sm text-stone-700 dark:text-stone-300"><?= e(paket_rupiah(intdiv(PUTU_PLUS_PRICES[6], 30))) ?>/orang per semester untuk 30 anggota</p>
                                 </div>
                             </div>
 
-                            <div class="mt-4" data-price="bulanan">
-                                <p class="flex flex-wrap items-baseline gap-x-2">
-                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 sm:text-6xl dark:text-lime-300"><?= e(paket_rupiah(PUTU_PLUS_PRICES[1])) ?></strong>
+                            <div class="mt-3" data-price="bulanan">
+                                <p class="flex flex-col gap-1 md:flex-row md:flex-wrap md:items-baseline">
+                                    <strong class="text-5xl leading-none tracking-tighter text-lime-900 md:text-6xl dark:text-lime-300"><?= e(paket_rupiah(PUTU_PLUS_PRICES[1])) ?></strong>
                                     <span class="text-sm text-stone-700 dark:text-stone-300">/ bulan per kelas</span>
                                 </p>
-                                <p class="mt-2 text-sm">Dibayar untuk 1 bulan.</p>
+                                <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">Dibayar untuk 1 bulan.</p>
                             </div>
 
-                            <ul class="mt-5 space-y-2 border-t border-lime-800/20 pt-4 text-sm text-stone-700 dark:border-lime-300/20 dark:text-stone-300">
-                                <li class="mb-3 flex items-start gap-2.5 rounded-xl border border-lime-700/20 bg-lime-100 px-3 py-2.5 dark:border-lime-300/20 dark:bg-lime-300/10">
-                                    <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
-                                    <strong class="text-lime-900 dark:text-lime-300">PAI dan pengingat lewat Telegram &amp; WhatsApp</strong>
+                            <ul class="mt-4 space-y-1.5 border-t border-lime-800/20 pt-3 text-sm font-semibold text-lime-900 md:mt-5 dark:border-lime-300/20 dark:text-lime-300">
+                                <li class="mb-2 flex items-start gap-2.5 rounded-xl border border-lime-700/30 bg-lime-100 px-2.5 py-2.5 dark:border-lime-300/20 dark:bg-lime-300/10">
+                                    <span aria-hidden="true">✓</span>
+                                    Putu AI · Personalized AI Assistant
                                 </li>
+                                <?php foreach ($plusFeatures as $feature): ?>
+                                    <li class="flex items-start gap-2.5">
+                                        <span aria-hidden="true">✓</span>
+                                        <?= e($feature) ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+
+                            <ul class="mt-3 space-y-1.5 border-t border-lime-800/20 pt-3 text-sm text-stone-700 dark:border-lime-300/20 dark:text-stone-300">
                                 <?php foreach ($sharedFeatures as $feature): ?>
                                     <li class="flex items-start gap-2.5">
                                         <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
@@ -207,8 +221,8 @@ $sharedFeatures = [
                                 <?php endforeach; ?>
                             </ul>
 
-                            <div class="mt-auto pt-5">
-                                <a href="<?= e($currentUser === null ? url('register') : url('pengaturan') . '#paket') ?>" class="button w-full" aria-describedby="paket-plus-daftar">Dapatkan putu. Plus</a>
+                            <div class="mt-auto pt-5 md:pt-6">
+                                <a href="<?= e($currentUser === null ? url('register') : url('pengaturan') . '#paket') ?>" class="button min-h-12 w-full rounded-xl" aria-describedby="paket-plus-daftar">Dapatkan putu. Plus</a>
                                 <p id="paket-plus-daftar" class="mt-2 text-center text-xs text-stone-600 dark:text-stone-400">Aktifkan Plus untuk lanjut mengelola kelas setelah masa gratis.</p>
                             </div>
                         </article>

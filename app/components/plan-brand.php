@@ -2,9 +2,9 @@
 function plan_brand(string $id, bool $trial, bool $compact = false): void
 {
     ?>
-    <div class="relative isolate overflow-hidden bg-[#151412] px-5 text-white <?= $compact ? 'py-3' : 'py-5' ?>">
+    <div class="relative isolate overflow-hidden px-5 text-white <?= $compact ? 'bg-[#1c1b18] py-2.5 md:px-8 md:py-3.5' : 'bg-[#151412] py-5' ?>">
         <?php if (!$trial): ?>
-        <svg aria-hidden="true" viewBox="0 0 240 180" class="pointer-events-none absolute right-0 top-1/2 -z-10 h-32 -translate-y-1/2" fill="none">
+        <svg aria-hidden="true" viewBox="0 0 240 180" class="pointer-events-none absolute top-1/2 -z-10 -translate-y-1/2 <?= $compact ? 'right-2.5 h-24' : 'right-0 h-32' ?>" fill="none">
             <defs>
                 <radialGradient id="glow-<?= e($id) ?>">
                     <stop stop-color="#bef264" stop-opacity=".5"/><stop offset="1" stop-color="#84cc16" stop-opacity="0"/>
@@ -22,7 +22,7 @@ function plan_brand(string $id, bool $trial, bool $compact = false): void
         <?php if (!$compact): ?>
             <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.16em] text-lime-200">Paket kelas</p>
         <?php endif; ?>
-        <h3 id="<?= e($id) ?>" class="<?= $compact ? 'text-xl' : 'text-3xl' ?> font-bold tracking-tight">
+        <h3 id="<?= e($id) ?>" class="<?= $compact ? 'text-[28px] leading-9 md:text-[32px]' : 'text-3xl' ?> font-bold tracking-tight">
             putu<span class="text-lime-300">.</span>
             <?php if ($trial): ?>Trial<?php else: ?><span class="font-medium italic text-lime-300">Plus</span><?php endif; ?>
         </h3>
