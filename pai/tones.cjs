@@ -19,8 +19,21 @@ function tone(preferences = {}) {
     };
 }
 
+// Keep voice instructions shared by intent replies and answers based on class data.
+function chatStyle(preferences) {
+    const length = {
+        singkat: 'Satu atau dua kalimat jika cukup.',
+        normal: 'Jawab sependek yang dibutuhkan.',
+        detail: 'Beri detail jika membantu.',
+    }[preferences.length];
+    return ' Ikuti bahasa pengguna dan gaya ini: ' + preferences.style + '. ' + length
+        + ' Langsung tanggapi inti pesan. Sapaan cukup dibalas singkat, tanpa memperkenalkan diri atau menyebut daftar fitur.'
+        + ' Hindari basa-basi dan penutup template. Jika pengguna kesal, jawab tenang tanpa bercanda.'
+        + (preferences.emoji ? ' Gunakan emoji seperlunya.' : ' Jangan gunakan emoji.');
+}
+
 function withoutEmoji(text) {
     return text.replace(/[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '');
 }
 
-module.exports = { presets, tone, withoutEmoji };
+module.exports = { presets, tone, chatStyle, withoutEmoji };

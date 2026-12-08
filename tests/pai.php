@@ -169,4 +169,59 @@ $titles = array_column($tasks, 'title');
 expect(in_array('Tugas lebih dekat', $titles, true) && in_array('Tugas berikutnya', $titles, true),
     'Past deadlines pushed upcoming tasks out of the assistant data');
 
+$taskA = fixtureTask($class, $member, 'TES DL H-7', '2 days');
+$taskB = fixtureTask($class, $member, 'Tugas Baru', '3 days');
+$progressOf = static fn(int $task): ?string => db_one(
+    'SELECT status FROM progres_tugas WHERE id_user = :user AND id_tugas = :task',
+    ['user' => $member, 'task' => $task])['status'] ?? null;
+$chat = static fn(string $id, string $text): ?string => pai_chat('telegram', '1001', '', $id, $text);
+$wa = static fn(string $id, string $text): ?string => pai_chat('whatsapp', '123456@lid', '628123456789', $id, $text);
+$proposal = $chat('8', 'okay tolong ubah status tugas tes DL jadi selesai dikerjakan ya, sedangkan tugas baru menjadi sedang dikerjakan');
+expect(str_contains($proposal ?? '', 'TES DL H-7') && str_contains($proposal ?? '', 'Tugas Baru')
+    && str_contains($proposal ?? '', 'konfirmasi status'), 'Batch progress command failed to resolve both tasks');
+expect($progressOf($taskA) === null && $progressOf($taskB) === null, 'Proposal changed progress before confirmation');
+expect(str_contains($wa('3', 'konfirmasi status') ?? '', 'Tidak ada perubahan'), 'WhatsApp could confirm a Telegram proposal');
+expect(str_contains($chat('9', 'konfirmasi status') ?? '', 'sudah diperbarui')
+    && $progressOf($taskA) === 'done' && $progressOf($taskB) === 'doing', 'Confirmed progress did not persist');
+expect($chat('9', 'konfirmasi status') === null, 'Duplicate confirmation was processed');
+expect(str_contains($chat('10', 'ubah status TASK OUTSIDE CLASS jadi selesai') ?? '', 'tidak ditemukan'),
+    'Other-class task was exposed to the action');
+$clone = fixtureTask($class, $member, 'Tugas Baru', '4 days');
+expect(str_contains($wa('4', 'ubah status Tugas Baru jadi selesai') ?? '', 'beberapa tugas'),
+    'Ambiguous task should require selection');
+expect(str_contains($wa('5', 'ubah tugas nomor 2 jadi selesai') ?? '', 'konfirmasi status')
+    && $progressOf($clone) === null, 'Slot selection failed or mutated before confirmation');
+expect(str_contains($wa('6', 'batal status') ?? '', 'dibatalkan') && $progressOf($clone) === null,
+    'Cancelled change was saved');
+expect(str_contains($chat('11', 'ubah status TES DL H-7 jadi sedang dikerjakan dan Tugas Baru jadi selesai') ?? '', 'beberapa tugas')
+    && $progressOf($taskA) === 'done', 'Ambiguous batch partially changed a task');
+db_exec('UPDATE tugas SET aktif = false WHERE id_tugas = :id', ['id' => $clone]);
+expect(str_contains($chat('12', 'ubah status TES DL H-7 jadi sedang dikerjakan dan Tugas Baru jadi selesai') ?? '', 'konfirmasi'),
+    'Two valid targets were not staged');
+db_exec('UPDATE tugas SET aktif = false WHERE id_tugas = :id', ['id' => $taskB]);
+expect(str_contains($chat('13', 'konfirmasi status') ?? '', 'tidak tersedia') && $progressOf($taskA) === 'done',
+    'Unavailable second task did not roll back the first');
+$titled = fixtureTask($class, $member, 'Analisis dan Desain', '5 days');
+expect(!pai_progress_command('update jadwal kuliah besok?'), 'A schedule query entered the progress write path');
+expect(str_contains($wa('7', 'tandai Analisis dan Desain jadi selesai') ?? '', 'konfirmasi status'),
+    'Task titles containing dan cannot be resolved');
+db_exec("UPDATE putu_bot.pai_sessions
+    SET history = jsonb_set(history, ARRAY[(jsonb_array_length(history) - 1)::text, 'pendingProgress', 'expires'], '0'::jsonb)
+    WHERE id_user = :user AND channel = 'whatsapp'", ['user' => $member]);
+expect(str_contains($wa('8', 'konfirmasi status') ?? '', 'Tidak ada perubahan') && $progressOf($titled) === null,
+    'Expired confirmation changed progress');
+expect(str_contains($wa('9', 'ubah status TES DL H-7 jadi sedang dikerjakan dan Analisis dan Desain jadi sedang dikerjakan') ?? '', 'konfirmasi'),
+    'WhatsApp batch was not staged');
+expect(str_contains($wa('10', 'batal status') ?? '', 'dibatalkan'), 'WhatsApp batch was not cancelled');
+expect(str_contains($wa('11', 'enggak, update 2 tugasku ini jadi status selesai') ?? '', 'konfirmasi'),
+    'A count-matched reference did not stage the two tasks');
+expect(str_contains($wa('12', 'konfirmasi status') ?? '', 'sudah diperbarui') && $progressOf($titled) === 'done',
+    'WhatsApp confirmation did not persist');
+expect(db_one('SELECT status FROM progres_tugas WHERE id_user = :owner AND id_tugas = :task',
+    ['owner' => $member, 'task' => $taskA])['status'] === 'done'
+    && db_one('SELECT status FROM progres_tugas WHERE id_user = :owner AND id_tugas = :task',
+    ['owner' => $owner, 'task' => $taskA]) === null, 'A member changed another user’s progress');
+
+expect(pai_wallet($class, pai_period())['used'] === 1340, 'Progress action consumed AI credits');
+
 echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and WhatsApp PAI, sessions and token credits.\n";

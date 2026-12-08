@@ -198,3 +198,80 @@ test('expired tasks remain hidden for legacy sessions and empty results', async 
     assert.equal(result.answer, 'Tidak ada tugas yang belum melewati tenggat untuk periode itu.');
     assert.equal(result.tokens, 0);
 });
+
+test('an exact date compares the last class against 3 pm and lusa only shows that day', async () => {
+    const noProvider = async () => { throw new Error('Explicit date answers must come from the timetable'); };
+    const base = { ...input, today: '2026-12-08', tomorrow: '2026-12-09', scheduleThrough: '2026-12-20',
+        data: { ...input.data, schedule: [
+            { date: '2026-12-09', course: 'Kelas Besok', start: '09:00', end: '10:00' },
+            { date: '2026-12-10', course: 'Kelas Lusa', start: '08:00', end: '14:00' },
+            { date: '2026-12-16', course: 'Analisis Proses Bisnis', start: '13:00', end: '15:30' },
+            { date: '2026-12-16', course: 'Kuliah Batal', status: 'batal', start: '16:00', end: '18:00' },
+        ] },
+    };
+    const first = await answer({ ...base, question: 'bro untuk tgl 16 aku jam 3 dah selesai kuliah belum ya? aku jam 3 sore ada jadwal nonton' }, noProvider);
+    assert.equal(first.error, undefined);
+    assert.match(first.answer, /Belum selesai pada pukul 15.00 WIB.*berakhir pukul 15.30 WIB/);
+    assert.match(first.answer, /Analisis Proses Bisnis/);
+    assert.doesNotMatch(first.answer, /Kelas Besok|Kelas Lusa/);
+    const follow = await answer({ ...base, history: first.history, question: 'kalo lusa?' }, noProvider);
+    assert.match(follow.answer, /Kelas Lusa[\s\S]*berakhir pukul 14.00 WIB/);
+    assert.doesNotMatch(follow.answer, /Kelas Besok|Analisis Proses Bisnis/);
+
+    for (const question of ['jadwal 16 Desember?', 'jadwal 2026-12-16?', 'jadwal 16/12/2026?']) {
+        const result = await answer({ ...base, question }, noProvider);
+        assert.match(result.answer, /Analisis Proses Bisnis/);
+        assert.doesNotMatch(result.answer, /Kelas Besok|Kelas Lusa/);
+    }
+    for (const [question, expected] of [
+        ['jadwal 31 Februari?', /tidak valid/],
+        ['jadwal 25 Desember?', /di luar rentang/],
+        ['jadwal 17 Desember?', /Tidak ada jadwal/],
+    ]) {
+        const result = await answer({ ...base, question }, noProvider);
+        assert.match(result.answer, expected);
+    }
+});
+
+test('urgent tasks are open, upcoming and due within seven days, including follow-ups', async () => {
+    const noProvider = async () => { throw new Error('Deadline filter should be deterministic'); };
+    const base = { ...input, today: '2026-12-08', time: '12:05', data: { ...input.data, tasks: [
+        { id: 1, title: 'Lewat', deadline: '2026-12-08 10:00', status: 'todo' },
+        { id: 2, title: 'Perlu Segera', deadline: '2026-12-14 14:36', status: 'todo' },
+        { id: 3, title: 'Masih Jauh', deadline: '2026-12-16 09:00', status: 'todo' },
+        { id: 4, title: 'Sudah Selesai', deadline: '2026-12-09 09:00', status: 'done' },
+    ] } };
+    const initial = await answer({ ...base, question: 'bro ada tugas yang belum kukerjakan yang deadline nya mepet ga?' }, noProvider);
+    assert.equal(initial.error, undefined);
+    assert.deepEqual(initial.history.at(-1).taskIds, [2]);
+    const follow = await answer({ ...base, history: initial.history, question: 'yang terlambat gausah dihitung' }, noProvider);
+    for (const result of [initial, follow]) {
+        assert.match(result.answer, /Perlu Segera/);
+        assert.doesNotMatch(result.answer, /Lewat|Masih Jauh|Sudah Selesai/);
+    }
+});
+
+test('chat voice stays consistent and class facts are grounded in the current turn', async () => {
+    const preferences = { preset: 'formal', answer_length: 'singkat' };
+    const result = await answer({ ...input, preferences, question: 'Tugas mana yang belum selesai?',
+        history: [{ q: 'Tenggatnya kapan?', a: 'Tenggat lama sudah berubah.' }],
+    }, async (system, data) => {
+        assert.match(system, /saya–Anda/);
+        assert.match(system, /tanpa memperkenalkan diri/);
+        if (!data.records) return { usage: 100, text: '{"intent":"tugas","range":"semua"}' };
+        assert.match(system, /Fakta hanya dari records giliran ini/);
+        assert.match(system, /Riwayat hanya untuk memahami maksud/);
+        return { usage: 90, text: '{"answer":"Berikut tugas Anda yang masih terbuka."}' };
+    });
+    assert.equal(result.error, undefined);
+    assert.match(result.answer, /tugas Anda yang masih terbuka/);
+});
+
+test('an invalid provider response is explained without replacing the last useful turn', async () => {
+    const history = [{ q: 'Jadwal besok?', a: 'Ada kelas.', route: { intent: 'jadwal' } }];
+    const result = await answer({ ...input, history, question: 'Halo, boleh tanya?' },
+        async () => ({ usage: 80, text: 'Tidak ada format JSON.' }));
+    assert.equal(result.error, 'route_json');
+    assert.equal(result.tokens, 160);
+    assert.deepEqual(result.history, history);
+});
