@@ -33,7 +33,8 @@ Notifikasi Telegram**. Tidak perlu library bot atau layanan AI.
    Kembali ke web dan muat ulang halaman untuk melihat status koneksi.
    Atur reminder, misalnya 24 jam, lalu Simpan notifikasi.
 
-Bot menerima `/start`, `/help`, dan `/stop`; pesan lain mendapat petunjuk.
+Bot menerima `/start`, `/help`, `/stop`, dan `/clear` di chat pribadi.
+Kirim `/clear` untuk memulai konteks PAI baru dan membatalkan konfirmasi progres yang tertunda di Telegram.
 Setelah terhubung, klik **Tes notifikasi** di Pengaturan PUTU untuk mengirim
 satu pesan percobaan langsung ke akunmu. Ada jeda 30 detik antartes per sesi.
 Tes ini tidak memerlukan tugas mendekati deadline dan tetap bisa dipakai saat

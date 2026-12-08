@@ -164,22 +164,24 @@ function pai_run_node(array $input): array
 
 function pai_chat(string $channel, string $chat, string $sender, string $messageId, string $question): ?string
 {
-    if (env('PAI_ENABLED', '0') !== '1') return null;
+    $question = trim($question);
+    $clear = $question === '/clear';
+    if (!$clear && env('PAI_ENABLED', '0') !== '1') return null;
 
     $identity = pai_identity($channel, $chat, $sender);
     if ($identity === null) return null;
-    if (!$identity['active']) return 'PAI tersedia untuk kelas dengan putu. Plus aktif. Cek paket kelasmu di Pengaturan.';
-    $question = trim($question);
+    if ($clear && $identity['id_kelas'] === null) return 'Tidak ada sesi PAI di kelas aktifmu.';
+    if (!$clear && !$identity['active']) return 'PAI tersedia untuk kelas dengan putu. Plus aktif. Cek paket kelasmu di Pengaturan.';
     if ($question === '') return null;
     if (mb_strlen($question) > 700 || strlen($question) > 2800) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
     $isProgressCommand = pai_progress_command($question);
     $config = ['base' => env('PAI_BASE_URL'), 'model' => env('PAI_MODEL'), 'key' => env('PAI_API_KEY')];
-    if (!$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
+    if (!$clear && !$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
 
     $class = (int) $identity['id_kelas'];
     $user = (int) $identity['id_user'];
     $scope = ['class' => $class, 'user' => $user, 'channel' => $channel];
-    $request = hash('sha256', json_encode([$channel, $sender, $chat, $messageId], JSON_THROW_ON_ERROR));
+    $request = ($clear ? 'clear:' : '') . hash('sha256', json_encode([$channel, $sender, $chat, $messageId], JSON_THROW_ON_ERROR));
     $period = pai_period();
     $pdo = db();
     $pdo->beginTransaction();
@@ -198,12 +200,24 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             $pdo->commit();
             return null;
         }
-        $cooldown = $isProgressCommand ? '' : " OR created_at > CURRENT_TIMESTAMP
-            - CASE WHEN usage_unknown THEN INTERVAL '30 seconds' ELSE INTERVAL '3 seconds' END";
+        $cooldown = ($clear || $isProgressCommand) ? '' : " OR (request_id NOT LIKE 'clear:%'
+            AND created_at > CURRENT_TIMESTAMP
+                - CASE WHEN usage_unknown THEN INTERVAL '30 seconds' ELSE INTERVAL '3 seconds' END)";
         if (db_one("SELECT 1 FROM putu_bot.pai_usage WHERE id_kelas = :class AND id_user = :user
             AND channel = :channel AND (billed_tokens IS NULL $cooldown)", $scope)) {
             $pdo->commit();
-            return 'Tunggu sebentar ya, baru kirim pertanyaan berikutnya.';
+            return $clear ? 'PAI masih memproses pesan sebelumnya. Coba /clear lagi sebentar, ya.'
+                : 'Tunggu sebentar ya, baru kirim pertanyaan berikutnya.';
+        }
+        if ($clear) {
+            db_exec('DELETE FROM putu_bot.pai_sessions
+                WHERE id_kelas = :class AND id_user = :user AND channel = :channel', $scope);
+            db_exec('INSERT INTO putu_bot.pai_usage
+                (request_id, id_kelas, id_user, channel, period, monthly_tokens, topup_tokens, billed_tokens)
+                VALUES (:request, :class, :user, :channel, :period, 0, 0, 0)',
+                $scope + ['request' => $request, 'period' => $period]);
+            $pdo->commit();
+            return 'Konteks percakapan sudah dibersihkan. Kita mulai dari awal, ya.';
         }
         $wallet = pai_wallet($class, $period);
         $reservation = $isProgressCommand ? 0 : PAI_RESERVATION;
@@ -259,6 +273,12 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     $pdo->beginTransaction();
     try {
         db_one('SELECT id_kelas FROM kelas WHERE id_kelas = :class FOR UPDATE', ['class' => $class]);
+        // A reservation released as stale may no longer write an old session.
+        if (!db_one('SELECT 1 FROM putu_bot.pai_usage WHERE request_id = :request AND billed_tokens IS NULL',
+            ['request' => $request])) {
+            $pdo->commit();
+            return null;
+        }
         $wallet = pai_wallet($class, $period, $request);
         $chargedMonthly = min($wallet['monthly'], $tokens);
         $chargedTopup = min(max(0, $wallet['topup']), $tokens - $chargedMonthly);
