@@ -86,31 +86,36 @@
 
 <dialog id="plus-dialog" aria-labelledby="plus-title"
     class="overflow-y-auto rounded-t-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-8 dark:border-stone-700 dark:bg-[#1c1c18] dark:text-stone-100">
+    <div aria-hidden="true" class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-stone-400/50 sm:hidden"></div>
     <form method="dialog" class="absolute right-4 top-4">
         <button aria-label="Tutup" class="grid size-11 place-items-center rounded-full bg-stone-100 text-2xl hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700">×</button>
     </form>
-    <h2 id="plus-title" class="pr-12 text-3xl font-bold tracking-tight" tabindex="-1">putu<span class="text-lime-700 dark:text-lime-300">.</span> <span class="italic text-lime-700 dark:text-lime-300">Plus</span></h2>
+    <h2 id="plus-title" class="pr-12 text-3xl font-bold tracking-tight" tabindex="-1">putu<span class="text-lime-700 dark:text-lime-300">.</span> Plus</h2>
     <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">Satu paket untuk seluruh anggota kelas.</p>
     <div class="mt-5 grid gap-6 sm:grid-cols-[1.35fr_1fr]">
         <div>
             <div class="grid grid-cols-2 gap-3">
                 <?php foreach ([
-                    ['plus', 'Putu AI', 'Asisten pribadi untuk kelas'],
-                    ['info', pai_credits(pai_monthly_limit()) . ' kredit AI', 'Diperbarui setiap bulan'],
-                    ['bell', 'WhatsApp', 'Pengingat tugas & kelas'],
-                    ['arrow', 'Telegram', 'Pengingat tugas & kelas'],
+                    ['sparkles', 'Putu AI', 'Personalized AI Assistant'],
+                    ['coins', pai_credits(pai_monthly_limit()) . ' AI Credits', 'per bulan'],
+                    ['whatsapp', 'WhatsApp', 'Pengingat tugas & kelas'],
+                    ['telegram', 'Telegram', 'Pengingat tugas & kelas'],
                 ] as [$symbol, $benefit, $description]): ?>
-                    <div class="min-w-0 rounded-2xl border border-lime-800/15 bg-lime-50 p-3 text-sm dark:border-lime-300/15 dark:bg-lime-300/5">
-                        <?= icon($symbol, 'mb-1 size-4 text-lime-700 dark:text-lime-300') ?>
+                    <div class="min-w-0 rounded-2xl border border-lime-800/15 bg-lime-50 p-3 text-sm dark:border-lime-300/15 dark:bg-[#252820]">
+                        <?= icon($symbol, 'mb-1 size-5 stroke-[2.2] ' . match ($symbol) {
+                            'whatsapp' => 'text-[#25D366]',
+                            'telegram' => 'text-[#38AAE3]',
+                            default => 'text-lime-700 dark:text-[#BCE783]',
+                        }) ?>
                         <p class="font-semibold"><?= e($benefit) ?></p>
                         <p class="mt-1 text-xs text-stone-600 dark:text-stone-400"><?= e($description) ?></p>
                     </div>
                 <?php endforeach; ?>
             </div>
-            <h3 class="mt-4 text-sm font-semibold">Termasuk semua fitur Trial</h3>
+            <h3 class="mt-4 text-sm font-semibold">Termasuk semua fitur dasar</h3>
             <ul class="mt-2 grid grid-cols-2 gap-2 text-xs text-stone-600 dark:text-stone-300">
-                <?php foreach (['Anggota kelas', 'Tugas & progres', 'Jadwal kuliah', 'Pengumuman', 'Notifikasi browser'] as $feature): ?>
-                    <li class="flex items-start gap-1.5"><?= icon('check', 'size-4 shrink-0') ?><?= e($feature) ?></li>
+                <?php foreach (['users' => 'Anggota kelas', 'list-checks' => 'Tugas & progres', 'calendar' => 'Jadwal kuliah', 'megaphone' => 'Pengumuman', 'bell' => 'Notifikasi browser'] as $symbol => $feature): ?>
+                    <li class="flex items-start gap-1.5"><?= icon($symbol, 'size-4 shrink-0 stroke-[2.3]') ?><?= e($feature) ?></li>
                 <?php endforeach; ?>
             </ul>
         </div>
@@ -132,7 +137,7 @@
                 <?php endforeach; ?>
             </fieldset>
             <?php if ($canBuyPlus): ?>
-                <button type="button" id="plus-continue" class="mt-3 min-h-11 w-full rounded-full bg-lime-300 px-4 text-sm font-bold text-stone-950 hover:bg-lime-200">
+                <button type="button" id="plus-continue" class="mt-3 min-h-11 w-full rounded-full bg-[#84CC00] px-4 text-sm font-bold text-stone-950 hover:bg-lime-400">
                     <?= $user['plus_active'] ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus' ?>
                 </button>
             <?php endif; ?>
