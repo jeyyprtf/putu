@@ -3,9 +3,17 @@ $navbarIconClass = 'inline-flex size-11 shrink-0 items-center justify-center rou
 ?>
 <header class="sticky top-0 z-30 border-b border-[#D6D3D1] bg-white/90 text-[#1C1917] backdrop-blur-xl dark:border-stone-800/80 dark:bg-stone-950/90 dark:text-stone-100">
     <div class="mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
-        <a href="<?= e(url()) ?>" class="flex items-center gap-2 lg:hidden" aria-label="PUTU beranda">
-            <span class="text-2xl font-extrabold tracking-tighter">putu<span class="text-[#7CCF00] dark:text-lime-500">.</span></span>
-        </a>
+        <?php require_once __DIR__ . '/plan-badge.php'; ?>
+
+        <div class="flex min-w-0 items-center gap-2 lg:hidden">
+            <a href="<?= e(url()) ?>" class="shrink-0" aria-label="PUTU beranda">
+                <span class="text-2xl font-extrabold tracking-tighter">
+                    putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
+                </span>
+            </a>
+
+            <?php plan_badge($user ?? $currentUser ?? [], 'navbar'); ?>
+        </div>
         <p class="hidden text-xs text-[#57534E] lg:block dark:text-stone-400">
             Workspace <span class="mx-3 dark:text-stone-600">/</span> <span class="text-[#1C1917] dark:text-stone-200"><?= e($title) ?></span>
         </p>

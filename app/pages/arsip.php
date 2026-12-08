@@ -63,7 +63,7 @@ $tabClass = 'filter-tab aria-[current=page]:border-[#7CCF00] aria-[current=page]
     <?php require __DIR__ . '/../components/sidebar.php'; ?>
     <div class="lg:ml-68">
         <?php require __DIR__ . '/../components/navbar.php'; ?>
-        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
+       <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 [color-scheme:light] dark:[color-scheme:dark]">
             <h1 class="mb-5 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Arsip<span class="text-[#4F8A00] dark:text-lime-300">.</span>
             </h1>

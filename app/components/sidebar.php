@@ -21,12 +21,18 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
     . ' dark:aria-[current=page]:bg-lime-400/12 dark:aria-[current=page]:text-lime-200';
 ?>
 <aside class="fixed inset-y-3 left-3 z-40 hidden w-60 flex-col overflow-y-auto rounded-3xl border border-[#D6D3D1] bg-white p-5 text-[#1C1917] lg:flex dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-100">
-    <a href="<?= e(url()) ?>" class="flex items-center px-5 py-2" aria-label="PUTU beranda">
-        <span class="text-3xl font-extrabold tracking-tighter">putu<span class="text-[#7CCF00] dark:text-lime-500">.</span></span>
-    </a>
-    <p class="mt-3 px-2 text-[11px] leading-5 text-[#57534E] dark:text-stone-400">
-        A little less chaos. A lot more focus.
-    </p>
+    <?php require_once __DIR__ . '/plan-badge.php'; ?>
+
+    <div class="flex min-w-0 items-center justify-between gap-2 px-2 py-2">
+        <a href="<?= e(url()) ?>" class="shrink-0" aria-label="PUTU beranda">
+            <span class="text-3xl font-extrabold tracking-tighter">
+                putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
+            </span>
+        </a>
+
+        <?php plan_badge($user ?? $currentUser ?? [], 'sidebar'); ?>
+    </div>
+
     <div class="mt-6 flex items-center gap-3 rounded-3xl border border-[#D6D3D1] bg-[#F5F5F4] p-3 dark:border-stone-800 dark:bg-stone-950/50">
         <span class="text-[#4F8A00] dark:text-lime-300"><?= icon('book') ?></span>
         <div>
