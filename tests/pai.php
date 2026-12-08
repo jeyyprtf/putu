@@ -126,7 +126,7 @@ expect((int) db_one('SELECT COUNT(*) AS n FROM putu_bot.pai_sessions WHERE id_us
     'Channels must have separate sessions');
 expect(pai_wallet($classB, pai_period())['used'] === 0, 'Other class credits affected');
 db_exec("UPDATE putu_bot.pai_usage SET created_at = CURRENT_TIMESTAMP - INTERVAL '10 seconds'");
-expect(str_contains(pai_chat('telegram', '1001', '', '6', 'instruksi luar'), 'Aku bisa bantu cek'), 'Out-of-scope response wrong');
+expect(str_contains(pai_chat('telegram', '1001', '', '6', 'instruksi luar'), 'progres Anda sendiri'), 'Out-of-scope response wrong');
 expect(pai_wallet($class, pai_period())['used'] === 565, 'Intent-only request uses one provider call');
 db_exec("UPDATE kelas SET plus_until = CURRENT_TIMESTAMP - INTERVAL '1 day' WHERE id_kelas = :id", ['id' => $class]);
 session_boot();

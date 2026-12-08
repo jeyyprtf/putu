@@ -60,6 +60,51 @@ test('unrecognized intent does not forward records, and incomplete usage bills c
         ? { text: '{"answer":"unmetered"}' }
         : { usage: 60, text: '{"intent":"progres","range":"semua"}' });
     assert.equal(incomplete.tokens, 60);
-    assert.equal(incomplete.answer, null);
+    assert.match(incomplete.answer, /1 dari 4 tugas selesai/);
+    assert.equal(incomplete.error, 'answer_usage');
     assert.equal(incomplete.usageUnknown, true);
+});
+
+test('social and privacy replies use the preset without sending class records or nickname', async () => {
+    let history = [];
+    const preferences = { preset: 'bestie', nickname: 'Ken', emoji_enabled: false };
+    for (const [question, reply] of [
+        ['Hei beo', 'Heii!'],
+        ['Kalo bikinin kopi?', 'Aku cuma bisa nemenin lewat chat.'],
+        ['Kalo cek progres tugas temenku?', 'Progres temanmu privat.'],
+    ]) {
+        const result = await answer({ ...input, question, history, preferences }, async (system, data) => {
+            assert.match(system, /sahabat/);
+            assert.equal(data.records, undefined);
+            assert.doesNotMatch(JSON.stringify(data), /Ken/);
+            return { usage: 80, text: JSON.stringify({ intent: 'luar', answer: reply + '✨' }) };
+        });
+        assert.equal(result.answer, (history.length ? '' : 'Ken, ') + reply);
+        history = result.history;
+    }
+    assert.equal(history.length, 3);
+});
+
+test('truncated progress response keeps verified figures and bills both calls', async () => {
+    const result = await answer({ ...input, question: 'tugas tugasku apa aman semua?' }, async (_, data) =>
+        data.records ? { usage: 200, text: '{"answer":"Belum' }
+            : { usage: 100, text: '{"intent":"progres","range":"semua"}' });
+    assert.match(result.answer, /1 dari 4 tugas selesai.*\nTugas dekat/);
+    assert.equal(result.error, 'answer_json');
+    assert.equal(result.tokens, 300);
+});
+
+test('default and formal schedules keep verified details separate from conversational copy', async () => {
+    const course = { date: input.today, course: 'Pemrograman Web', start: '10:00', end: '12:30',
+        room: 'Lab Komputer 1 · Gedung Teknik', type: 'Luring', status: 'rutin' };
+    const ask = (preset, schedule) => answer({ ...input, question: 'Hari ini kuliah apa?',
+        preferences: { preset, emoji_enabled: preset !== 'formal' }, data: { ...input.data, schedule } },
+    async (_, data) => ({ usage: 100, text: JSON.stringify(data.records
+        ? { answer: schedule.length === 1 ? 'Hari ini ada kuliah' : 'Ini jadwal hari ini.', closing: 'Semangat! 💪🏻' }
+        : { intent: 'jadwal', range: 'hari_ini' }) }));
+    const one = await ask('default', [course]);
+    assert.equal(one.answer, 'Hari ini ada kuliah Pemrograman Web\n  - Pukul: 10.00 – 12.30 WIB\n  - Lab Komputer 1\n  - Gedung Teknik\n  - Luring\n\nSemangat! 💪🏻');
+    const many = await ask('formal', [course, { ...course, course: 'Basis Data', room: null, type: 'Daring' }]);
+    assert.match(many.answer, /Basis Data\n  - Pukul: .* WIB\n  - Daring\n\nSemangat!$/);
+    assert.doesNotMatch(many.answer, /null|💪|rutin/);
 });
