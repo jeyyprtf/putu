@@ -227,4 +227,57 @@ expect(db_one('SELECT status FROM progres_tugas WHERE id_user = :owner AND id_tu
 
 expect(pai_wallet($class, pai_period())['used'] === 1340, 'Progress action consumed AI credits');
 
+$readSession = static fn(string $channel): ?array => db_one(
+    'SELECT history, summary FROM putu_bot.pai_sessions WHERE id_kelas = :class AND id_user = :user AND channel = :channel',
+    ['class' => $class, 'user' => $member, 'channel' => $channel]);
+expect(str_contains($chat('14', 'ubah status TES DL H-7 jadi sedang dikerjakan') ?? '', 'konfirmasi status'),
+    'Telegram pending confirmation fixture failed');
+expect(str_contains($wa('13', 'ubah status Analisis dan Desain jadi sedang dikerjakan') ?? '', 'konfirmasi status'),
+    'WhatsApp pending confirmation fixture failed');
+db_exec("UPDATE putu_bot.pai_sessions SET summary = 'Summary to clear' WHERE id_user = :user", ['user' => $member]);
+$waBefore = $readSession('whatsapp');
+$tgBefore = $readSession('telegram');
+$clearMessage = $update;
+$clearMessage['message']['message_id'] = 15;
+$clearMessage['message']['text'] = '/clear';
+$groupClear = $clearMessage;
+$groupClear['message']['chat']['type'] = 'group';
+telegram_handle_update($groupClear, $send);
+expect($readSession('telegram') === $tgBefore, 'Group command cleared a private session');
+
+db_exec("INSERT INTO putu_bot.pai_usage (request_id, id_kelas, id_user, channel, period, monthly_tokens, topup_tokens)
+    VALUES ('fixture:clear-inflight', :class, :user, 'telegram', :period, 0, 0)",
+    ['class' => $class, 'user' => $member, 'period' => pai_period()]);
+telegram_handle_update($clearMessage, $send);
+expect(str_contains(end($sent)[1], 'masih memproses') && $readSession('telegram') === $tgBefore,
+    'Clear reported completion while an earlier turn could restore the session');
+db_exec("DELETE FROM putu_bot.pai_usage WHERE request_id = 'fixture:clear-inflight'");
+telegram_handle_update($clearMessage, $send);
+expect(str_contains(end($sent)[1], 'sudah dibersihkan') && $readSession('telegram') === null
+    && $readSession('whatsapp') === $waBefore, 'Telegram clear did not isolate the channel');
+expect(str_contains($chat('16', 'konfirmasi status') ?? '', 'Tidak ada perubahan') && $progressOf($taskA) === 'done',
+    'Telegram clear left an active confirmation');
+$sentBefore = count($sent);
+$tgAfter = $readSession('telegram');
+telegram_handle_update($clearMessage, $send);
+expect(count($sent) === $sentBefore && $readSession('telegram') === $tgAfter, 'Redelivered clear deleted a new session');
+
+expect(pai_chat('whatsapp', '123456@lid', '628999999999', '14', '/clear') === null
+    && $readSession('whatsapp') === $waBefore, 'A mismatched WhatsApp sender cleared the session');
+$clearWa = proc_open([PHP_BINARY, __DIR__ . '/../bin/whatsapp-link.php', '628123456789', '123456@lid', '14'],
+    [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+expect(is_resource($clearWa), 'WA clear adapter failed to start');
+fwrite($pipes[0], "/clear\n");
+fclose($pipes[0]);
+$clearWaReply = stream_get_contents($pipes[1]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+expect(proc_close($clearWa) === 0 && str_contains($clearWaReply, 'sudah dibersihkan')
+    && $readSession('whatsapp') === null && $readSession('telegram') === $tgAfter, 'WA CLI clear did not isolate the channel');
+expect(str_contains($wa('15', 'konfirmasi status') ?? '', 'Tidak ada perubahan') && $progressOf($titled) === 'done',
+    'WhatsApp clear left an active confirmation');
+expect(pai_preferences($member)['preset'] === 'formal' && pai_identity('telegram', '1001', '') !== null
+    && pai_identity('whatsapp', '123456@lid', '628123456789') !== null, 'Clear modified preferences or linkage');
+expect(pai_wallet($class, pai_period())['used'] === 1340, 'Clear charged AI credits');
+
 echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and WhatsApp PAI, sessions and token credits.\n";

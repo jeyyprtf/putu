@@ -145,7 +145,8 @@ function telegram_handle_update(array $update, callable $send): void
         }
         $send($chatId, 'Koneksi PUTU diputus. Kamu tidak akan menerima notifikasi lagi. Hubungkan kembali lewat Pengaturan PUTU.');
     } else {
-        if (env('PAI_ENABLED', '0') === '1' && !str_starts_with($text, '/') && is_int($message['message_id'] ?? null)) {
+        if (is_int($message['message_id'] ?? null)
+            && ($text === '/clear' || (env('PAI_ENABLED', '0') === '1' && !str_starts_with($text, '/')))) {
             try {
                 $reply = pai_chat('telegram', (string) $chatId, '', (string) $message['message_id'], $text);
             } catch (Throwable) {
@@ -155,6 +156,6 @@ function telegram_handle_update(array $update, callable $send): void
             if ($reply !== null) $send($chatId, pai_telegram_html($reply), 'HTML');
             if (pai_identity('telegram', (string) $chatId, '') !== null) return;
         }
-        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n\nDengan putu. Plus, kirim pertanyaan tentang tugas atau jadwalmu langsung di sini.");
+        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n/clear — bersihkan konteks PAI\n\nDengan putu. Plus, kirim pertanyaan tentang tugas atau jadwalmu langsung di sini.");
     }
 }

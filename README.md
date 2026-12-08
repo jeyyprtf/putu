@@ -57,6 +57,8 @@ Untuk database yang sudah terpasang, jalankan [migrasi arsip](docs/ARSIP.sql) ji
 
 Untuk mengaktifkan PAI, isi `PAI_ENABLED=1`, `PAI_BASE_URL` (URL API termasuk awalan seperti `/v1`), `PAI_API_KEY`, `PAI_MODEL`, dan bila perlu `PAI_NODE_BIN` (path Node 22.12+ yang dapat dijalankan worker). PAI menerima pertanyaan teks di chat pribadi yang sudah ditautkan. Pertanyaan dan konteks kelas yang diperlukan dikirim ke JuanRouter. Riwayat sesi kanal disimpan sampai 72 jam sejak jawaban terakhir dan worker notifikasi membersihkan sesi kedaluwarsa secara berkala.
 
+Kirim `/clear` di chat pribadi Telegram atau WhatsApp untuk menghapus konteks PAI dan membatalkan konfirmasi progres yang tertunda di kanal tersebut. Pesan yang terlihat di aplikasi chat tetap ada.
+
 Anggota Plus bisa mengatur preset, sapaan, panjang jawaban, emoji, dan gaya pengingat di **Profil & pengaturan → Gaya PAI**. Preferensi disimpan per akun dan berlaku di Telegram serta WhatsApp. Pengingat memakai variasi bawaan sesuai gaya dan kedekatan tenggat, tanpa panggilan model saat pengiriman.
 
 Opsional, operator dapat menjalankan `php bin/pai-reminder-copy.php` dengan konfigurasi JuanRouter yang sama untuk membuat variasi baru. Perintah ini hanya mengirim deskripsi preset ke provider dan menyimpan hasil secara atomik di direktori notifikasi privat. Biaya pembangkitan menjadi biaya operator. Jika provider gagal atau hasilnya tidak valid, cache sebelumnya atau variasi bawaan tetap digunakan. Jadwal, deadline dan tautan tetap berasal dari PUTU.
@@ -154,6 +156,8 @@ Class owners activate class-wide Plus in **Profil & pengaturan → Paket kelas**
 Existing installations apply [ARSIP.sql](docs/ARSIP.sql) if needed, then [SUBSCRIPTION_V2.sql](docs/SUBSCRIPTION_V2.sql), then [PAI.sql](docs/PAI.sql) and [PAI_PERSONALIZATION.sql](docs/PAI_PERSONALIZATION.sql). An existing class with one admin gets that admin as its owner. Operators should confirm and assign owners of existing classes with multiple admins.
 
 Enable PAI with `PAI_ENABLED=1` and configure `PAI_BASE_URL`, `PAI_API_KEY`, `PAI_MODEL`, and optionally `PAI_NODE_BIN` for Node.js 22.12+. PAI works in linked private Telegram and WhatsApp chats. Necessary context is sent to JuanRouter and channel sessions expire after 72 hours. The default class allowance is 2,000 credits per calendar month in WIB. One credit equals 1,000 tokens, including classification and the response. Monthly credits are used before top-ups.
+
+Send `/clear` in a private Telegram or WhatsApp chat to reset PAI context and cancel pending progress confirmations in that channel. Visible chat messages stay in the app.
 
 Plus members can choose a tone preset, optional nickname, reply length, emoji, and reminder style under **Gaya PAI**. Reminder copy comes from reusable built-in variants, or an optional private pack refreshed by `php bin/pai-reminder-copy.php`. The refresh sends only preset descriptions to the provider. Failed refreshes retain the previous suitable pack, and delivery does not make per-recipient AI calls.
 
