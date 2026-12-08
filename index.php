@@ -1,4 +1,10 @@
 <?php
+
+if (explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0] === '/webhooks/midtrans/sandbox') {
+    require __DIR__ . '/app/webhooks/midtrans.php';
+    return;
+}
+
 // URL lama tetap didukung. File di app/pages/ juga bisa dibuka langsung.
 $pages = ['', 'home', 'dashboard', 'tugas', 'jadwal', 'pengumuman', 'arsip', 'anggota', 'pengaturan', 'login', 'register', 'lupa-password', 'reset-password', 'gabung', 'not-found'];
 $page = $_GET['page'] ?? '';
