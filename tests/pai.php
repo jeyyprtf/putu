@@ -90,8 +90,11 @@ db_exec("INSERT INTO progres_tugas (id_user,id_tugas,status,selesai_at) VALUES (
 db_exec("INSERT INTO pengumuman (id_kelas, dibuat_oleh, judul, isi_pengumuman, diarsipkan_at)
     VALUES (:class,:owner,'Pengumuman arsip','fixture', CURRENT_TIMESTAMP)",
     ['class' => $class, 'owner' => $owner]);
-expect(pai_data($class, $member, new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))['announcements'] === [],
-    'Archived announcements must not be passed to the assistant.');
+$classData = pai_data($class, $member, new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')));
+expect($classData['announcements'] === [], 'Archived announcements must not be passed to the assistant.');
+expect(count($classData['progressByCourse']) === 1 && $classData['progressByCourse'][0]['course'] === 'Basis Data'
+    && (int) $classData['progressByCourse'][0]['total'] === 3 && (int) $classData['progressByCourse'][0]['done'] === 1,
+    'Course progress must aggregate only user progress in the authenticated class.');
 
 $reminders = notification_pending(['telegram', 'whatsapp']);
 expect($reminders !== [], 'Reminder fixtures are missing');
