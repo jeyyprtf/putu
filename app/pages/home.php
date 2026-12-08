@@ -59,17 +59,17 @@ $previewSlides = [
 ];
 
 $sharedFeatures = [
-    'Kelola anggota kelas',
-    'Tugas & progres',
-    'Jadwal kuliah',
-    'Pengumuman kelas',
-    'Notifikasi browser',
+    'users' => 'Kelola anggota kelas',
+    'list-checks' => 'Tugas & progres',
+    'calendar' => 'Jadwal kuliah',
+    'megaphone' => 'Pengumuman kelas',
+    'bell' => 'Notifikasi browser',
 ];
 
 $plusFeatures = [
-    pai_credits(pai_monthly_limit()) . ' AI Credits per bulan',
-    'Pengingat via WhatsApp',
-    'Pengingat via Telegram',
+    'coins' => pai_credits(pai_monthly_limit()) . ' AI Credits per bulan',
+    'whatsapp' => 'Pengingat via WhatsApp',
+    'telegram' => 'Pengingat via Telegram',
 ];
 ?>
 <!DOCTYPE html>
@@ -161,9 +161,9 @@ $plusFeatures = [
                             <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
 
                             <ul class="mt-5 space-y-2 border-t border-stone-200 pt-4 text-sm text-stone-700 dark:border-stone-800 dark:text-stone-300">
-                                <?php foreach ($sharedFeatures as $feature): ?>
+                                <?php foreach ($sharedFeatures as $symbol => $feature): ?>
                                     <li class="flex items-start gap-2.5">
-                                        <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
+                                        <?= icon($symbol, 'mt-0.5 size-4 shrink-0 text-lime-800 dark:text-lime-300') ?>
                                         <?= e($feature) ?>
                                     </li>
                                 <?php endforeach; ?>
@@ -201,21 +201,25 @@ $plusFeatures = [
 
                             <ul class="mt-4 space-y-1.5 border-t border-lime-800/20 pt-3 text-sm font-semibold text-lime-900 md:mt-5 dark:border-lime-300/20 dark:text-lime-300">
                                 <li class="mb-2 flex items-start gap-2.5 rounded-xl border border-lime-700/30 bg-lime-100 px-2.5 py-2.5 dark:border-lime-300/20 dark:bg-lime-300/10">
-                                    <span aria-hidden="true">✓</span>
+                                    <?= icon('sparkles', 'mt-0.5 size-4 shrink-0') ?>
                                     Putu AI · Personalized AI Assistant
                                 </li>
-                                <?php foreach ($plusFeatures as $feature): ?>
+                                <?php foreach ($plusFeatures as $symbol => $feature): ?>
                                     <li class="flex items-start gap-2.5">
-                                        <span aria-hidden="true">✓</span>
+                                        <?= icon($symbol, 'mt-0.5 size-4 shrink-0 ' . match ($symbol) {
+                                            'whatsapp' => 'text-green-700 dark:text-[#25D366]',
+                                            'telegram' => 'text-sky-700 dark:text-[#38AAE3]',
+                                            default => '',
+                                        }) ?>
                                         <?= e($feature) ?>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
 
                             <ul class="mt-3 space-y-1.5 border-t border-lime-800/20 pt-3 text-sm text-stone-700 dark:border-lime-300/20 dark:text-stone-300">
-                                <?php foreach ($sharedFeatures as $feature): ?>
+                                <?php foreach ($sharedFeatures as $symbol => $feature): ?>
                                     <li class="flex items-start gap-2.5">
-                                        <span aria-hidden="true" class="font-bold text-lime-800 dark:text-lime-300">✓</span>
+                                        <?= icon($symbol, 'mt-0.5 size-4 shrink-0 text-lime-800 dark:text-lime-300') ?>
                                         <?= e($feature) ?>
                                     </li>
                                 <?php endforeach; ?>
