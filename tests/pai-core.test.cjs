@@ -54,8 +54,9 @@ test('unrecognized intent does not forward records, and incomplete usage bills c
         assert.equal(data.records, undefined);
         return { usage: 27, text: '{"intent":"arbitrary_sql"}' };
     });
-    assert.equal(invalid.tokens, 27);
-    assert.equal(invalid.answer, null);
+    assert.equal(invalid.tokens, 54);
+    assert.equal(invalid.error, 'route_invalid');
+    assert.match(invalid.answer, /konteks/);
     const incomplete = await answer(input, async (_, data) => data.records
         ? { text: '{"answer":"unmetered"}' }
         : { usage: 60, text: '{"intent":"progres","range":"semua"}' });
@@ -107,4 +108,25 @@ test('default and formal schedules keep verified details separate from conversat
     const many = await ask('formal', [course, { ...course, course: 'Basis Data', room: null, type: 'Daring' }]);
     assert.match(many.answer, /Basis Data\n  - Pukul: .* WIB\n  - Daring\n\nSemangat!$/);
     assert.doesNotMatch(many.answer, /null|💪|rutin/);
+});
+
+test('HTTP-success prose is retried for routing and accepted for a scoped final answer', async () => {
+    let calls = 0;
+    const result = await answer({ ...input, question: 'bisa track progres tugasku?' }, async (system, data) => {
+        calls++;
+        if (calls === 1) {
+            assert.equal(data.records, undefined);
+            return { usage: 100, text: 'Bisa, saya bantu pantau tugas Anda.' };
+        }
+        if (calls === 2) {
+            assert.match(system, /wajib berupa objek JSON/);
+            assert.equal(data.records, undefined);
+            return { usage: 110, text: '{"intent":"progres","range":"semua"}' };
+        }
+        assert.deepEqual(data.records.progressAllDates, { total: 4, done: 1, doing: 1 });
+        return { usage: 140, text: 'Satu dari empat tugas sudah selesai.' };
+    });
+    assert.equal(calls, 3);
+    assert.equal(result.answer, 'Satu dari empat tugas sudah selesai.');
+    assert.equal(result.tokens, 350);
 });

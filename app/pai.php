@@ -133,7 +133,8 @@ function pai_run_node(array $input): array
         $json = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
         fwrite($pipes[0], $json);
         fclose($pipes[0]);
-        stream_set_timeout($pipes[1], 15);
+        // Allow one classification retry before the WhatsApp adapter time limit.
+        stream_set_timeout($pipes[1], 21);
         $output = stream_get_contents($pipes[1], 40000);
         $timeout = stream_get_meta_data($pipes[1])['timed_out'];
         fclose($pipes[1]);
