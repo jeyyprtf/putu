@@ -26,13 +26,13 @@ if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_t
         } elseif (post_str('aksi') === 'pai_topup') {
             if (!$demoBilling) throw new DomainException('Top-up demo sedang tidak aktif.');
             pai_topup_demo((int) $user['id_kelas'], (int) $user['id_user'], (filter_var(post_str('credits'), FILTER_VALIDATE_INT) ?: 0), post_str('nonce'));
-            redirect(url('pengaturan', ['paket' => 'topup']) . '#paket');
+            redirect(url('pengaturan', ['paket' => 'topup']) . '#detail-paket');
         } else {
             db_exec('UPDATE kelas SET owner_contact_public = CAST(:visible AS boolean)
                 WHERE id_kelas = :kelas AND owner_id = :owner AND closed_at IS NULL',
                 ['visible' => post_str('visible') === '1' ? 'true' : 'false', 'kelas' => $user['id_kelas'], 'owner' => $user['id_user']]);
         }
-        redirect(url('pengaturan', ['paket' => post_str('aksi') === 'plus_demo' ? 'aktif' : 'kontak']) . '#paket');
+        redirect(url('pengaturan', ['paket' => post_str('aksi') === 'plus_demo' ? 'aktif' : 'kontak']) . (post_str('aksi') === 'plus_demo' ? '#paket' : '#detail-paket'));
     } catch (DomainException $e) {
         $packageError = $e->getMessage();
     } catch (Throwable $e) {
@@ -262,7 +262,7 @@ try {
                 </p>
             </div>
 
-            <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+            <div class="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
                 <section aria-labelledby="profile-title" class="<?= e($settingPanel) ?> overflow-hidden">
                     <div class="flex items-center gap-4 border-b border-[#D6D3D1] bg-[#F5F5F4] p-5 sm:p-6 dark:border-stone-800 dark:bg-stone-950/30">
                         <span class="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-[#ECFCCB] text-2xl font-semibold text-[#365314] dark:bg-lime-300/15 dark:text-lime-200">
@@ -316,66 +316,8 @@ try {
                     </div>
                 </section>
 
-                <section aria-labelledby="class-title" class="<?= e($settingPanel) ?> p-5 sm:p-6">
-                    <span class="inline-flex size-11 items-center justify-center rounded-3xl border border-[#D6D3D1] bg-white text-[#365314] dark:border-stone-800 dark:bg-stone-900 dark:text-lime-300">
-                        <?= icon('book') ?>
-                    </span>
-                    <h2 id="class-title" class="mt-4 text-base font-semibold">Kelas kamu</h2>
-                    <p class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
-                        Tempat tugas, jadwal, dan kabar kelasmu berkumpul.
-                    </p>
-
-                    <dl class="mt-5 space-y-4 border-t border-[#D6D3D1] pt-5 text-sm dark:border-stone-800">
-                        <div>
-                            <dt class="text-xs text-[#57534E] dark:text-stone-400">Kelas</dt>
-                            <dd class="mt-1.5 font-medium"><?= e($profile['kelas']) ?></dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-[#57534E] dark:text-stone-400">Peran</dt>
-                            <dd class="mt-1.5 font-medium"><?= e($profile['role']) ?></dd>
-                        </div>
-                        <?php if ($currentUser['role'] === 'admin'): ?>
-                            <div>
-                                <dt class="text-xs text-[#57534E] dark:text-stone-400">
-                                    Kode gabung (bagikan ke teman sekelas)
-                                </dt>
-                                <dd class="mt-1.5">
-                                    <button type="button" id="copy-kode-gabung"
-                                            data-kode="<?= e($currentUser['kode_gabung']) ?>"
-                                            class="inline-flex min-h-11 items-center gap-2 rounded-xl text-left text-[#365314] transition hover:text-[#1E240E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4F8A00] dark:text-lime-300 dark:hover:text-lime-200 dark:focus-visible:outline-lime-300"
-                                            aria-label="Salin kode gabung <?= e($currentUser['kode_gabung']) ?>">
-                                        <span class="font-mono text-base font-semibold tracking-[0.2em]">
-                                            <?= e($currentUser['kode_gabung']) ?>
-                                        </span>
-                                        <?= icon('copy', 'size-4') ?>
-                                    </button>
-                                    <span id="copy-kode-status" role="status" class="ml-2 text-xs text-[#57534E] dark:text-stone-400"></span>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
-                    </dl>
-
-                    <a href="<?= e(url('jadwal')) ?>" class="mt-5 flex min-h-11 items-center justify-between gap-2 border-t border-[#D6D3D1] pt-4 text-xs font-semibold text-[#365314] dark:border-stone-800 dark:text-lime-300">
-                        Lihat jadwal kelas <?= icon('arrow', 'size-4') ?>
-                    </a>
-
-                    <?php if ($kelasError !== ''): ?>
-                        <p role="alert" class="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#B91C1C] dark:bg-red-300/10 dark:text-red-300">
-                            <?= e($kelasError) ?>
-                        </p>
-                    <?php endif; ?>
-
-                    <button type="button" id="buka-keluar-kelas"
-                            class="<?= e($settingSecondary) ?> mt-4 w-full text-[#B91C1C]! dark:text-red-300!">
-                        Keluar kelas
-                    </button>
-                </section>
+                <?php require __DIR__ . '/../components/class-plan.php'; ?>
             </div>
-
-            <?php require __DIR__ . '/../components/putu-plus.php'; ?>
-            <?php if ($paiPreferences !== null || $paiError !== ''): ?>
-                <?php require __DIR__ . '/../components/pai-preferences.php'; ?>
-            <?php endif; ?>
 
             <section aria-labelledby="telegram-title" class="<?= e($settingPanel) ?> mt-5 p-5 sm:p-6">
                 <h2 id="telegram-title" class="text-base font-semibold">Notifikasi</h2>
@@ -478,6 +420,10 @@ try {
                     </button>
                 </form>
             </section>
+            <?php if ($paiPreferences !== null || $paiError !== ''): ?>
+                <?php require __DIR__ . '/../components/pai-preferences.php'; ?>
+            <?php endif; ?>
+            <?php require __DIR__ . '/../components/putu-plus.php'; ?>
         </main>
     </div>
 

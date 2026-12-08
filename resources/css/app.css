@@ -647,3 +647,114 @@ html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0
     color: light-dark(#991B1B, #FECACA);
 }
 [data-academic-theme] .button-danger:hover { background: light-dark(#FECACA, rgb(248 113 113 / .25)); }
+
+.class-credit-meter {
+    --credit-fill: #65a30d;
+    display: block;
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: #e7e5e4;
+}
+
+.class-credit-meter[data-quota="red"] { --credit-fill: #dc2626; }
+.class-credit-meter[data-quota="orange"] { --credit-fill: #ea580c; }
+.class-credit-meter[data-quota="yellow"] { --credit-fill: #a16207; }
+.dark .class-credit-meter { background: #44403c; }
+.dark .class-credit-meter[data-quota="lime"] { --credit-fill: #bef264; }
+.dark .class-credit-meter[data-quota="red"] { --credit-fill: #f87171; }
+.dark .class-credit-meter[data-quota="orange"] { --credit-fill: #fb923c; }
+.dark .class-credit-meter[data-quota="yellow"] { --credit-fill: #facc15; }
+
+.class-credit-meter::-webkit-meter-bar {
+    background: transparent;
+    border: 0;
+}
+
+.class-credit-meter::-webkit-meter-optimum-value,
+.class-credit-meter::-webkit-meter-suboptimum-value,
+.class-credit-meter::-webkit-meter-even-less-good-value {
+    background: var(--credit-fill);
+    border-radius: 999px;
+}
+
+.class-credit-meter::-moz-meter-bar {
+    background: var(--credit-fill);
+    border-radius: 999px;
+}
+
+html:has(#plus-dialog[open]) {
+    overflow: hidden;
+}
+
+#plus-dialog {
+    --plus-travel: 100%;
+    --plus-start-opacity: 1;
+    --plus-duration: 320ms;
+    --plus-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 1rem);
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+}
+
+#plus-dialog[open] {
+    animation: plus-enter var(--plus-duration) var(--plus-ease) both;
+}
+
+#plus-dialog::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+#plus-dialog[open]::backdrop {
+    animation: plus-backdrop var(--plus-duration) var(--plus-ease) both;
+}
+
+#plus-dialog[data-closing] {
+    animation: plus-exit 180ms cubic-bezier(0.55, 0.055, 0.675, 0.19) both;
+}
+
+#plus-dialog[data-closing]::backdrop {
+    animation: plus-backdrop-out 180ms ease-in both;
+}
+
+@media (min-width: 640px) {
+    #plus-dialog {
+        --plus-travel: 24px;
+        --plus-start-opacity: 0;
+        --plus-duration: 240ms;
+        inset: 0;
+        margin: auto;
+        width: min(830px, calc(100% - 2rem));
+        max-height: calc(100dvh - 2rem);
+        padding-bottom: 2rem;
+    }
+}
+
+@keyframes plus-enter {
+    from { transform: translateY(var(--plus-travel)); opacity: var(--plus-start-opacity); }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes plus-exit {
+    to { transform: translateY(var(--plus-travel)); opacity: var(--plus-start-opacity); }
+}
+
+@keyframes plus-backdrop {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes plus-backdrop-out {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #plus-dialog[open], #plus-dialog[open]::backdrop { animation: none; }
+}

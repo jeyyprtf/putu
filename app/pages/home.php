@@ -127,6 +127,7 @@ $sharedFeatures = [
                 </div>
             </section>
 
+            <?php require_once __DIR__ . '/../components/plan-brand.php'; ?>
             <section id="harga" aria-labelledby="harga-title" class="scroll-mt-20 bg-[#f7f4ed] py-9 text-stone-950 sm:py-12 dark:bg-stone-900 dark:text-stone-100">
                 <div class="mx-auto w-full max-w-7xl px-5 sm:px-10">
                     <div class="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -147,8 +148,10 @@ $sharedFeatures = [
                     </div>
 
                     <div class="grid gap-4 md:grid-cols-2 md:gap-6">
-                        <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8 dark:border-stone-700 dark:bg-stone-950">
-                            <h3 id="paket-gratis" class="text-xl font-extrabold tracking-tight">putu<span class="text-lime-700 dark:text-lime-300">.</span> Trial</h3>
+                        <article aria-labelledby="paket-gratis" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-300 bg-white p-5 shadow-sm sm:p-8 dark:border-stone-700 dark:bg-stone-950">
+                            <div class="-mx-5 -mt-5 sm:-mx-8 sm:-mt-8">
+                                <?php plan_brand('paket-gratis', true, true); ?>
+                            </div>
                             <p class="mt-4 text-5xl leading-none font-bold tracking-tighter sm:text-6xl">Rp0</p>
                             <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">30 hari pertama untuk seluruh kelas</p>
 
@@ -166,8 +169,10 @@ $sharedFeatures = [
                             </div>
                         </article>
 
-                        <article aria-labelledby="paket-plus" class="flex min-w-0 flex-col rounded-2xl border border-lime-700/50 bg-lime-50 p-5 shadow-sm sm:p-8 dark:border-lime-400/40 dark:bg-[#171d11]">
-                            <h3 id="paket-plus" class="text-xl font-extrabold tracking-tight">putu<span class="text-lime-700 dark:text-lime-300">.</span> Plus</h3>
+                        <article aria-labelledby="paket-plus" class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-lime-700/50 bg-lime-50 p-5 shadow-sm sm:p-8 dark:border-lime-400/40 dark:bg-[#171d11]">
+                            <div class="-mx-5 -mt-5 sm:-mx-8 sm:-mt-8">
+                                <?php plan_brand('paket-plus', false, true); ?>
+                            </div>
 
                             <div class="mt-4" data-price="semester">
                                 <p class="flex flex-wrap items-baseline gap-x-2">

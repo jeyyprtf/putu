@@ -1,0 +1,110 @@
+<?php
+require_once __DIR__ . '/plan-brand.php';
+
+$monthlyLimit = pai_monthly_limit();
+$monthlyBalance = $paiWallet['monthly'] ?? 0;
+$topupBalance = max(0, $paiWallet['topup'] ?? 0);
+$remainingPercent = min(100, 100 * $monthlyBalance / $monthlyLimit);
+$meterColor = match (true) {
+    $remainingPercent <= 15 => 'red',
+    $remainingPercent <= 40 => 'orange',
+    $remainingPercent <= 65 => 'yellow',
+    default => 'lime',
+};
+$packageDateLabel = match ($user['package_status']) {
+    'plus' => 'Aktif hingga',
+    'trial' => 'Masa coba hingga',
+    default => 'Paket berakhir',
+};
+$expiredStatus = match ($user['package_status']) {
+    'grace' => 'Masa tenggat 7 hari',
+    'read_only' => 'Kelas hanya bisa dibaca',
+    'pending_deletion' => 'Masa simpan kelas berakhir',
+    'closed' => 'Kelas ditutup',
+    default => '',
+};
+?>
+<section id="paket" aria-labelledby="class-title" class="<?= e($settingPanel) ?> scroll-mt-24 overflow-hidden">
+    <?php plan_brand('class-plan-title', empty($user['plus_until'])); ?>
+    <div class="space-y-4 p-5 sm:p-6">
+        <?php if ($packageError !== ''): ?>
+            <p role="alert" class="text-sm text-red-700 dark:text-red-300"><?= e($packageError) ?></p>
+        <?php endif; ?>
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div class="min-w-0 flex-[1_0_8.5rem]">
+                <h2 id="class-title" class="text-xs font-medium text-stone-600 dark:text-stone-400">Kelas kamu</h2>
+                <p class="mt-1 text-2xl font-bold tracking-tight [overflow-wrap:anywhere]"><?= e($profile['kelas']) ?></p>
+            </div>
+            <?php if ($currentUser['role'] === 'admin'): ?>
+                <div class="min-w-0 max-w-full">
+                    <p class="mb-2 text-xs font-medium text-stone-600 dark:text-stone-400">Kode gabung</p>
+                    <button type="button" id="copy-kode-gabung"
+                            data-kode="<?= e($currentUser['kode_gabung']) ?>"
+                            class="inline-flex min-h-11 items-center gap-2 rounded-xl text-left text-[#365314] bg-lime-50 px-3 dark:bg-lime-300/10 transition hover:text-[#1E240E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4F8A00] dark:text-lime-300 dark:hover:text-lime-200 dark:focus-visible:outline-lime-300"
+                            aria-label="Salin kode gabung <?= e($currentUser['kode_gabung']) ?>">
+                        <span class="font-mono text-sm font-semibold [overflow-wrap:anywhere]">
+                            <?= e($currentUser['kode_gabung']) ?>
+                        </span>
+                        <?= icon('copy', 'size-4 shrink-0') ?>
+                    </button>
+                    <span id="copy-kode-status" role="status" class="block text-xs text-[#57534E] dark:text-stone-400"></span>
+                </div>
+            <?php endif; ?>
+        </div>
+        <div>
+            <p class="text-sm font-medium text-stone-600 dark:text-stone-400">Kredit AI kelas</p>
+            <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+                <strong class="text-3xl tracking-tight"><?= e(pai_credits($monthlyBalance)) ?></strong>
+                <span class="text-sm text-stone-600 dark:text-stone-400">tersisa</span>
+            </p>
+            <?php if ($paiWallet !== null): ?>
+                <meter class="class-credit-meter mt-2" data-quota="<?= e($meterColor) ?>" min="0"
+                    max="<?= $monthlyLimit ?>" value="<?= $monthlyBalance ?>"
+                    aria-label="Sisa kuota kredit AI bulanan"></meter>
+                <p class="mt-1 text-xs text-stone-600 dark:text-stone-400">dari <?= e(pai_credits($monthlyLimit)) ?> kredit bulanan</p>
+                <?php if ($topupBalance > 0): ?>
+                    <p class="mt-1 text-xs text-stone-600 dark:text-stone-400">+<?= e(pai_credits($topupBalance)) ?> kredit top-up</p>
+                <?php endif; ?>
+            <?php else: ?>
+                <p class="mt-1 text-xs text-stone-600 dark:text-stone-400">Plus menyediakan <?= e(pai_credits($monthlyLimit)) ?> kredit per bulan.</p>
+            <?php endif; ?>
+        </div>
+        <div>
+            <?php if ($expiredStatus !== ''): ?>
+                <p class="mb-2 text-sm font-semibold"><?= e($expiredStatus) ?></p>
+            <?php endif; ?>
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span class="text-stone-600 dark:text-stone-400"><?= e($packageDateLabel) ?></span>
+                <time class="font-semibold" datetime="<?= e($packageUntil->format(DATE_ATOM)) ?>"><?= e(date_id($packageUntil->format('Y-m-d'), true)) ?></time>
+            </div>
+            <?php if (($_GET['paket'] ?? '') === 'aktif' && $user['plus_active']): ?>
+                <p class="mt-2 text-sm text-green-700 dark:text-lime-300" role="status">Plus aktif untuk seluruh kelas.</p>
+            <?php endif; ?>
+            <?php if ($user['package_status'] === 'pending_deletion'): ?>
+                <p class="mt-2 text-xs text-stone-600 dark:text-stone-400">Data kelas tetap tersimpan selama demo. Aktifkan Plus untuk membuka akses perubahan.</p>
+            <?php endif; ?>
+            <button id="plus-open" type="button" class="mt-3 min-h-11 w-full rounded-full bg-lime-300 px-3 text-sm font-bold text-stone-950 hover:bg-lime-200">
+                <?= $user['plus_active'] ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus' ?>
+            </button>
+        </div>
+        <div class="border-t border-stone-200 pt-4 dark:border-stone-800">
+            <dl class="flex flex-wrap justify-between gap-2 text-sm">
+                <dt class="text-stone-600 dark:text-stone-400">Peran</dt>
+                <dd class="font-medium"><?= e($profile['role']) ?></dd>
+            </dl>
+            <?php if ($kelasError !== ''): ?>
+                <p role="alert" class="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#B91C1C] dark:bg-red-300/10 dark:text-red-300">
+                    <?= e($kelasError) ?>
+                </p>
+            <?php endif; ?>
+
+            <div class="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+                <a href="<?= e(url('jadwal')) ?>" class="inline-flex min-h-11 items-center text-sm font-semibold text-lime-800 hover:underline dark:text-lime-300">Lihat jadwal kelas</a>
+                <button type="button" id="buka-keluar-kelas"
+                        class="min-h-11 text-sm font-semibold text-red-700 hover:underline dark:text-red-300">
+                    Keluar kelas
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
