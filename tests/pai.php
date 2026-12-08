@@ -101,7 +101,7 @@ foreach ($reminders as $reminder) {
 }
 expect(pai_chat('whatsapp', '123456@lid', '628999999999', '1', 'tugas') === null, 'Wrong WA sender accepted');
 $sent = [];
-$send = function (int $id, string $message) use (&$sent): void { $sent[] = [$id, $message]; };
+$send = function (int $id, string $message, ?string $mode = null) use (&$sent): void { $sent[] = [$id, $message, $mode]; };
 $update = ['message' => ['message_id' => 5, 'chat' => ['id' => 1001, 'type' => 'private'],
     'from' => ['id' => 1001], 'text' => 'Tugasku yang belum selesai?']];
 telegram_handle_update($update, $send);
@@ -118,7 +118,7 @@ fclose($pipes[0]);
 $waReply = stream_get_contents($pipes[1]);
 fclose($pipes[1]);
 fclose($pipes[2]);
-expect(proc_close($channel) === 0 && $waReply === $sent[0][1], 'WA CLI answer wrong');
+expect(proc_close($channel) === 0 && pai_telegram_html($waReply) === $sent[0][1] && $sent[0][2] === 'HTML' && str_contains($sent[0][1], '<b>1. Tugas lebih dekat</b>'), 'WA CLI answer wrong');
 $wallet = pai_wallet($class, pai_period());
 expect($wallet['used'] === 480 && $wallet['topup'] === 500000 && $wallet['monthly'] === pai_monthly_limit() - 480,
     'Usage must include both provider calls and debit monthly first');

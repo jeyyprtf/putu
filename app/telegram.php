@@ -105,6 +105,13 @@ function telegram_test_notification(int $idUser, callable $send): void
 }
 
 /** Hanya private chat yang boleh menghubungkan akun atau menerima data pribadi. */
+function pai_telegram_html(string $reply): string
+{
+    $safe = htmlspecialchars($reply, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safe = preg_replace('/^([^\n]+)(?=\n  - Pukul:)|^(\d+\. [^\n]+)$/mu', '<b>$0</b>', $safe);
+    return preg_replace('/^  - (Pukul: |Tenggat: )?/mu', '   • $1', $safe);
+}
+
 function telegram_handle_update(array $update, callable $send): void
 {
     $message = $update['message'] ?? [];
@@ -145,7 +152,7 @@ function telegram_handle_update(array $update, callable $send): void
                 error_log('[pai/telegram] Percakapan gagal diproses.');
                 $reply = 'PAI belum bisa menjawab saat ini. Coba lagi sebentar, ya.';
             }
-            if ($reply !== null) $send($chatId, $reply);
+            if ($reply !== null) $send($chatId, pai_telegram_html($reply), 'HTML');
             if (pai_identity('telegram', (string) $chatId, '') !== null) return;
         }
         $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n\nDengan putu. Plus, kirim pertanyaan tentang tugas atau jadwalmu langsung di sini.");
