@@ -93,7 +93,7 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
     $assignedTasks = "FROM tugas t JOIN mata_kuliah m USING (id_matkul)
         LEFT JOIN progres_tugas p ON p.id_tugas = t.id_tugas AND p.id_user = :user
         WHERE m.id_kelas = :class AND t.aktif";
-    $taskFields = "SELECT t.id_tugas AS id, LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 45) AS course,
+    $taskFields = "SELECT t.id_tugas AS id, LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 60) AS course,
             to_char(t.deadline AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS deadline,
             COALESCE(p.status, 'todo') AS status ";
     $taskParams = $params + ['now' => $now->format(DATE_ATOM)];
@@ -103,8 +103,13 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
         AND t.deadline < :now ORDER BY t.deadline DESC, t.id_tugas LIMIT 30", $taskParams);
     $completedTasks = db_all($taskFields . $assignedTasks . " AND p.status = 'done' AND p.diarsipkan_at IS NULL
         ORDER BY t.deadline DESC, t.id_tugas DESC LIMIT 15", $params);
-    $progress = db_one("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE p.status = 'done') AS done,
-        COUNT(*) FILTER (WHERE p.status = 'doing') AS doing " . $assignedTasks, $params);
+    $progressRows = db_all("SELECT LEFT(m.nama_matkul, 60) AS course, COUNT(*) AS total, COUNT(*) FILTER (WHERE p.status = 'done') AS done,
+        COUNT(*) FILTER (WHERE p.status = 'doing') AS doing,
+        COUNT(*) FILTER (WHERE COALESCE(p.status, 'todo') <> 'done' AND t.deadline < :now) AS overdue "
+        . $assignedTasks . " GROUP BY GROUPING SETS ((), (LEFT(m.nama_matkul, 60)))
+        ORDER BY course NULLS FIRST LIMIT 81", $taskParams);
+    $progress = array_shift($progressRows);
+    unset($progress['course']);
     $schedule = [];
     $first = $now->modify('monday this week')->setTime(0, 0);
     for ($week = 0; $week < 2; $week++) {
@@ -115,13 +120,15 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
                 'date' => $item['tanggal'], 'start' => $item['start'], 'end' => $item['end'],
                 'course' => mb_substr($item['course'] ?? '', 0, 60), 'room' => mb_substr($item['room'] ?? '', 0, 55),
                 'type' => $item['type'], 'status' => $item['status'],
+                'lecturer' => mb_substr($item['lecturer'] ?? '', 0, 60),
             ];
         }
     }
 
     return [
         'tasks' => array_map(static fn(array $task): array => ['id' => (int) $task['id']] + $task,
-            [...$openUpcoming, ...$openOverdue, ...$completedTasks]), 'progress' => $progress, 'schedule' => $schedule,
+            [...$openUpcoming, ...$openOverdue, ...$completedTasks]), 'progress' => $progress,
+        'progressByCourse' => $progressRows, 'schedule' => $schedule,
         'announcements' => db_all("SELECT LEFT(judul, 75) AS title, LEFT(isi_pengumuman, 200) AS body,
              TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date
              FROM v_pengumuman_status_arsip WHERE id_kelas = :class AND arsip_at IS NULL ORDER BY created_at DESC LIMIT 10", ['class' => $class]),

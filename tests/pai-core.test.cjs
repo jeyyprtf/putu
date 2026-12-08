@@ -80,7 +80,8 @@ test('social and privacy replies use the preset without sending class records or
             assert.doesNotMatch(JSON.stringify(data), /Ken/);
             return { usage: 80, text: JSON.stringify({ intent: 'luar', answer: reply + '✨' }) };
         });
-        assert.equal(result.answer, (history.length ? '' : 'Ken, ') + reply);
+        assert.equal(result.answer, (history.length ? '' : 'Ken, ')
+            + (question.includes('temenku') ? 'Aku cuma bisa lihat progres tugasmu sendiri.' : reply));
         history = result.history;
     }
     assert.equal(history.length, 3);
@@ -104,7 +105,7 @@ test('default and formal schedules keep verified details separate from conversat
         ? { answer: schedule.length === 1 ? 'Hari ini ada kuliah' : 'Ini jadwal hari ini.', closing: 'Semangat! 💪🏻' }
         : { intent: 'jadwal', range: 'hari_ini' }) }));
     const one = await ask('default', [course]);
-    assert.equal(one.answer, 'Hari ini ada kuliah Pemrograman Web\n  - Pukul: 10.00 – 12.30 WIB\n  - Lab Komputer 1\n  - Gedung Teknik\n  - Luring\n\nSemangat! 💪🏻');
+    assert.equal(one.answer, 'Hari ini ada kuliah\n\nPemrograman Web\n  - Pukul: 10.00 – 12.30 WIB\n  - Lab Komputer 1\n  - Gedung Teknik\n  - Luring\n\nSemangat! 💪🏻');
     const many = await ask('formal', [course, { ...course, course: 'Basis Data', room: null, type: 'Daring' }]);
     assert.match(many.answer, /Basis Data\n  - Pukul: .* WIB\n  - Daring\n\nSemangat!$/);
     assert.doesNotMatch(many.answer, /null|💪|rutin/);
@@ -274,4 +275,151 @@ test('an invalid provider response is explained without replacing the last usefu
     assert.equal(result.error, 'route_json');
     assert.equal(result.tokens, 160);
     assert.deepEqual(result.history, history);
+});
+
+test('task date follow-up narrows the list and a fresh count does not inherit urgency', async () => {
+    const noProvider = async () => { assert.fail('A known filter or count should use current records'); };
+    const history = [{ q: 'Apa yang mepet?', a: 'Daftar tugas.',
+        route: { intent: 'prioritas', urgent: true, hideLate: true, range: 'semua' } }];
+    const dated = await answer({ ...input, history, question: 'kalau tugas tanggal 14?' }, noProvider);
+    assert.equal(dated.error, undefined);
+    assert.match(dated.answer, /Tugas minggu depan/);
+    assert.doesNotMatch(dated.answer, /Tugas dekat|Tugas nanti/);
+    const count = await answer({ ...input, history: dated.history, question: 'berapa tugas masih terbuka?' }, noProvider);
+    assert.equal(count.answer, 'Ada 3 tugas yang masih terbuka. 2 belum dikerjakan dan 1 sedang dikerjakan.');
+    assert.equal(count.tokens, 0);
+    const explanation = await answer({ ...input, history, question: 'kenapa yang telat ga masuk?' }, noProvider);
+    assert.match(explanation.answer, /masih akan datang/);
+    assert.doesNotMatch(explanation.answer, /Tugas dekat/);
+});
+
+test('briefing includes available categories and urgent phrasing cannot request a classmate’s progress', async () => {
+    const noProvider = async () => { assert.fail('Briefing and private scope should use controlled logic'); };
+    const base = { ...input, today: '2026-12-08', tomorrow: '2026-12-09',
+        data: { ...input.data, schedule: [{ date: '2026-12-08', course: 'Basis Data', start: '09:00', end: '11:00' }] } };
+    const briefing = await answer({ ...base, question: 'ringkas agenda hari ini' }, noProvider);
+    assert.equal(briefing.error, undefined);
+    assert.match(briefing.answer, /Kuliah\n• Basis Data[\s\S]*Tugas terbuka\n• Tugas dekat[\s\S]*Pengumuman\n• Pengumuman fixture/);
+    const denied = await answer({ ...base, question: 'ada tugas temanku yang mepet?' }, noProvider);
+    assert.match(denied.answer, /progres tugasmu sendiri/);
+    assert.doesNotMatch(denied.answer, /Tugas dekat/);
+});
+
+test('follow-up about a different hour uses the last explicit schedule day', async () => {
+    const result = await answer({ ...input, question: 'Kalau jam 4 sore sudah selesai?',
+        history: [{ q: 'Jadwal tanggal 9?', a: 'Ada Algoritma.',
+            route: { intent: 'jadwal', range: 'tanggal', date: '2026-12-09' } }],
+        data: { ...input.data, schedule: [{ date: '2026-12-09', course: 'Algoritma', start: '13:00', end: '15:30' }] },
+    }, async () => assert.fail('Date and closing time are already known'));
+    assert.equal(result.error, undefined);
+    assert.match(result.answer, /selesai pada pukul 16.00 WIB.*15.30 WIB/);
+});
+
+
+test('a new overall safety question does not reuse a previous daily briefing scope', async () => {
+    const result = await answer({ ...input, question: 'apa tugasku aman semua?',
+        history: [{ q: 'Ringkas agenda hari ini', a: 'Kuliah', route: { intent: 'briefing', range: 'hari_ini' } }],
+        data: { ...input.data, progress: { total: 4, done: 1, doing: 1, overdue: 1 } },
+    }, async () => assert.fail('The database already provided the complete totals'));
+    assert.equal(result.answer, 'Ada 1 tugas yang sudah lewat tenggat. Masih ada 2 tugas terbuka dengan tenggat yang belum lewat.');
+    assert.equal(result.tokens, 0);
+});
+
+
+test('urgent requests that express worry get a short acknowledgement before the verified list', async () => {
+    const result = await answer({ ...input, question: 'aku panik, deadline mepet nggak?', preferences: { preset: 'bestie' } },
+        async () => assert.fail('The urgent list comes from current deadlines'));
+    assert.equal(result.error, undefined);
+    assert.match(result.answer, /^Kita cek pelan-pelan, ya\. /);
+    assert.match(result.answer, /1\. Tugas dekat/);
+});
+
+
+test('a briefing for lusa keeps tasks due on that day and omits older tasks', async () => {
+    const result = await answer({ ...input, question: 'ringkas agenda lusa', today: '2026-12-12',
+        data: { ...input.data, schedule: [{ date: '2026-12-14', course: 'Kuliah Lusa' }] },
+    }, async () => assert.fail('Explicit daily briefings use class data directly'));
+    assert.equal(result.error, undefined);
+    assert.match(result.answer, /Kuliah Lusa[\s\S]*Tugas minggu depan/);
+    assert.doesNotMatch(result.answer, /Tugas dekat|Tugas nanti/);
+});
+
+const scopedInput = {
+    ...input, today: '2026-12-08', tomorrow: '2026-12-09', scheduleThrough: '2026-12-20', time: '12:30',
+    data: {
+        tasks: [
+            { id: 11, title: 'Latihan Objek', course: 'Pemrograman Berorientasi Objek', deadline: '2026-12-09 20:00', status: 'todo' },
+            { id: 12, title: 'Normalisasi', course: 'Basis Data', deadline: '2026-12-07 20:00', status: 'doing' },
+            { id: 13, title: 'Diagram ERD', course: 'Basis Data', deadline: '2026-12-10 10:00', status: 'done' },
+            { id: 14, title: 'Jurnal Mingguan', course: 'Basis Data', deadline: '2026-12-14 09:00', status: 'todo' },
+        ],
+        progress: { total: 4, done: 1, doing: 1, overdue: 1 },
+        progressByCourse: [
+            { course: 'Basis Data', total: 3, done: 1, doing: 1, overdue: 1 },
+            { course: 'Pemrograman Berorientasi Objek', total: 1, done: 0, doing: 0, overdue: 0 },
+        ],
+        schedule: [
+            { date: '2026-12-09', start: '08:00', end: '11:00', course: 'Pemrograman Berorientasi Objek', lecturer: 'Dosen Contoh' },
+            { date: '2026-12-09', start: '13:00', end: '16:30', course: 'Basis Data', room: 'Lab B' },
+            { date: '2026-12-10', start: '16:00', end: '17:00', course: 'Pemrograman Berorientasi Objek', status: 'ditiadakan' },
+            { date: '2026-12-14', start: '07:00', end: '09:00', course: 'Basis Data' },
+        ],
+        announcements: [],
+    },
+};
+
+test('a named course narrows the schedule, stays scoped on follow-up, and can be cleared', async () => {
+    const ask = (question, history = [], request = async () => ({ usage: 50, text: '{"answer":"Ini jadwal besok."}' })) =>
+        answer({ ...scopedInput, question, history }, request);
+    const first = await ask('Besok kuliah PBO jam berapa?');
+    assert.equal(first.tokens, 0);
+    assert.match(first.answer, /Pemrograman Berorientasi Objek[\s\S]*08.00/);
+    assert.doesNotMatch(first.answer, /Basis Data|16.30/);
+    const scopedEnd = await ask('Kalau jam 12 siang sudah selesai?', first.history);
+    assert.match(scopedEnd.answer, /selesai pada pukul 12.00 WIB.*11.00 WIB/);
+    const cancelled = await ask('kalau lusa?', first.history);
+    assert.match(cancelled.answer, /Ditiadakan/);
+    assert.doesNotMatch(cancelled.answer, /ada kuliah/);
+    assert.doesNotMatch(cancelled.answer, /berakhir|17.00/);
+    const clear = await ask('kalau semua matkul besok?', first.history);
+    assert.match(clear.answer, /Pemrograman Berorientasi Objek[\s\S]*Basis Data/);
+    const lecturer = await ask('dosen PBO siapa?');
+    assert.match(lecturer.answer, /Dosen Contoh/);
+});
+
+test('counts and task lists use the requested course and remain correct after reversing overdue filters', async () => {
+    const ask = (question, history = []) => answer({ ...scopedInput, question, history },
+        async () => assert.fail('Known course and deadline filters should use facts directly'));
+    const count = await ask('Berapa tugas Basis Data masih terbuka?');
+    assert.match(count.answer, /Basis Data, ada 2 tugas/);
+    const single = await ask('Berapa tugas PBO masih terbuka?');
+    assert.match(single.answer, /1 tugas yang masih terbuka\. 1 belum dikerjakan/);
+    assert.doesNotMatch(single.answer, /0 sedang dikerjakan/);
+    const course = await ask('Tugas PBO yang belum selesai apa aja?');
+    assert.match(course.answer, /Latihan Objek/);
+    assert.doesNotMatch(course.answer, /Normalisasi|Jurnal Mingguan/);
+    const urgent = await ask('bro tugas mepet apa aja?');
+    assert.doesNotMatch(urgent.answer, /Normalisasi/);
+    const late = await ask('tampilin yang telat aja', urgent.history);
+    assert.match(late.answer, /Normalisasi/);
+    assert.doesNotMatch(late.answer, /Latihan Objek|Jurnal Mingguan|Diagram ERD/);
+    const narrowed = await ask('kalau besok?', late.history);
+    assert.match(narrowed.answer, /Tidak ada tugas terbuka yang sudah lewat tenggat/);
+    const upcoming = await ask('yang belum telat aja', late.history);
+    assert.match(upcoming.answer, /Latihan Objek/);
+    assert.doesNotMatch(upcoming.answer, /Normalisasi/);
+    const done = await ask('kalo yang udah kelar?', late.history);
+    assert.match(done.answer, /Diagram ERD/);
+    assert.doesNotMatch(done.answer, /Normalisasi|7 hari/);
+});
+
+test('next week and a named weekday do not return this week’s schedule', async () => {
+    const ask = question => answer({ ...scopedInput, question },
+        async () => assert.fail('Explicit week scope should use the timetable directly'));
+    const week = await ask('Jadwal kuliah minggu depan?');
+    assert.match(week.answer, /Senin, 14 Desember/);
+    assert.doesNotMatch(week.answer, /9 Desember|10 Desember/);
+    const briefing = await ask('ringkas agenda Senin depan');
+    assert.match(briefing.answer, /07.00–09.00 WIB[\s\S]*Jurnal Mingguan/);
+    assert.doesNotMatch(briefing.answer, /Normalisasi/);
 });
