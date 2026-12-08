@@ -130,3 +130,71 @@ test('HTTP-success prose is retried for routing and accepted for a scoped final 
     assert.match(result.answer, /^Satu dari empat tugas sudah selesai\.\n\n1\. Tugas dekat/);
     assert.equal(result.tokens, 350);
 });
+
+test('hide overdue follow-up filters records and the rendered list before generation', async () => {
+    const result = await answer({ ...input, today: '2026-12-08', time: '10:00',
+        question: 'yang udah terlambat gausa ditampilkan',
+        history: [{ q: 'Tugasku apa aja?', a: 'Ini daftarnya.', route: { intent: 'tugas', range: 'semua', status: 'belum' } }],
+    }, async () => { throw new Error('No LLM call needed for an explicit filter on a known task list'); });
+    assert.equal(result.error, undefined);
+    assert.equal(result.tokens, 0);
+    assert.doesNotMatch(result.answer, /Tugas dekat|Terlambat/);
+    assert.match(result.answer, /Tugas nanti/);
+    assert.equal(result.history.at(-1).route.hideLate, true);
+});
+
+test('short query does not get blamed for expensive routing retries', async () => {
+    let calls = 0;
+    const result = await answer(input, async () => {
+        calls++;
+        return calls === 1 ? { usage: 510, text: 'Boleh.' }
+            : { usage: 540, text: '{"intent":"progres","range":"semua"}' };
+    });
+    assert.equal(calls, 2);
+    assert.equal(result.tokens, 1050);
+    assert.match(result.answer, /1 dari 4 tugas selesai/);
+    assert.doesNotMatch(result.answer, /terlalu panjang/);
+});
+
+test('stress: six personas across 144 messages with long history and provider failures', async () => {
+    const { presets } = require('../pai/tones.cjs');
+    const schedule = Array.from({ length: 9 }, (_, i) => ({
+        date: input.tomorrow, course: 'Kuliah ' + i, start: '08:00',
+        end: i === 8 ? '19:30' : '11:00', status: 'rutin',
+    }));
+    await Promise.all(Object.keys(presets).map(async preset => {
+        let history = Array.from({ length: 25 }, (_, i) => ({ q: 'Pertanyaan ' + i, a: 'A'.repeat(160) }));
+        let summary = '';
+        for (let i = 0; i < 24; i++) {
+            const fail = i % 3;
+            const result = await answer({ ...input, history, summary,
+                question: 'okay bro besok aku ada matkul apa dan jam berapa aku beres sermua matkul',
+                data: { ...input.data, schedule }, preferences: { preset, emoji_enabled: false },
+            }, async (system, data) => {
+                assert.match(system, new RegExp(presets[preset].split('.')[0]));
+                assert.equal(data.records.schedule.length, 8);
+                if (fail === 1) return { error: 'timeout' };
+                if (fail === 2) return { usage: 180, text: '{"answer":' };
+                return { usage: 180, text: '{"answer":"Berikut jadwal untuk besok 💡"}' };
+            });
+            assert.equal(result.error, [undefined, 'answer_timeout', 'answer_json'][fail]);
+            assert.match(result.answer, /Kuliah 0/);
+            assert.match(result.answer, /berakhir pukul 19.30 WIB/);
+            assert.doesNotMatch(result.answer, /💡/);
+            assert.ok(result.history.length <= 25);
+            assert.ok(result.summary.length <= 200);
+            if (i === 0) assert.equal(result.history.length, 5);
+            history = result.history;
+            summary = result.summary;
+        }
+    }));
+});
+
+test('expired tasks remain hidden for legacy sessions and empty results', async () => {
+    const result = await answer({ ...input, today: '2026-12-15',
+        question: 'yang udah terlambat gausa ditampilkan', history: [{ q: 'Tugas?', a: 'Ada tugas lama.' }],
+    }, async () => { throw new Error('Unexpected model request'); });
+    assert.equal(result.error, undefined);
+    assert.equal(result.answer, 'Tidak ada tugas yang belum melewati tenggat untuk periode itu.');
+    assert.equal(result.tokens, 0);
+});
