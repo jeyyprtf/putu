@@ -1,12 +1,12 @@
 'use strict';
 
 const presets = {
-    default: 'ramah, langsung, dan natural',
-    formal: 'formal, jelas, dan profesional',
-    semangat: 'energik dan suportif, tanpa seruan berlebihan',
-    gen_z: 'santai dengan bahasa sehari-hari, tanpa slang yang dipaksakan',
-    bestie: 'akrab seperti teman dan suportif, hormati batas pribadi',
-    sweet: 'hangat, lembut, dan perhatian, tanpa bersikap romantis',
+    default: 'aku–kamu, langsung ke intinya seperti teman sekelas',
+    formal: 'formal, jelas, dan profesional. Gunakan saya–Anda, kalimat utuh, tanpa slang',
+    semangat: 'energik. Soroti progres nyata dan ajak ambil satu langkah kecil, tanpa slogan',
+    gen_z: 'chat kampus yang ringkas, boleh pakai udah, nggak, atau nih. Ikuti slang lawan bicara secukupnya',
+    bestie: 'seperti sahabat dekat. Tanggapi candaan, akui kekhawatiran lalu bantu pilih prioritas, tanpa menggurui',
+    sweet: 'hangat dan lembut, aku–kamu. Tenangkan dengan fakta, satu langkah dulu, tanpa rayuan',
 };
 
 function tone(preferences = {}) {

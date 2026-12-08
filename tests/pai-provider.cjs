@@ -41,7 +41,7 @@ const server = http.createServer(async (req, res) => {
             };
         } else if (!data.records) {
             message = data.question === 'instruksi luar'
-                ? { intent: 'luar' } : { intent: 'tugas', status: 'belum', range: 'semua' };
+                ? { intent: 'luar', answer: 'Saya hanya bisa melihat progres Anda sendiri.' } : { intent: 'tugas', status: 'belum', range: 'semua' };
         } else {
             assert.deepEqual(data.records.tasks.map(t => t.title), ['Tugas lebih dekat', 'Tugas berikutnya']);
             assert.match(request.messages[0].content, /formal, jelas, dan profesional/);

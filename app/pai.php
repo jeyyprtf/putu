@@ -216,7 +216,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             $result['usageUnknown'] = true;
             $result = pai_run_node([
                 'config' => $config, 'question' => $question, 'data' => $data, 'preferences' => pai_preferences($user),
-                'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
+                'time' => $now->format('H:i'), 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
                 'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
                 'history' => json_decode($session['history'] ?? '[]', true) ?? [],
                 'summary' => $session['summary'] ?? '',
@@ -227,9 +227,15 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
         error_log('[pai] Pemrosesan belum berhasil.');
     }
 
+    if (preg_match('/^(route|answer)_(json|timeout|network|usage|invalid|http_[0-9]{3})$/D', $result['error'] ?? '')) {
+        error_log('[pai] ' . $result['error']);
+    }
     $usageUnknown = (bool) ($result['usageUnknown'] ?? false);
     $tokens = $result['tokens'];
     $reply = $result['answer'] ?? null;
+    $failure = str_ends_with($result['error'] ?? '', '_http_429')
+        ? 'PAI lagi ramai. Coba kirim lagi sebentar, ya.'
+        : 'PAI lagi susah menjawab. Coba lagi sebentar, ya.';
     $pdo->beginTransaction();
     try {
         db_one('SELECT id_kelas FROM kelas WHERE id_kelas = :class FOR UPDATE', ['class' => $class]);
@@ -251,7 +257,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
                     'summary' => $result['summary']]);
         }
         $pdo->commit();
-        return $eligible ? ($reply ?? 'PAI lagi susah menjawab. Coba lagi sebentar, ya.') : null;
+        return $eligible ? ($reply ?? $failure) : null;
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
