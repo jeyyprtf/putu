@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/jadwal.php';
 require_once __DIR__ . '/pai-preferences.php';
+require_once __DIR__ . '/pai-actions.php';
 
 const PAI_RESERVATION = 1200;
 const PAI_TOPUP_AMOUNTS = [500, 1000, 2000];
@@ -92,7 +93,7 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
     $assignedTasks = "FROM tugas t JOIN mata_kuliah m USING (id_matkul)
         LEFT JOIN progres_tugas p ON p.id_tugas = t.id_tugas AND p.id_user = :user
         WHERE m.id_kelas = :class AND t.aktif";
-    $taskFields = "SELECT LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 45) AS course,
+    $taskFields = "SELECT t.id_tugas AS id, LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 45) AS course,
             to_char(t.deadline AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS deadline,
             COALESCE(p.status, 'todo') AS status ";
     $taskParams = $params + ['now' => $now->format(DATE_ATOM)];
@@ -119,7 +120,8 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
     }
 
     return [
-        'tasks' => [...$openUpcoming, ...$openOverdue, ...$completedTasks], 'progress' => $progress, 'schedule' => $schedule,
+        'tasks' => array_map(static fn(array $task): array => ['id' => (int) $task['id']] + $task,
+            [...$openUpcoming, ...$openOverdue, ...$completedTasks]), 'progress' => $progress, 'schedule' => $schedule,
         'announcements' => db_all("SELECT LEFT(judul, 75) AS title, LEFT(isi_pengumuman, 200) AS body,
              TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date
              FROM v_pengumuman_status_arsip WHERE id_kelas = :class AND arsip_at IS NULL ORDER BY created_at DESC LIMIT 10", ['class' => $class]),
@@ -163,8 +165,9 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     $question = trim($question);
     if ($question === '') return null;
     if (mb_strlen($question) > 700 || strlen($question) > 2800) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
+    $isProgressCommand = pai_progress_command($question);
     $config = ['base' => env('PAI_BASE_URL'), 'model' => env('PAI_MODEL'), 'key' => env('PAI_API_KEY')];
-    if (in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
+    if (!$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
 
     $class = (int) $identity['id_kelas'];
     $user = (int) $identity['id_user'];
@@ -188,21 +191,23 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             $pdo->commit();
             return null;
         }
+        $cooldown = $isProgressCommand ? '' : " OR created_at > CURRENT_TIMESTAMP
+            - CASE WHEN usage_unknown THEN INTERVAL '30 seconds' ELSE INTERVAL '3 seconds' END";
         if (db_one("SELECT 1 FROM putu_bot.pai_usage WHERE id_kelas = :class AND id_user = :user
-            AND channel = :channel AND (billed_tokens IS NULL OR created_at > CURRENT_TIMESTAMP
-                - CASE WHEN usage_unknown THEN INTERVAL '30 seconds' ELSE INTERVAL '3 seconds' END)", $scope)) {
+            AND channel = :channel AND (billed_tokens IS NULL $cooldown)", $scope)) {
             $pdo->commit();
             return 'Tunggu sebentar ya, baru kirim pertanyaan berikutnya.';
         }
         $wallet = pai_wallet($class, $period);
-        if ($wallet['monthly'] + $wallet['topup'] < PAI_RESERVATION) {
+        $reservation = $isProgressCommand ? 0 : PAI_RESERVATION;
+        if ($wallet['monthly'] + $wallet['topup'] < $reservation) {
             $pdo->commit();
             return 'Kredit PAI kelas belum cukup. Pemilik kelas bisa cek saldo atau top-up di Pengaturan.';
         }
-        $monthly = min($wallet['monthly'], PAI_RESERVATION);
+        $monthly = min($wallet['monthly'], $reservation);
         db_exec('INSERT INTO putu_bot.pai_usage (request_id, id_kelas, id_user, channel, period, monthly_tokens, topup_tokens)
             VALUES (:request, :class, :user, :channel, :period, :monthly, :topup)',
-            $scope + ['request' => $request, 'period' => $period, 'monthly' => $monthly, 'topup' => PAI_RESERVATION - $monthly]);
+            $scope + ['request' => $request, 'period' => $period, 'monthly' => $monthly, 'topup' => $reservation - $monthly]);
         $session = db_one('SELECT history, summary FROM putu_bot.pai_sessions
             WHERE id_kelas = :class AND id_user = :user AND channel = :channel
             AND expires_at > CURRENT_TIMESTAMP', $scope);
@@ -212,19 +217,23 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
         throw $e;
     }
 
+    $history = json_decode($session['history'] ?? '[]', true) ?? [];
+    $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
     $result = ['answer' => null, 'tokens' => 0, 'usageUnknown' => false];
     try {
-        $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
-        $data = pai_data($class, $user, $now);
-        if (pai_identity($channel, $chat, $sender) === $identity) {
-            $result['usageUnknown'] = true;
-            $result = pai_run_node([
-                'config' => $config, 'question' => $question, 'data' => $data, 'preferences' => pai_preferences($user),
-                'time' => $now->format('H:i'), 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
-                'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
-                'history' => json_decode($session['history'] ?? '[]', true) ?? [],
-                'summary' => $session['summary'] ?? '',
-            ]);
+        if (!$isProgressCommand) {
+            $data = pai_data($class, $user, $now);
+            if (pai_identity($channel, $chat, $sender) === $identity) {
+                $result['usageUnknown'] = true;
+                $result = pai_run_node([
+                    'config' => $config, 'question' => $question, 'data' => $data, 'preferences' => pai_preferences($user),
+                    'time' => $now->format('H:i'), 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
+                    'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
+                    'history' => $history,
+                    'scheduleThrough' => $now->modify('sunday next week')->format('Y-m-d'),
+                    'summary' => $session['summary'] ?? '',
+                ]);
+            }
         }
     } catch (Throwable $e) {
         // Do not log prompts, message bodies, provider replies, or credentials.
@@ -252,6 +261,12 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
                 'unknown' => $usageUnknown ? 'true' : 'false', 'request' => $request]);
 
         $eligible = pai_identity($channel, $chat, $sender) === $identity;
+        if ($eligible && $isProgressCommand) {
+            $action = pai_progress_action($question, $history, $class, $user, $now);
+            $reply = $action['answer'];
+            $result['history'] = $action['history'];
+            $result['summary'] = $session['summary'] ?? '';
+        }
         if ($eligible && is_string($reply) && $reply !== '') {
             db_exec("INSERT INTO putu_bot.pai_sessions (id_kelas, id_user, channel, history, summary, expires_at)
                 VALUES (:class, :user, :channel, CAST(:history AS jsonb), :summary, CURRENT_TIMESTAMP + INTERVAL '72 hours')
