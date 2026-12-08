@@ -43,7 +43,7 @@ test('history compresses to a summary and recent turns, with a maximum of 25 tur
         return { usage: 20, text: '{"answer":"Kerjakan Tugas dekat dulu.","memory":"User ingin prioritas besok."}' };
     });
     assert.equal(result.tokens, 30);
-    assert.match(result.answer, /1\. Tugas dekat[^\n]*\n2\. Tugas nanti/);
+    assert.match(result.answer, /1\. Tugas dekat[\s\S]*\n\n2\. Tugas nanti/);
     assert.equal(result.history.length, 5);
     assert.equal(result.history[0].q, 'Pertanyaan 26');
     assert.equal(result.summary, 'User ingin prioritas besok.');
@@ -90,7 +90,7 @@ test('truncated progress response keeps verified figures and bills both calls', 
     const result = await answer({ ...input, question: 'tugas tugasku apa aman semua?' }, async (_, data) =>
         data.records ? { usage: 200, text: '{"answer":"Belum' }
             : { usage: 100, text: '{"intent":"progres","range":"semua"}' });
-    assert.match(result.answer, /1 dari 4 tugas selesai.*\nTugas dekat/);
+    assert.match(result.answer, /1 dari 4 tugas selesai\.\n\n1\. Tugas dekat/);
     assert.equal(result.error, 'answer_json');
     assert.equal(result.tokens, 300);
 });
@@ -127,6 +127,6 @@ test('HTTP-success prose is retried for routing and accepted for a scoped final 
         return { usage: 140, text: 'Satu dari empat tugas sudah selesai.' };
     });
     assert.equal(calls, 3);
-    assert.equal(result.answer, 'Satu dari empat tugas sudah selesai.');
+    assert.match(result.answer, /^Satu dari empat tugas sudah selesai\.\n\n1\. Tugas dekat/);
     assert.equal(result.tokens, 350);
 });
