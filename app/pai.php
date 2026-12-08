@@ -95,8 +95,11 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
     $taskFields = "SELECT LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 45) AS course,
             to_char(t.deadline AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS deadline,
             COALESCE(p.status, 'todo') AS status ";
-    $openTasks = db_all($taskFields . $assignedTasks . " AND COALESCE(p.status, 'todo') <> 'done'
-        ORDER BY t.deadline, t.id_tugas LIMIT 30", $params);
+    $taskParams = $params + ['now' => $now->format(DATE_ATOM)];
+    $openUpcoming = db_all($taskFields . $assignedTasks . " AND COALESCE(p.status, 'todo') <> 'done'
+        AND t.deadline >= :now ORDER BY t.deadline, t.id_tugas LIMIT 30", $taskParams);
+    $openOverdue = db_all($taskFields . $assignedTasks . " AND COALESCE(p.status, 'todo') <> 'done'
+        AND t.deadline < :now ORDER BY t.deadline DESC, t.id_tugas LIMIT 30", $taskParams);
     $completedTasks = db_all($taskFields . $assignedTasks . " AND p.status = 'done' AND p.diarsipkan_at IS NULL
         ORDER BY t.deadline DESC, t.id_tugas DESC LIMIT 15", $params);
     $progress = db_one("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE p.status = 'done') AS done,
@@ -116,7 +119,7 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
     }
 
     return [
-        'tasks' => [...$openTasks, ...$completedTasks], 'progress' => $progress, 'schedule' => $schedule,
+        'tasks' => [...$openUpcoming, ...$openOverdue, ...$completedTasks], 'progress' => $progress, 'schedule' => $schedule,
         'announcements' => db_all("SELECT LEFT(judul, 75) AS title, LEFT(isi_pengumuman, 200) AS body,
              TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date
              FROM v_pengumuman_status_arsip WHERE id_kelas = :class AND arsip_at IS NULL ORDER BY created_at DESC LIMIT 10", ['class' => $class]),

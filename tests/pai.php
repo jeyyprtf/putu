@@ -161,4 +161,12 @@ expect(str_contains(pai_chat('telegram', '1001', '', '7', 'Tugasku?'), 'Kredit P
     'Empty wallet allowed provider request');
 expect(pai_wallet($class, pai_period())['used'] === 1340, 'Rejected request charged usage');
 
+for ($i = 0; $i < 31; $i++) {
+    fixtureTask($class, $owner, 'Tugas lampau ' . $i, '-2 days');
+}
+$tasks = pai_data($class, $member, new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))['tasks'];
+$titles = array_column($tasks, 'title');
+expect(in_array('Tugas lebih dekat', $titles, true) && in_array('Tugas berikutnya', $titles, true),
+    'Past deadlines pushed upcoming tasks out of the assistant data');
+
 echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and WhatsApp PAI, sessions and token credits.\n";
