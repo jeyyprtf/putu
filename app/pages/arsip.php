@@ -20,17 +20,20 @@ if (is_post()) {
     }
 
     $id = filter_var(post_str('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $sumber = $_POST['sumber'] ?? 'kelas';
     if (!csrf_verify()) {
         http_response_code(403);
         $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
-    } elseif (post_str('aksi') !== 'pulihkan' || $id === false) {
+    } elseif (post_str('aksi') !== 'pulihkan' || $id === false || ($arsipTugas && !in_array($sumber, ['kelas', 'pribadi'], true))) {
         http_response_code(422);
         $error = 'Pilihan arsip tidak valid.';
     } else {
         try {
-            $berhasil = $arsipTugas
-                ? tugas_set_arsip($idUser, $kelasId, $id, false)
-                : pengumuman_set_arsip($id, $kelasId, $idUser, false);
+            $berhasil = match (true) {
+                !$arsipTugas => pengumuman_set_arsip($id, $kelasId, $idUser, false),
+                $sumber === 'pribadi' => tugas_pribadi_set_arsip($idUser, $id, false),
+                default => tugas_set_arsip($idUser, $kelasId, $id, false),
+            };
             if ($berhasil) {
                 redirect(url('arsip', ['tab' => $tab, 'ok' => 'pulih']));
             }
@@ -45,7 +48,12 @@ if (is_post()) {
 $items = [];
 $galatMuat = '';
 try {
-    $items = $arsipTugas ? tugas_arsip_daftar($idUser, $kelasId) : pengumuman_daftar($kelasId, true);
+    if ($arsipTugas) {
+        $items = array_merge(tugas_arsip_daftar($idUser, $kelasId), tugas_pribadi_daftar($idUser, $kelasId, true));
+        usort($items, static fn (array $a, array $b): int => strcmp($b['diarsipkan_at'], $a['diarsipkan_at']));
+    } else {
+        $items = pengumuman_daftar($kelasId, true);
+    }
 } catch (Throwable $e) {
     error_log('[arsip] muat: ' . $e->getMessage());
     $galatMuat = 'Arsip belum bisa dimuat. Coba muat ulang halaman.';

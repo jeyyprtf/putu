@@ -109,8 +109,11 @@ function date_id(string $date, bool $year = false): string
     return $day->format('j') . ' ' . $months[(int) $day->format('n')] . ($year ? ' ' . $day->format('Y') : '');
 }
 
-function task_deadline_at(array $task): DateTimeImmutable
+function task_deadline_at(array $task): ?DateTimeImmutable
 {
+    if (empty($task['deadline_at']) && empty($task['deadline'])) {
+        return null;
+    }
     $zone = new DateTimeZone('Asia/Jakarta');
     // Data lama yang hanya menyimpan tanggal memakai pukul 23.59 WIB.
     return (new DateTimeImmutable($task['deadline_at'] ?? ($task['deadline'] . 'T23:59:00'), $zone))
@@ -128,6 +131,9 @@ function deadline_label(array $task): string
         return 'Selesai';
     }
     $deadline = task_deadline_at($task);
+    if ($deadline === null) {
+        return '-';
+    }
     $now = new DateTimeImmutable('now', $deadline->getTimezone());
     if ($now > $deadline) {
         return 'Terlambat';
@@ -152,6 +158,7 @@ function icon(string $name, string $class = 'size-5'): string
         'bell' => '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
         'book' => '<path d="M12 5v16M12 5C9 2 5 3 2 3v16c4 0 7 1 10 2 3-2 6-2 10-2V3c-3 0-7-1-10 2Z"/>',
         'arrow' => '<path d="M7 17 17 7M7 7h10v10"/>',
+        'filter-right' => '<path d="M3 6h18M9 12h12m-6 6h6"/>',
         'sort' => '<path d="M12 4v16m-6-6 6 6 6-6"/>',
         'cycle' => '<path d="M20 7a8 8 0 0 0-14-2L3 8m0-5v5h5M4 17a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',
         'close' => '<path d="m6 6 12 12M6 18 18 6"/>',
@@ -169,6 +176,8 @@ function icon(string $name, string $class = 'size-5'): string
         'list-checks' => '<path d="m2 6 2 2 4-4m-6 9 2 2 4-4m4-5h10m-10 7h10m-10 7h10"/>',
         'megaphone' => '<path d="M3 7h7l11-4v15l-11-4H3Zm7 0v7m-5 0 2 7h4l-2-7"/>',
         'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'more' => '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+        'star' => '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
         'edit' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/>',
         'trash' => '<path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',

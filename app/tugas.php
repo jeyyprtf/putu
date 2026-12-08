@@ -38,14 +38,13 @@ function tugas_daftar(int $idUser, int $kelasId): array
         ['user' => $idUser, 'kelas' => $kelasId]
     );
 
-    $labelJenis = ['tugas' => 'Tugas', 'praktikum' => 'Praktikum', 'proyek' => 'Proyek'];
-
     return array_map(fn (array $b): array => [
         'id'          => (int) $b['id_tugas'],
+        'sumber'      => 'kelas',
         'title'       => $b['judul_tugas'],
         'course'      => $b['nama_matkul'],
         'code'        => '',
-        'type'        => $labelJenis[$b['jenis_tugas']] ?? $b['jenis_tugas'],
+        'type'        => tugas_label_jenis($b['jenis_tugas']),
         'description' => $b['deskripsi'],
         'deadline'    => $b['deadline'],
         'deadline_at' => $b['deadline_at'],
@@ -53,16 +52,30 @@ function tugas_daftar(int $idUser, int $kelasId): array
     ], $baris);
 }
 
+function tugas_label_jenis(?string $jenis): ?string
+{
+    $labels = ['tugas' => 'Tugas', 'praktikum' => 'Praktikum', 'proyek' => 'Proyek'];
+    return $jenis === null ? null : ($labels[$jenis] ?? $jenis);
+}
+
 /**
- * Hitung tugas aktif milik kelas untuk pengguna yang sedang login.
+ * Hitung tugas kelas dan pribadi yang aktif untuk pengguna yang sedang login.
  *
  * Tugas aktif adalah tugas berstatus todo atau doing.
  * Jika belum ada progres, status dianggap todo.
  */
 function tugas_jumlah_aktif(int $idUser, int $kelasId): int
 {
+    $tambahan = '';
+    $params = ['user' => $idUser, 'kelas' => $kelasId];
+    if (tugas_pribadi_tersedia()) {
+        $tambahan = " + (SELECT COUNT(*) FROM tugas_pribadi
+            WHERE id_user = :pemilik AND diarsipkan_at IS NULL AND status IN ('todo', 'doing'))";
+        $params['pemilik'] = $idUser;
+    }
+
     $hasil = db_one(
-        "SELECT COUNT(*) AS jumlah
+        "SELECT COUNT(*) $tambahan AS jumlah
          FROM tugas AS t
          JOIN mata_kuliah AS m ON m.id_matkul = t.id_matkul
          LEFT JOIN progres_tugas AS p
@@ -71,7 +84,7 @@ function tugas_jumlah_aktif(int $idUser, int $kelasId): int
            AND t.aktif = TRUE
            AND p.diarsipkan_at IS NULL
            AND COALESCE(p.status, 'todo') IN ('todo', 'doing')",
-        ['user' => $idUser, 'kelas' => $kelasId]
+        $params
     );
 
     return (int) ($hasil['jumlah'] ?? 0);
@@ -102,7 +115,7 @@ function tugas_hitung(array $tasks): array
 
         if ($task['status'] !== 'done') {
             $hitung['active']++;
-            if ($task['deadline'] <= $batasMendesak) {
+            if (!empty($task['deadline']) && $task['deadline'] <= $batasMendesak) {
                 $hitung['priority']++;
             }
         }
@@ -156,7 +169,8 @@ function progres_set(int $idUser, int $idTugas, string $status): bool
 function tugas_arsip_daftar(int $idUser, int $kelasId): array
 {
     return db_all(
-        "SELECT id_tugas AS id, judul_tugas AS title, deskripsi AS description, nama_matkul AS course,
+        "SELECT id_tugas AS id, 'kelas' AS sumber, judul_tugas AS title, deskripsi AS description,
+                nama_matkul AS course, diarsipkan_at,
                 to_char(deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS deadline_at
          FROM v_arsip_tugas
          WHERE id_user = :user AND id_kelas = :kelas
@@ -181,3 +195,5 @@ function tugas_set_arsip(int $idUser, int $kelasId, int $idTugas, bool $arsip): 
         ['arsip' => $arsip ? 'true' : 'false', 'user' => $idUser, 'kelas' => $kelasId, 'tugas' => $idTugas]
     ) === 1;
 }
+
+require_once __DIR__ . '/tugas_pribadi.php';

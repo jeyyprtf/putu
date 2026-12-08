@@ -5,10 +5,10 @@
  * Urutan baca file ini:
  *   1. guard      : wajib login + wajib punya kelas
  *   2. aksi POST  : ubah status progres atau arsipkan tugas sendiri
- *   3. muat data  : daftar tugas kelas + hitungan ringkasan
+ *   3. muat data  : daftar tugas kelas dan pribadi + hitungan ringkasan
  *   4. render HTML
  *
- * Semua SQL ada di app/tugas.php.
+ * SQL tugas dikelola oleh app/tugas.php dan app/tugas_pribadi.php.
  */
 $page = 'tugas';
 $title = 'Tugas saya';
@@ -45,12 +45,17 @@ if ($ajaxStatus) {
 }
 $idUser = (int) $user['id_user'];
 $kelasId = (int) $user['id_kelas'];
+$isAdmin = ($user['role'] ?? '') === 'admin';
+$bisaUbahTugas = $user['class_active'];
 
 // ---------------------------------------------------------------- Pesan status
 
 $pesanOk = [
     'status' => 'Status tugas diperbarui.',
     'arsip' => 'Tugas dipindahkan ke Arsip.',
+    'pribadi-baru' => 'Tugas pribadi ditambahkan.',
+    'pribadi-edit' => 'Tugas pribadi diperbarui.',
+    'pribadi-hapus' => 'Tugas pribadi dihapus.',
 ];
 $okKey = $_GET['ok'] ?? '';
 $ok = is_string($okKey) ? ($pesanOk[$okKey] ?? '') : '';
@@ -61,35 +66,52 @@ $error = '';
 
 if (is_post()) {
     $kodeError = 422;
+    $aksi = post_str('aksi');
+    $sumber = $_POST['sumber'] ?? 'kelas';
+    $idTugas = filter_var(post_str('id_tugas'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     try {
         if (!csrf_verify()) {
             $kodeError = 403;
             $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
 
-        } elseif (post_str('aksi') === 'arsipkan') {
-            $idTugas = filter_var(post_str('id_tugas'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($idTugas !== false && tugas_set_arsip($idUser, $kelasId, $idTugas, true)) {
+        } elseif (!in_array($sumber, ['kelas', 'pribadi'], true) || $idTugas === false) {
+            $error = 'Pilihan tugas tidak valid.';
+
+        } elseif ($sumber === 'pribadi' && !tugas_pribadi_tersedia()) {
+            $kodeError = 503;
+            $error = 'Tugas pribadi belum tersedia.';
+
+        } elseif ($aksi === 'hapus-pribadi' && $sumber === 'pribadi') {
+            if (tugas_pribadi_hapus($idUser, $idTugas)) {
+                redirect(url('tugas', ['ok' => 'pribadi-hapus']));
+            }
+            $kodeError = 404;
+            $error = 'Tugas pribadi tidak ditemukan.';
+
+        } elseif ($aksi === 'arsipkan') {
+            $berhasil = $sumber === 'pribadi'
+                ? tugas_pribadi_set_arsip($idUser, $idTugas, true)
+                : tugas_set_arsip($idUser, $kelasId, $idTugas, true);
+            if ($berhasil) {
                 if ($ajaxStatus) {
                     $balasStatus(200, ['ok' => true, 'id_tugas' => (string) $idTugas]);
                 }
                 redirect(url('tugas', ['ok' => 'arsip']));
             }
             $kodeError = 404;
-            $error = 'Tugas selesai yang ingin diarsipkan tidak ditemukan di kelasmu.';
+            $error = 'Tugas selesai yang ingin diarsipkan tidak ditemukan.';
 
-        } elseif (post_str('aksi') === 'status') {
-            $idTugasRaw = post_str('id_tugas');
+        } elseif ($aksi === 'status') {
             $status = post_str('status');
-            $idValid = ctype_digit($idTugasRaw) && strlen($idTugasRaw) <= 18 ? (int) $idTugasRaw : 0;
-
-            // progres_set() memvalidasi status dan kepemilikan tugas.
             if (!in_array($status, ['todo', 'doing', 'done'], true)) {
                 $error = 'Status tugas tidak dikenal.';
             } else {
                 $mulaiProgres = microtime(true);
 
                 try {
-                    $berhasil = progres_set($idUser, $idValid, $status);
+                    $berhasil = $sumber === 'pribadi'
+                        ? tugas_pribadi_set_status($idUser, $idTugas, $status)
+                        : progres_set($idUser, $idTugas, $status);
                 } finally {
                     $durasiProgres = (microtime(true) - $mulaiProgres) * 1000;
                     error_log(sprintf('[performa tugas] progres_set: %.2f ms', $durasiProgres));
@@ -97,15 +119,16 @@ if (is_post()) {
 
                 if (!$berhasil) {
                     $kodeError = 404;
-                    $error = 'Tugas tidak ditemukan di kelasmu.';
+                    $error = 'Tugas tidak ditemukan.';
                 } else {
                     if ($ajaxStatus) {
-                        $balasStatus(200, ['ok' => true, 'id_tugas' => (string) $idValid, 'status' => $status,
+                        $balasStatus(200, ['ok' => true, 'id_tugas' => (string) $idTugas, 'sumber' => $sumber, 'status' => $status,
                             'message' => 'Status tugas diperbarui.']);
                     }
                     $query = ['ok' => 'status'];
                     if ($status === 'done') {
-                        $query['konfirmasi_arsip'] = $idValid;
+                        $query['konfirmasi_arsip'] = $idTugas;
+                        $query['sumber'] = $sumber;
                     }
                     redirect(url('tugas', $query));
                 }
@@ -128,25 +151,32 @@ if (is_post()) {
 
 $tasks = [];
 $galatMuat = '';
+$adaTugasPribadi = false;
 
 try {
-    $tasks = tugas_daftar($idUser, $kelasId);
+    $adaTugasPribadi = tugas_pribadi_tersedia();
+    $tasks = array_merge(tugas_daftar($idUser, $kelasId), tugas_pribadi_daftar($idUser, $kelasId));
+    usort($tasks, static fn (array $a, array $b): int =>
+        ($a['deadline_at'] === null) <=> ($b['deadline_at'] === null)
+        ?: strcmp((string) $a['deadline_at'], (string) $b['deadline_at'])
+    );
 } catch (Throwable $e) {
     error_log('[tugas] muat data: ' . $e->getMessage());
     $galatMuat = 'Tugas belum bisa dimuat. Coba muat ulang halaman.';
 }
 
-$konfirmasiId = $okKey === 'status' ? ($_GET['konfirmasi_arsip'] ?? '') : '';
+$konfirmasiId = $bisaUbahTugas && $okKey === 'status' ? ($_GET['konfirmasi_arsip'] ?? '') : '';
+$konfirmasiSumber = $_GET['sumber'] ?? 'kelas';
 $konfirmasiTugas = null;
 foreach ($tasks as $task) {
-    if ($task['status'] === 'done' && (string) $task['id'] === $konfirmasiId) {
+    if ($task['status'] === 'done' && (string) $task['id'] === $konfirmasiId && $task['sumber'] === $konfirmasiSumber) {
         $konfirmasiTugas = $task;
         break;
     }
 }
 
 $taskCounts = tugas_hitung($tasks);
-$courseNames = array_values(array_unique(array_column($tasks, 'course')));
+$courseNames = array_values(array_unique(array_filter(array_column($tasks, 'course'))));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -162,11 +192,19 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                 <h1 class="mt-1 mb-4 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl">
                     Tugas saya<span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <?php if ($user['role'] === 'admin' && $user['class_active']): ?>
-                    <a href="<?= e(url('admin/tugas')) ?>" class="button page-add" aria-label="Tambah tugas">
-                        <?= icon('plus', 'page-add-icon') ?>
-                        <span class="page-add-label">Tambah tugas</span>
-                    </a>
+                <?php if ($bisaUbahTugas): ?>
+                    <div class="hidden flex-wrap gap-2 lg:flex">
+                        <?php if ($adaTugasPribadi): ?>
+                            <a href="<?= e(url('tugas-pribadi')) ?>" class="button button-secondary">
+                                <?= icon('plus', 'size-4') ?> Tugas pribadi
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($isAdmin): ?>
+                            <a href="<?= e(url('admin/tugas')) ?>" class="button">
+                                <?= icon('plus', 'size-4') ?> Tugas kelas
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
             </section>
 
@@ -178,6 +216,7 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                         <?= csrf_field() ?>
                         <input type="hidden" name="aksi" value="arsipkan">
                         <input type="hidden" name="id_tugas" value="<?= e($konfirmasiTugas['id']) ?>">
+                        <input type="hidden" name="sumber" value="<?= e($konfirmasiTugas['sumber']) ?>">
                         <a href="<?= e(url('tugas')) ?>" class="button button-secondary">Tidak</a>
                         <button type="submit" class="button">Ya, arsipkan</button>
                     </form>
@@ -200,22 +239,64 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                 <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
                     <span data-task-count class="text-[#365314] dark:text-lime-400"><?= $taskCounts['all'] ?></span> Tugas
                 </p>
-                <div class="flex min-w-0 gap-2">
-                    <button id="course-picker" type="button" class="filter-tab min-w-0 max-w-36 px-3!"
-                            aria-haspopup="dialog" aria-controls="course-drawer" aria-expanded="false"
-                            aria-label="Mata kuliah: Semua. Pilih mata kuliah.">
-                        <span data-course-label class="truncate">Matkul</span>
-                    </button>
-                    <button id="status-filter" type="button" class="filter-tab shrink-0 px-3!"
-                            aria-label="Status: Semua. Ganti ke belum selesai.">
-                        <?= icon('cycle', 'size-3.5') ?><span data-status-label>Semua</span>
-                    </button>
-                    <button id="task-sort" type="button" class="filter-tab min-w-11 shrink-0 px-3!"
-                            aria-label="Urutan: Deadline terdekat. Ganti ke deadline terlama.">
-                        <?= icon('sort', 'size-3.5') ?><span data-sort-label class="hidden sm:inline">Terdekat</span>
-                    </button>
-                </div>
+                <button id="task-filter-toggle" type="button" class="filter-tab group"
+                        aria-controls="task-filter-panel" aria-expanded="false">
+                    <?= icon('filter-right', 'size-4 shrink-0') ?>
+                    Filter
+                    <span data-task-filter-count hidden aria-hidden="true"
+                          class="inline-grid size-5 place-items-center rounded-full bg-[#ECFCCB] text-xs font-semibold text-[#365314] dark:bg-lime-400/15 dark:text-lime-300"></span>
+                    <?= icon('chevron', 'size-3.5 rotate-90 transition-transform group-aria-expanded:-rotate-90 motion-reduce:transition-none') ?>
+                </button>
             </div>
+
+            <section id="task-filter-panel" data-open="false" aria-label="Filter tugas" aria-hidden="true" inert
+                     class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out
+                            data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100 motion-reduce:transition-none">
+                <div class="min-h-0 overflow-hidden">
+                    <div class="panel mb-3 p-4">
+                        <?php $filterFieldClass = 'min-h-11 w-full rounded-xl border border-[#D6D3D1] bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-900'; ?>
+                        <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
+                            <?php if ($adaTugasPribadi): ?>
+                                <div>
+                                    <label for="task-source-filter" class="mb-2 block text-sm font-medium">Sumber tugas</label>
+                                    <select id="task-source-filter" class="<?= e($filterFieldClass) ?>">
+                                        <option value="">Semua sumber</option>
+                                        <option value="pribadi">Tugas pribadi</option>
+                                        <option value="kelas">Tugas kelas</option>
+                                    </select>
+                                </div>
+                            <?php endif; ?>
+                            <div>
+                                <label for="task-course-filter" class="mb-2 block text-sm font-medium">Mata kuliah</label>
+                                <select id="task-course-filter" class="<?= e($filterFieldClass) ?>">
+                                    <option value="">Semua mata kuliah</option>
+                                    <?php foreach ($courseNames as $course): ?>
+                                        <option value="<?= e($course) ?>"><?= e($course) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="task-status-filter" class="mb-2 block text-sm font-medium">Status</label>
+                                <select id="task-status-filter" class="<?= e($filterFieldClass) ?>">
+                                    <option value="all">Semua status</option>
+                                    <option value="unfinished">Belum selesai</option>
+                                    <option value="done">Selesai</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="task-sort" class="mb-2 block text-sm font-medium">Urutan deadline</label>
+                                <select id="task-sort" class="<?= e($filterFieldClass) ?>">
+                                    <option value="nearest">Terdekat</option>
+                                    <option value="latest">Terlama</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex justify-end">
+                            <button type="button" data-reset-filters class="button button-secondary">Reset filter</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <section id="task-list" aria-label="Daftar tugas"
                      class="grid items-start gap-3 sm:gap-4">
@@ -231,7 +312,9 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                     </span>
                     <h2 class="mt-4 text-lg font-semibold">Belum ada tugas.</h2>
                     <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                        Tugas dari admin kelas akan muncul di sini.
+                        <?= $bisaUbahTugas && $adaTugasPribadi
+                            ? 'Tambah tugas pribadi dengan tombol +.'
+                            : 'Tugas dari admin kelas akan muncul di sini.' ?>
                     </p>
                 </div>
             <?php endif; ?>
@@ -242,12 +325,30 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
                 </span>
                 <h2 class="mt-4 text-lg font-semibold">Belum ada tugas di sini.</h2>
                 <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                    Coba status atau mata kuliah lainnya.
+                    Coba ganti filter tugas.
                 </p>
-                <button type="button" data-reset-filters class="button button-secondary mt-5">
-                    Reset filter
-                </button>
             </div>
+            <?php if ($bisaUbahTugas && ($adaTugasPribadi || $isAdmin)): ?>
+                <div class="fixed right-5 bottom-[calc(5.5rem_+_env(safe-area-inset-bottom,0px))] z-30 lg:hidden">
+                    <?php $fabClass = 'grid size-12 place-items-center rounded-full bg-[#7CCF00] text-[#1E240E] shadow-lg'; ?>
+                    <?php if ($isAdmin && $adaTugasPribadi): ?>
+                        <details class="relative">
+                            <summary class="<?= e($fabClass) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Tambah tugas">
+                                <?= icon('plus') ?>
+                            </summary>
+                            <div class="absolute right-0 bottom-full mb-2 grid w-44 gap-1 rounded-2xl border border-[#D6D3D1] bg-white p-1.5 shadow-xl dark:border-stone-700 dark:bg-stone-900">
+                                <a href="<?= e(url('tugas-pribadi')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800">Tugas pribadi</a>
+                                <a href="<?= e(url('admin/tugas')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800">Tugas kelas</a>
+                            </div>
+                        </details>
+                    <?php else: ?>
+                        <?php $tambahUrl = $adaTugasPribadi ? url('tugas-pribadi') : url('admin/tugas'); ?>
+                        <a href="<?= e($tambahUrl) ?>" class="<?= e($fabClass) ?>" aria-label="<?= $adaTugasPribadi ? 'Tambah tugas pribadi' : 'Tambah tugas kelas' ?>">
+                            <?= icon('plus') ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
             <p id="task-feedback" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
         </main>
     </div>
@@ -260,31 +361,6 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
             <button type="submit" value="tidak" class="button button-secondary" autofocus>Tidak</button>
             <button type="submit" value="arsipkan" class="button">Ya, arsipkan</button>
         </form>
-    </dialog>
-
-    <dialog id="course-drawer" class="course-drawer" aria-labelledby="course-drawer-title">
-        <div class="mb-5 flex items-center justify-between gap-3">
-            <h2 id="course-drawer-title" class="text-lg font-semibold">
-                Mata kuliah<span class="text-[#4F8A00] dark:text-lime-300">.</span>
-            </h2>
-            <form method="dialog">
-                <button type="submit" class="icon-button" aria-label="Tutup pilihan mata kuliah" autofocus>
-                    <?= icon('close') ?>
-                </button>
-            </form>
-        </div>
-        <div role="group" aria-label="Filter mata kuliah" class="flex flex-col gap-2">
-            <button type="button" data-course-filter="" aria-pressed="true"
-                    class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
-                Semua mata kuliah
-            </button>
-            <?php foreach ($courseNames as $course): ?>
-                <button type="button" data-course-filter="<?= e($course) ?>" aria-pressed="false"
-                        class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
-                    <?= e($course) ?>
-                </button>
-            <?php endforeach; ?>
-        </div>
     </dialog>
     <?php require __DIR__ . '/../components/dock.php'; ?>
 </body>

@@ -50,7 +50,7 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
         <a href="<?= e(url('tugas')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'tugas' ? 'aria-current="page"' : '' ?>>
             <?= icon('tasks') ?><span>Daftar Tugas</span>
             <?php if ($sidebarJumlahTugas !== null): ?>
-                <span data-count="active" class="ml-auto text-xs"><?= (int) $sidebarJumlahTugas ?></span>
+                <span data-sidebar-task-count class="ml-auto text-xs"><?= (int) $sidebarJumlahTugas ?></span>
             <?php endif; ?>
         </a>
         <a href="<?= e(url('jadwal')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'jadwal' ? 'aria-current="page"' : '' ?>>

@@ -1,0 +1,26 @@
+PUTU — Gabungan Tugas Pribadi
+
+Paket ini sudah digabungkan dan diuji pada salinan putu.zip (f8f5676).
+Patch Git juga diuji pada origin/master yang tersimpan di ZIP (5cf4107).
+
+A. Jika foldermu sama dengan putu.zip (f8f5676):
+   Salin app/, docs/, public/, dan index.php dari paket ini ke path
+   yang sama di folder PUTU. Langkah ini sudah memasukkan seluruh perubahan.
+
+B. Jika kamu sudah pull sampai 5cf4107 atau memakai file lokal yang berbeda:
+   Dari root proyek, gunakan path lengkap menuju file patch yang diekstrak.
+     git apply --check "PATH/PUTU-tugas-pribadi.patch"
+     git apply "PATH/PUTU-tugas-pribadi.patch"
+   Lanjutkan ke perintah kedua jika pemeriksaan pertama berhasil.
+   Patch menggabungkan file yang sudah tercatat di Git. Sesudah itu
+   salin empat file fitur berikut ke path yang sama:
+     app/components/task-source-badge.php
+     app/pages/tugas-pribadi.php
+     app/tugas_pribadi.php
+     docs/TUGAS_PRIBADI.sql
+
+Database PUTU yang sudah terpasang:
+   Jalankan docs/TUGAS_PRIBADI.sql di Supabase SQL Editor untuk mengaktifkan
+   Tugas Pribadi. Selama migrasinya belum ada, daftar tugas kelas dan arsip
+   kelas tetap bisa dibuka. Untuk instalasi baru, docs/INSTALL.sql sudah
+   memanggil migrasi ini bersama migrasi dari versi dasarmu.

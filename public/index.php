@@ -28,6 +28,7 @@ $pages = [
     '/app/pages/gabung.php',
     '/app/pages/dashboard.php',
     '/app/pages/tugas.php',
+    '/app/pages/tugas-pribadi.php',
     '/app/pages/jadwal.php',
     '/app/pages/pengumuman.php',
     '/app/pages/arsip.php',

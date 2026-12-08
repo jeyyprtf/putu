@@ -1,0 +1,778 @@
+diff --git a/app/components/archive-card.php b/app/components/archive-card.php
+index b813de2..70e2737 100644
+--- a/app/components/archive-card.php
++++ b/app/components/archive-card.php
+@@ -3,6 +3,10 @@ $archiveId = (string) ($arsipTugas ? $item['id'] : $item['id_pengumuman']);
+ $archiveTitle = $arsipTugas ? $item['title'] : $item['judul'];
+-$archiveDetail = $arsipTugas ? ($item['description'] ?? '') : $item['isi_pengumuman'];
+-$archiveMeta = $arsipTugas ? $item['course'] : date_id($item['tanggal'], true);
++$tugasPribadi = $arsipTugas && $item['sumber'] === 'pribadi';
++$archiveDetail = $arsipTugas ? ($item['description'] ?? ($tugasPribadi ? '-' : '')) : $item['isi_pengumuman'];
++$archiveMeta = $arsipTugas ? ($item['course'] ?? '-') : date_id($item['tanggal'], true);
+ ?>
+ <article class="rounded-3xl border border-[#D6D3D1] bg-white p-4 sm:p-6 dark:border-stone-800 dark:bg-stone-900">
++    <?php if ($arsipTugas): ?>
++        <?php require __DIR__ . '/task-source-badge.php'; ?>
++    <?php endif; ?>
+     <div class="flex items-center justify-between gap-3">
+@@ -14,2 +18,5 @@ $archiveMeta = $arsipTugas ? $item['course'] : date_id($item['tanggal'], true);
+                 <input type="hidden" name="id" value="<?= e($archiveId) ?>">
++                <?php if ($arsipTugas): ?>
++                    <input type="hidden" name="sumber" value="<?= e($item['sumber']) ?>">
++                <?php endif; ?>
+                 <button type="submit"
+@@ -40,3 +47,7 @@ $archiveMeta = $arsipTugas ? $item['course'] : date_id($item['tanggal'], true);
+             <?= icon('calendar', 'size-4') ?>
+-            <time datetime="<?= e($archiveDeadline->format(DateTimeInterface::ATOM)) ?>"><?= e(task_deadline_text($archiveDeadline)) ?></time>
++            <?php if ($archiveDeadline !== null): ?>
++                <time datetime="<?= e($archiveDeadline->format(DateTimeInterface::ATOM)) ?>"><?= e(task_deadline_text($archiveDeadline)) ?></time>
++            <?php else: ?>
++                <span>-</span>
++            <?php endif; ?>
+         </div>
+diff --git a/app/components/sidebar.php b/app/components/sidebar.php
+index ae8d42b..adafdb4 100644
+--- a/app/components/sidebar.php
++++ b/app/components/sidebar.php
+@@ -46,3 +46,3 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
+             <?php if ($sidebarJumlahTugas !== null): ?>
+-                <span data-count="active" class="ml-auto text-xs"><?= (int) $sidebarJumlahTugas ?></span>
++                <span data-sidebar-task-count class="ml-auto text-xs"><?= (int) $sidebarJumlahTugas ?></span>
+             <?php endif; ?>
+diff --git a/app/components/task-card.php b/app/components/task-card.php
+index 47b74df..becb4f7 100644
+--- a/app/components/task-card.php
++++ b/app/components/task-card.php
+@@ -3,128 +3,161 @@ $deadline = task_deadline_at($task);
+ $deadlineLabel = deadline_label($task);
++$tugasPribadi = $task['sumber'] === 'pribadi';
++$bisaKelolaTugas = $bisaUbahTugas && ($tugasPribadi || $isAdmin);
++$controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
+ ?>
+ <article
+-    class="rounded-3xl border border-[#D6D3D1] bg-white p-4 text-[#1C1917] sm:p-6 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100"
++    <?= $bisaKelolaTugas ? 'data-task-swipe' : '' ?>
++    class="<?= $bisaKelolaTugas ? 'flex min-w-0 gap-2 [touch-action:pan-y_pinch-zoom]' : '' ?>"
+     data-task-card
++    data-task-scope="<?= e($task['sumber']) ?>"
+     data-task-id="<?= e($task['id']) ?>"
+-    data-course="<?= e($task['course']) ?>"
+-    data-deadline="<?= e($task['deadline']) ?>"
+-    data-deadline-at="<?= e($deadline->format('Y-m-d\TH:i:s.vP')) ?>"
++    data-course="<?= e($task['course'] ?? '') ?>"
++    data-deadline="<?= e($task['deadline'] ?? '') ?>"
++    data-deadline-at="<?= e($deadline?->format('Y-m-d\TH:i:s.vP') ?? '') ?>"
+     data-status="<?= e($task['status']) ?>"
+ >
+-    <div class="flex items-center justify-between gap-3">
+-        <p class="min-w-0 break-words text-xs leading-5 text-[#57534E] dark:text-stone-400">
+-            <span class="font-medium text-[#1C1917] dark:text-stone-200"><?= e($task['course']) ?></span>
+-            <span aria-hidden="true"> · </span><?= e($task['type']) ?>
+-        </p>
+-        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+-            <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
+-                  <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
+-                <?= csrf_field() ?>
+-                <input type="hidden" name="aksi" value="arsipkan">
+-                <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
+-                <button type="submit"
+-                        class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
+-                    Arsipkan
++    <div class="rounded-3xl border border-[#D6D3D1] bg-white p-4 text-[#1C1917] sm:p-6 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100
++                <?= $bisaKelolaTugas ? 'min-w-0 flex-1' : '' ?>">
++        <div class="mb-1 flex min-h-8 items-center justify-between gap-2">
++            <?php require __DIR__ . '/task-source-badge.php'; ?>
++            <?php if ($bisaKelolaTugas): ?>
++                <button type="button" data-task-more aria-controls="task-actions-<?= e($controlId) ?>"
++                        aria-expanded="false" aria-label="Aksi tugas <?= e($task['title']) ?>"
++                        class="grid size-11 shrink-0 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
++                    <?= icon('more', 'size-5') ?>
+                 </button>
+-            </form>
+-            <span
+-                class="tag task-deadline shrink-0"
+-                data-deadline-badge
+-                data-urgent="<?= in_array($deadlineLabel, ['Hari ini', 'Besok', '2 hari lagi']) ? 'true' : 'false' ?>"
+-                data-late="<?= $deadlineLabel === 'Terlambat' ? 'true' : 'false' ?>"
+-                data-done="<?= $task['status'] === 'done' ? 'true' : 'false' ?>"
+-            ><?= e($deadlineLabel) ?></span>
++            <?php endif; ?>
+         </div>
+-    </div>
+-
+-    <details class="mt-2" <?= (string) ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
+-        <summary class="flex min-h-11 items-start justify-between gap-4">
+-            <h2 class="text-lg font-semibold leading-7 tracking-tight">
+-                <?= e($task['title']) ?>
+-            </h2>
+-            <span class="details-arrow mt-1 shrink-0 text-[#57534E] transition-transform dark:text-stone-400">
+-                <?= icon('chevron', 'size-4') ?>
+-            </span>
+-        </summary>
+-        <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400">
+-            <?= e($task['description']) ?>
+-        </p>
+-        <p class="mt-2 text-xs leading-5 text-[#57534E] dark:text-stone-400">
+-            Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.
+-        </p>
+-    </details>
+-
+-    <div class="mt-3 flex flex-col items-stretch gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center dark:border-stone-800">
+-        <p class="flex items-center gap-2 text-xs text-[#57534E] dark:text-stone-400">
+-            <?= icon('calendar', 'size-4') ?>
+-            <time datetime="<?= e($deadline->format('Y-m-d\TH:i:s.vP')) ?>"><?= e(task_deadline_text($deadline)) ?></time>
+-        </p>
+-
+-        <form action="<?= e(url('tugas')) ?>" method="POST" data-task-status-form class="flex flex-wrap items-center gap-2 lg:ml-auto">
+-            <?= csrf_field() ?>
+-            <input type="hidden" name="aksi" value="status">
+-            <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
+-
+-            <label for="status-<?= e($task['id']) ?>" class="sr-only">
+-                Status tugas <?= e($task['title']) ?>
+-            </label>
+-            <div class="relative min-w-0 max-w-full flex-1 lg:flex-none">
+-                <select
+-                    id="status-<?= e($task['id']) ?>"
+-                    name="status"
+-                    data-task-status
+-                    <?= $user['class_active'] ? '' : 'disabled' ?>
+-                    aria-describedby="task-save-<?= e($task['id']) ?>"
+-                    class="block min-h-11 w-full appearance-none rounded-4xl border border-[#D6D3D1] bg-white py-2 pl-3 pr-9 text-xs lg:w-auto text-[#1C1917] dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+-                >
+-                    <option value="todo" <?= $task['status'] === 'todo' ? 'selected' : '' ?>>
+-                        Belum dikerjakan
+-                    </option>
+-                    <option value="doing" <?= $task['status'] === 'doing' ? 'selected' : '' ?>>
+-                        Sedang dikerjakan
+-                    </option>
+-                    <option value="done" <?= $task['status'] === 'done' ? 'selected' : '' ?>>
+-                        Selesai
+-                    </option>
+-                </select>
+-                <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#57534E] dark:text-stone-400">
+-                    <?= icon('chevron', 'size-4 rotate-90') ?>
+-                </span>
++        <div class="flex items-center justify-between gap-3">
++            <p class="min-w-0 break-words text-xs leading-5 text-[#57534E] dark:text-stone-400">
++                <span class="font-medium text-[#1C1917] dark:text-stone-200"><?= e($task['course'] ?? '-') ?></span>
++                <span aria-hidden="true"> · </span><?= e($task['type'] ?? '-') ?>
++            </p>
++            <div class="flex shrink-0 items-center gap-1 sm:gap-2">
++                <?php if ($bisaUbahTugas): ?>
++                    <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
++                          <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
++                        <?= csrf_field() ?>
++                        <input type="hidden" name="aksi" value="arsipkan">
++                        <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
++                        <input type="hidden" name="sumber" value="<?= e($task['sumber']) ?>">
++                        <button type="submit"
++                                class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
++                            Arsipkan
++                        </button>
++                    </form>
++                <?php endif; ?>
++                <span
++                    class="tag task-deadline shrink-0"
++                    data-deadline-badge
++                    <?= $deadlineLabel === '-' ? 'hidden' : '' ?>
++                    data-urgent="<?= in_array($deadlineLabel, ['Hari ini', 'Besok', '2 hari lagi']) ? 'true' : 'false' ?>"
++                    data-late="<?= $deadlineLabel === 'Terlambat' ? 'true' : 'false' ?>"
++                    data-done="<?= $task['status'] === 'done' ? 'true' : 'false' ?>"
++                ><?= e($deadlineLabel) ?></span>
+             </div>
++        </div>
+ 
+-            <button type="submit" data-task-save <?= $user['class_active'] ? '' : 'disabled' ?> class="inline-flex min-h-11 items-center justify-center rounded-4xl bg-[#EEECE9] px-4 text-xs font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
+-                Simpan
+-            </button>
+-            <span id="task-save-<?= e($task['id']) ?>" data-task-save-feedback hidden
+-                  class="text-xs text-[#57534E] data-[state=error]:text-[#B91C1C] dark:text-stone-400 dark:data-[state=error]:text-red-300"></span>
+-        </form>
++        <details class="mt-2" <?= !$tugasPribadi && ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
++            <summary class="flex min-h-11 items-start justify-between gap-4">
++                <h2 class="min-w-0 break-words text-lg font-semibold leading-7 tracking-tight">
++                    <?= e($task['title']) ?>
++                </h2>
++                <span class="details-arrow mt-1 shrink-0 text-[#57534E] transition-transform dark:text-stone-400">
++                    <?= icon('chevron', 'size-4') ?>
++                </span>
++            </summary>
++            <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($task['description'] ?? '-') ?></p>
++            <?php if (!$tugasPribadi): ?>
++                <p class="mt-2 text-xs leading-5 text-[#57534E] dark:text-stone-400">
++                    Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.
++                </p>
++            <?php endif; ?>
++        </details>
+ 
+-        <?php if ($user['role'] === 'admin' && $user['class_active']): ?>
+-            <div class="grid grid-cols-2 gap-2 lg:flex lg:items-center">
+-                <a
+-                    href="<?= e(url('admin/tugas', ['edit' => $task['id']])) ?>"
+-                    class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#D6D3D1] px-3 py-2 text-xs font-semibold text-[#57534E] transition hover:bg-[#EEECE9] lg:w-auto dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
+-                >
+-                    <?= icon('edit', 'size-4') ?> Edit
+-                </a>
++        <div class="mt-3 flex flex-col items-stretch gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center dark:border-stone-800">
++            <p class="flex items-center gap-2 text-xs text-[#57534E] dark:text-stone-400">
++                <?= icon('calendar', 'size-4') ?>
++                <?php if ($deadline !== null): ?>
++                    <time datetime="<?= e($deadline->format('Y-m-d\TH:i:s.vP')) ?>"><?= e(task_deadline_text($deadline)) ?></time>
++                <?php else: ?>
++                    <span>-</span>
++                <?php endif; ?>
++            </p>
+ 
+-                <form
+-                    action="<?= e(url('admin/tugas')) ?>"
+-                    method="POST"
+-                    onsubmit="return confirm('Yakin ingin menonaktifkan tugas ini? Tugas akan disembunyikan dari daftar.');"
+-                >
+-                    <?= csrf_field() ?>
+-                    <input type="hidden" name="aksi" value="nonaktifkan">
+-                    <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
++            <form action="<?= e(url('tugas')) ?>" method="POST" data-task-status-form class="flex flex-wrap items-center gap-2 lg:ml-auto">
++                <?= csrf_field() ?>
++                <input type="hidden" name="aksi" value="status">
++                <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
++                <input type="hidden" name="sumber" value="<?= e($task['sumber']) ?>">
+ 
+-                    <button
+-                        type="submit"
+-                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#B91C1C]/40 px-3 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-400/10"
++                <label for="status-<?= e($controlId) ?>" class="sr-only">
++                    Status tugas <?= e($task['title']) ?>
++                </label>
++                <div class="relative min-w-0 max-w-full flex-1 lg:flex-none">
++                    <select
++                        id="status-<?= e($controlId) ?>"
++                        name="status"
++                        data-task-status
++                        <?= $bisaUbahTugas ? '' : 'disabled' ?>
++                        aria-describedby="task-save-<?= e($controlId) ?>"
++                        class="block min-h-11 w-full appearance-none rounded-4xl border border-[#D6D3D1] bg-white py-2 pl-3 pr-9 text-xs lg:w-auto text-[#1C1917] dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                     >
+-                        <?= icon('trash', 'size-4') ?> Hapus
+-                    </button>
+-                </form>
+-            </div>
+-        <?php endif; ?>
++                        <option value="todo" <?= $task['status'] === 'todo' ? 'selected' : '' ?>>
++                            Belum dikerjakan
++                        </option>
++                        <option value="doing" <?= $task['status'] === 'doing' ? 'selected' : '' ?>>
++                            Sedang dikerjakan
++                        </option>
++                        <option value="done" <?= $task['status'] === 'done' ? 'selected' : '' ?>>
++                            Selesai
++                        </option>
++                    </select>
++                    <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#57534E] dark:text-stone-400">
++                        <?= icon('chevron', 'size-4 rotate-90') ?>
++                    </span>
++                </div>
++
++                <button type="submit" data-task-save <?= $bisaUbahTugas ? '' : 'disabled' ?> class="inline-flex min-h-11 items-center justify-center rounded-4xl bg-[#EEECE9] px-4 text-xs font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
++                    Simpan
++                </button>
++                <span id="task-save-<?= e($controlId) ?>" data-task-save-feedback hidden
++                      class="text-xs text-[#57534E] data-[state=error]:text-[#B91C1C] dark:text-stone-400 dark:data-[state=error]:text-red-300"></span>
++            </form>
++        </div>
+     </div>
+-</article>
+\ No newline at end of file
++    <?php if ($bisaKelolaTugas): ?>
++        <?php
++        $editPage = $tugasPribadi ? 'tugas-pribadi' : 'admin/tugas';
++        $hapusPage = $tugasPribadi ? 'tugas' : 'admin/tugas';
++        $hapusAksi = $tugasPribadi ? 'hapus-pribadi' : 'nonaktifkan';
++        $hapusPesan = $tugasPribadi
++            ? 'Hapus tugas pribadi ini secara permanen?'
++            : 'Yakin ingin menonaktifkan tugas ini? Tugas akan disembunyikan dari daftar.';
++        ?>
++        <div id="task-actions-<?= e($controlId) ?>" data-task-actions role="group" aria-label="Aksi tugas" hidden
++             class="flex w-14 shrink-0 flex-col sm:w-16 items-center justify-center gap-2 rounded-3xl border border-[#D6D3D1] bg-white px-1 py-3 dark:border-stone-800 dark:bg-stone-900">
++            <button type="button" aria-label="Bintang belum tersedia" disabled
++                    class="grid size-11 place-items-center rounded-full text-stone-500 opacity-50 dark:text-stone-400">
++                <?= icon('star', 'size-4') ?>
++            </button>
++            <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="Edit tugas"
++               class="grid size-11 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
++                <?= icon('edit', 'size-4') ?>
++            </a>
++            <form action="<?= e(url($hapusPage)) ?>" method="POST"
++                  onsubmit="return confirm('<?= e($hapusPesan) ?>');">
++                <?= csrf_field() ?>
++                <input type="hidden" name="aksi" value="<?= e($hapusAksi) ?>">
++                <?php if ($tugasPribadi): ?>
++                    <input type="hidden" name="sumber" value="pribadi">
++                <?php endif; ?>
++                <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
++                <button type="submit" aria-label="Hapus tugas"
++                        class="grid size-11 place-items-center rounded-full text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
++                    <?= icon('trash', 'size-4') ?>
++                </button>
++            </form>
++        </div>
++    <?php endif; ?>
++</article>
+diff --git a/app/helpers.php b/app/helpers.php
+index 2278172..4be27af 100644
+--- a/app/helpers.php
++++ b/app/helpers.php
+@@ -111,4 +111,7 @@ function date_id(string $date, bool $year = false): string
+ 
+-function task_deadline_at(array $task): DateTimeImmutable
++function task_deadline_at(array $task): ?DateTimeImmutable
+ {
++    if (empty($task['deadline_at']) && empty($task['deadline'])) {
++        return null;
++    }
+     $zone = new DateTimeZone('Asia/Jakarta');
+@@ -130,2 +133,5 @@ function deadline_label(array $task): string
+     $deadline = task_deadline_at($task);
++    if ($deadline === null) {
++        return '-';
++    }
+     $now = new DateTimeImmutable('now', $deadline->getTimezone());
+@@ -165,2 +171,4 @@ function icon(string $name, string $class = 'size-5'): string
+         'plus' => '<path d="M12 5v14M5 12h14"/>',
++        'more' => '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
++        'star' => '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+         'edit' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/>',
+diff --git a/app/pages/arsip.php b/app/pages/arsip.php
+index 8609397..667e822 100644
+--- a/app/pages/arsip.php
++++ b/app/pages/arsip.php
+@@ -22,2 +22,3 @@ if (is_post()) {
+     $id = filter_var(post_str('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
++    $sumber = $_POST['sumber'] ?? 'kelas';
+     if (!csrf_verify()) {
+@@ -25,3 +26,3 @@ if (is_post()) {
+         $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+-    } elseif (post_str('aksi') !== 'pulihkan' || $id === false) {
++    } elseif (post_str('aksi') !== 'pulihkan' || $id === false || ($arsipTugas && !in_array($sumber, ['kelas', 'pribadi'], true))) {
+         http_response_code(422);
+@@ -30,5 +31,7 @@ if (is_post()) {
+         try {
+-            $berhasil = $arsipTugas
+-                ? tugas_set_arsip($idUser, $kelasId, $id, false)
+-                : pengumuman_set_arsip($id, $kelasId, $idUser, false);
++            $berhasil = match (true) {
++                !$arsipTugas => pengumuman_set_arsip($id, $kelasId, $idUser, false),
++                $sumber === 'pribadi' => tugas_pribadi_set_arsip($idUser, $id, false),
++                default => tugas_set_arsip($idUser, $kelasId, $id, false),
++            };
+             if ($berhasil) {
+@@ -47,3 +50,8 @@ $galatMuat = '';
+ try {
+-    $items = $arsipTugas ? tugas_arsip_daftar($idUser, $kelasId) : pengumuman_daftar($kelasId, true);
++    if ($arsipTugas) {
++        $items = array_merge(tugas_arsip_daftar($idUser, $kelasId), tugas_pribadi_daftar($idUser, $kelasId, true));
++        usort($items, static fn (array $a, array $b): int => strcmp($b['diarsipkan_at'], $a['diarsipkan_at']));
++    } else {
++        $items = pengumuman_daftar($kelasId, true);
++    }
+ } catch (Throwable $e) {
+diff --git a/app/pages/tugas.php b/app/pages/tugas.php
+index 114a862..a75c3cc 100644
+--- a/app/pages/tugas.php
++++ b/app/pages/tugas.php
+@@ -7,6 +7,6 @@
+  *   2. aksi POST  : ubah status progres atau arsipkan tugas sendiri
+- *   3. muat data  : daftar tugas kelas + hitungan ringkasan
++ *   3. muat data  : daftar tugas kelas dan pribadi + hitungan ringkasan
+  *   4. render HTML
+  *
+- * Semua SQL ada di app/tugas.php.
++ * SQL tugas dikelola oleh app/tugas.php dan app/tugas_pribadi.php.
+  */
+@@ -47,2 +47,4 @@ $idUser = (int) $user['id_user'];
+ $kelasId = (int) $user['id_kelas'];
++$isAdmin = ($user['role'] ?? '') === 'admin';
++$bisaUbahTugas = $user['class_active'];
+ 
+@@ -53,2 +55,5 @@ $pesanOk = [
+     'arsip' => 'Tugas dipindahkan ke Arsip.',
++    'pribadi-baru' => 'Tugas pribadi ditambahkan.',
++    'pribadi-edit' => 'Tugas pribadi diperbarui.',
++    'pribadi-hapus' => 'Tugas pribadi dihapus.',
+ ];
+@@ -63,2 +68,5 @@ if (is_post()) {
+     $kodeError = 422;
++    $aksi = post_str('aksi');
++    $sumber = $_POST['sumber'] ?? 'kelas';
++    $idTugas = filter_var(post_str('id_tugas'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+     try {
+@@ -68,5 +76,21 @@ if (is_post()) {
+ 
+-        } elseif (post_str('aksi') === 'arsipkan') {
+-            $idTugas = filter_var(post_str('id_tugas'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+-            if ($idTugas !== false && tugas_set_arsip($idUser, $kelasId, $idTugas, true)) {
++        } elseif (!in_array($sumber, ['kelas', 'pribadi'], true) || $idTugas === false) {
++            $error = 'Pilihan tugas tidak valid.';
++
++        } elseif ($sumber === 'pribadi' && !tugas_pribadi_tersedia()) {
++            $kodeError = 503;
++            $error = 'Tugas pribadi belum tersedia.';
++
++        } elseif ($aksi === 'hapus-pribadi' && $sumber === 'pribadi') {
++            if (tugas_pribadi_hapus($idUser, $idTugas)) {
++                redirect(url('tugas', ['ok' => 'pribadi-hapus']));
++            }
++            $kodeError = 404;
++            $error = 'Tugas pribadi tidak ditemukan.';
++
++        } elseif ($aksi === 'arsipkan') {
++            $berhasil = $sumber === 'pribadi'
++                ? tugas_pribadi_set_arsip($idUser, $idTugas, true)
++                : tugas_set_arsip($idUser, $kelasId, $idTugas, true);
++            if ($berhasil) {
+                 if ($ajaxStatus) {
+@@ -77,10 +101,6 @@ if (is_post()) {
+             $kodeError = 404;
+-            $error = 'Tugas selesai yang ingin diarsipkan tidak ditemukan di kelasmu.';
++            $error = 'Tugas selesai yang ingin diarsipkan tidak ditemukan.';
+ 
+-        } elseif (post_str('aksi') === 'status') {
+-            $idTugasRaw = post_str('id_tugas');
++        } elseif ($aksi === 'status') {
+             $status = post_str('status');
+-            $idValid = ctype_digit($idTugasRaw) && strlen($idTugasRaw) <= 18 ? (int) $idTugasRaw : 0;
+-
+-            // progres_set() memvalidasi status dan kepemilikan tugas.
+             if (!in_array($status, ['todo', 'doing', 'done'], true)) {
+@@ -91,3 +111,5 @@ if (is_post()) {
+                 try {
+-                    $berhasil = progres_set($idUser, $idValid, $status);
++                    $berhasil = $sumber === 'pribadi'
++                        ? tugas_pribadi_set_status($idUser, $idTugas, $status)
++                        : progres_set($idUser, $idTugas, $status);
+                 } finally {
+@@ -99,6 +121,6 @@ if (is_post()) {
+                     $kodeError = 404;
+-                    $error = 'Tugas tidak ditemukan di kelasmu.';
++                    $error = 'Tugas tidak ditemukan.';
+                 } else {
+                     if ($ajaxStatus) {
+-                        $balasStatus(200, ['ok' => true, 'id_tugas' => (string) $idValid, 'status' => $status,
++                        $balasStatus(200, ['ok' => true, 'id_tugas' => (string) $idTugas, 'sumber' => $sumber, 'status' => $status,
+                             'message' => 'Status tugas diperbarui.']);
+@@ -107,3 +129,4 @@ if (is_post()) {
+                     if ($status === 'done') {
+-                        $query['konfirmasi_arsip'] = $idValid;
++                        $query['konfirmasi_arsip'] = $idTugas;
++                        $query['sumber'] = $sumber;
+                     }
+@@ -130,5 +153,11 @@ $tasks = [];
+ $galatMuat = '';
++$adaTugasPribadi = false;
+ 
+ try {
+-    $tasks = tugas_daftar($idUser, $kelasId);
++    $adaTugasPribadi = tugas_pribadi_tersedia();
++    $tasks = array_merge(tugas_daftar($idUser, $kelasId), tugas_pribadi_daftar($idUser, $kelasId));
++    usort($tasks, static fn (array $a, array $b): int =>
++        ($a['deadline_at'] === null) <=> ($b['deadline_at'] === null)
++        ?: strcmp((string) $a['deadline_at'], (string) $b['deadline_at'])
++    );
+ } catch (Throwable $e) {
+@@ -138,6 +167,7 @@ try {
+ 
+-$konfirmasiId = $okKey === 'status' ? ($_GET['konfirmasi_arsip'] ?? '') : '';
++$konfirmasiId = $bisaUbahTugas && $okKey === 'status' ? ($_GET['konfirmasi_arsip'] ?? '') : '';
++$konfirmasiSumber = $_GET['sumber'] ?? 'kelas';
+ $konfirmasiTugas = null;
+ foreach ($tasks as $task) {
+-    if ($task['status'] === 'done' && (string) $task['id'] === $konfirmasiId) {
++    if ($task['status'] === 'done' && (string) $task['id'] === $konfirmasiId && $task['sumber'] === $konfirmasiSumber) {
+         $konfirmasiTugas = $task;
+@@ -148,3 +178,3 @@ foreach ($tasks as $task) {
+ $taskCounts = tugas_hitung($tasks);
+-$courseNames = array_values(array_unique(array_column($tasks, 'course')));
++$courseNames = array_values(array_unique(array_filter(array_column($tasks, 'course'))));
+ ?>
+@@ -164,7 +194,15 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+                 </h1>
+-                <?php if ($user['role'] === 'admin' && $user['class_active']): ?>
+-                    <a href="<?= e(url('admin/tugas')) ?>" class="button page-add" aria-label="Tambah tugas">
+-                        <?= icon('plus', 'page-add-icon') ?>
+-                        <span class="page-add-label">Tambah tugas</span>
+-                    </a>
++                <?php if ($bisaUbahTugas): ?>
++                    <div class="hidden flex-wrap gap-2 lg:flex">
++                        <?php if ($adaTugasPribadi): ?>
++                            <a href="<?= e(url('tugas-pribadi')) ?>" class="button button-secondary">
++                                <?= icon('plus', 'size-4') ?> Tugas pribadi
++                            </a>
++                        <?php endif; ?>
++                        <?php if ($isAdmin): ?>
++                            <a href="<?= e(url('admin/tugas')) ?>" class="button">
++                                <?= icon('plus', 'size-4') ?> Tugas kelas
++                            </a>
++                        <?php endif; ?>
++                    </div>
+                 <?php endif; ?>
+@@ -180,2 +218,3 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+                         <input type="hidden" name="id_tugas" value="<?= e($konfirmasiTugas['id']) ?>">
++                        <input type="hidden" name="sumber" value="<?= e($konfirmasiTugas['sumber']) ?>">
+                         <a href="<?= e(url('tugas')) ?>" class="button button-secondary">Tidak</a>
+@@ -198,3 +237,3 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+ 
+-            <div class="mt-5 mb-3 flex items-center justify-between gap-2">
++            <div class="mt-5 mb-3 flex flex-wrap items-center justify-between gap-2">
+                 <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
+@@ -202,3 +241,10 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+                 </p>
+-                <div class="flex min-w-0 gap-2">
++                <div class="flex min-w-0 flex-wrap items-center gap-2">
++                    <?php if ($adaTugasPribadi): ?>
++                        <select id="task-source-filter" class="filter-tab px-3!" aria-label="Sumber tugas">
++                            <option value="">Semua sumber</option>
++                            <option value="pribadi">Pribadi</option>
++                            <option value="kelas">Kelas</option>
++                        </select>
++                    <?php endif; ?>
+                     <button id="course-picker" type="button" class="filter-tab min-w-0 max-w-36 px-3!"
+@@ -233,3 +279,5 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+                     <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
+-                        Tugas dari admin kelas akan muncul di sini.
++                        <?= $bisaUbahTugas && $adaTugasPribadi
++                            ? 'Tambah tugas pribadi dengan tombol +.'
++                            : 'Tugas dari admin kelas akan muncul di sini.' ?>
+                     </p>
+@@ -244,3 +292,3 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+                 <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
+-                    Coba status atau mata kuliah lainnya.
++                    Coba ganti filter tugas.
+                 </p>
+@@ -250,2 +298,23 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+             </div>
++            <?php if ($bisaUbahTugas && ($adaTugasPribadi || $isAdmin)): ?>
++                <div class="fixed right-5 bottom-[calc(5.5rem_+_env(safe-area-inset-bottom,0px))] z-30 lg:hidden">
++                    <?php $fabClass = 'grid size-12 place-items-center rounded-full bg-[#7CCF00] text-[#1E240E] shadow-lg'; ?>
++                    <?php if ($isAdmin && $adaTugasPribadi): ?>
++                        <details class="relative">
++                            <summary class="<?= e($fabClass) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="Tambah tugas">
++                                <?= icon('plus') ?>
++                            </summary>
++                            <div class="absolute right-0 bottom-full mb-2 grid w-44 gap-1 rounded-2xl border border-[#D6D3D1] bg-white p-1.5 shadow-xl dark:border-stone-700 dark:bg-stone-900">
++                                <a href="<?= e(url('tugas-pribadi')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800">Tugas pribadi</a>
++                                <a href="<?= e(url('admin/tugas')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800">Tugas kelas</a>
++                            </div>
++                        </details>
++                    <?php else: ?>
++                        <?php $tambahUrl = $adaTugasPribadi ? url('tugas-pribadi') : url('admin/tugas'); ?>
++                        <a href="<?= e($tambahUrl) ?>" class="<?= e($fabClass) ?>" aria-label="<?= $adaTugasPribadi ? 'Tambah tugas pribadi' : 'Tambah tugas kelas' ?>">
++                            <?= icon('plus') ?>
++                        </a>
++                    <?php endif; ?>
++                </div>
++            <?php endif; ?>
+             <p id="task-feedback" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
+@@ -290,2 +359,2 @@ $courseNames = array_values(array_unique(array_column($tasks, 'course')));
+ </body>
+-</html>
+\ No newline at end of file
++</html>
+diff --git a/app/tugas.php b/app/tugas.php
+index 0c12471..374de51 100644
+--- a/app/tugas.php
++++ b/app/tugas.php
+@@ -40,6 +40,5 @@ function tugas_daftar(int $idUser, int $kelasId): array
+ 
+-    $labelJenis = ['tugas' => 'Tugas', 'praktikum' => 'Praktikum', 'proyek' => 'Proyek'];
+-
+     return array_map(fn (array $b): array => [
+         'id'          => (int) $b['id_tugas'],
++        'sumber'      => 'kelas',
+         'title'       => $b['judul_tugas'],
+@@ -47,3 +46,3 @@ function tugas_daftar(int $idUser, int $kelasId): array
+         'code'        => '',
+-        'type'        => $labelJenis[$b['jenis_tugas']] ?? $b['jenis_tugas'],
++        'type'        => tugas_label_jenis($b['jenis_tugas']),
+         'description' => $b['deskripsi'],
+@@ -55,4 +54,10 @@ function tugas_daftar(int $idUser, int $kelasId): array
+ 
++function tugas_label_jenis(?string $jenis): ?string
++{
++    $labels = ['tugas' => 'Tugas', 'praktikum' => 'Praktikum', 'proyek' => 'Proyek'];
++    return $jenis === null ? null : ($labels[$jenis] ?? $jenis);
++}
++
+ /**
+- * Hitung tugas aktif milik kelas untuk pengguna yang sedang login.
++ * Hitung tugas kelas dan pribadi yang aktif untuk pengguna yang sedang login.
+  *
+@@ -63,4 +68,12 @@ function tugas_jumlah_aktif(int $idUser, int $kelasId): int
+ {
++    $tambahan = '';
++    $params = ['user' => $idUser, 'kelas' => $kelasId];
++    if (tugas_pribadi_tersedia()) {
++        $tambahan = " + (SELECT COUNT(*) FROM tugas_pribadi
++            WHERE id_user = :pemilik AND diarsipkan_at IS NULL AND status IN ('todo', 'doing'))";
++        $params['pemilik'] = $idUser;
++    }
++
+     $hasil = db_one(
+-        "SELECT COUNT(*) AS jumlah
++        "SELECT COUNT(*) $tambahan AS jumlah
+          FROM tugas AS t
+@@ -73,3 +86,3 @@ function tugas_jumlah_aktif(int $idUser, int $kelasId): int
+            AND COALESCE(p.status, 'todo') IN ('todo', 'doing')",
+-        ['user' => $idUser, 'kelas' => $kelasId]
++        $params
+     );
+@@ -104,3 +117,3 @@ function tugas_hitung(array $tasks): array
+             $hitung['active']++;
+-            if ($task['deadline'] <= $batasMendesak) {
++            if (!empty($task['deadline']) && $task['deadline'] <= $batasMendesak) {
+                 $hitung['priority']++;
+@@ -158,3 +171,4 @@ function tugas_arsip_daftar(int $idUser, int $kelasId): array
+     return db_all(
+-        "SELECT id_tugas AS id, judul_tugas AS title, deskripsi AS description, nama_matkul AS course,
++        "SELECT id_tugas AS id, 'kelas' AS sumber, judul_tugas AS title, deskripsi AS description,
++                nama_matkul AS course, diarsipkan_at,
+                 to_char(deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS deadline_at
+@@ -183 +197,3 @@ function tugas_set_arsip(int $idUser, int $kelasId, int $idTugas, bool $arsip):
+ }
++
++require_once __DIR__ . '/tugas_pribadi.php';
+diff --git a/docs/INSTALL.sql b/docs/INSTALL.sql
+index 79c53c0..88b4219 100644
+--- a/docs/INSTALL.sql
++++ b/docs/INSTALL.sql
+@@ -53 +53,2 @@ COMMIT;
+ \ir PAI_PERSONALIZATION.sql
++\ir TUGAS_PRIBADI.sql
+diff --git a/index.php b/index.php
+index 6809dd2..415eb6f 100644
+--- a/index.php
++++ b/index.php
+@@ -2,3 +2,3 @@
+ // URL lama tetap didukung. File di app/pages/ juga bisa dibuka langsung.
+-$pages = ['', 'home', 'dashboard', 'tugas', 'jadwal', 'pengumuman', 'arsip', 'anggota', 'pengaturan', 'login', 'register', 'lupa-password', 'reset-password', 'gabung', 'not-found'];
++$pages = ['', 'home', 'dashboard', 'tugas', 'tugas-pribadi', 'jadwal', 'pengumuman', 'arsip', 'anggota', 'pengaturan', 'login', 'register', 'lupa-password', 'reset-password', 'gabung', 'not-found'];
+ $page = $_GET['page'] ?? '';
+diff --git a/public/assets/js/app.js b/public/assets/js/app.js
+index 6fbc0f2..0e0ffff 100644
+--- a/public/assets/js/app.js
++++ b/public/assets/js/app.js
+@@ -35,7 +35,10 @@
+         const done = isDone(item);
+-        const late = !done && now > deadlineTime(item);
++        const deadline = deadlineTime(item);
++        const hasDeadline = Number.isFinite(deadline);
++        const late = !done && hasDeadline && now > deadline;
+         const calendarLabel = ['Hari ini', 'Besok'][days] ?? `${days} hari lagi`;
+ 
+-        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : calendarLabel;
+-        badge.dataset.urgent = String(!done && !late && days >= 0 && days <= 2);
++        badge.hidden = !done && !hasDeadline;
++        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : (hasDeadline ? calendarLabel : '-');
++        badge.dataset.urgent = String(!done && hasDeadline && !late && days >= 0 && days <= 2);
+         badge.dataset.late = String(late);
+@@ -57,2 +60,3 @@
+         const cards = all('[data-task-card]');
++        const sourcePicker = one('#task-source-filter');
+         const archiveDialog = one('#task-archive-dialog');
+@@ -80,4 +84,6 @@
+             let visible = 0;
++            const source = sourcePicker?.value ?? '';
+             for (const card of cards) {
+-                card.hidden = (statusFilter === 'unfinished' && isDone(card))
++                card.hidden = (source !== '' && source !== card.dataset.taskScope)
++                    || (statusFilter === 'unfinished' && isDone(card))
+                     || (statusFilter === 'done' && !isDone(card))
+@@ -115,2 +121,39 @@
+ 
++        for (const card of all('[data-task-swipe]')) {
++            const more = card.querySelector('[data-task-more]');
++            const panel = card.querySelector('[data-task-actions]');
++            const setActionsOpen = (open) => {
++                const restoreFocus = !open && panel.contains(document.activeElement);
++                panel.hidden = !open;
++                more.setAttribute('aria-expanded', String(open));
++                if (restoreFocus) more.focus({ preventScroll: true });
++            };
++
++            more.addEventListener('click', (event) => {
++                const open = panel.hidden;
++                setActionsOpen(open);
++                if (open && event.detail === 0) panel.querySelector('a')?.focus({ preventScroll: true });
++            });
++            card.addEventListener('keydown', (event) => {
++                if (event.key === 'Escape' && !panel.hidden) setActionsOpen(false);
++            });
++
++            // Geser kiri untuk membuka panel dan kanan untuk menutupnya.
++            let swipeStart = null;
++            card.addEventListener('touchstart', (event) => {
++                swipeStart = event.touches.length === 1 ? event.touches[0] : null;
++            }, { passive: true });
++            card.addEventListener('touchend', (event) => {
++                const start = swipeStart;
++                swipeStart = null;
++                const end = event.changedTouches[0];
++                if (!start || !end || end.identifier !== start.identifier || event.touches.length > 0) return;
++                const dx = end.clientX - start.clientX;
++                const dy = end.clientY - start.clientY;
++                if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
++                setActionsOpen(dx < 0);
++            }, { passive: true });
++            card.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
++        }
++
+         // Simpan langsung saat dropdown berubah, tanpa mengganti halaman.
+@@ -124,2 +167,4 @@
+                 if (!form || !select || !save || !feedback) continue;
++                save.hidden = true;
++                if (select.disabled) continue;
+                 let saving = false;
+@@ -156,3 +201,4 @@
+                         }
+-                        if (result.status !== requested || result.id_tugas !== card.dataset.taskId) {
++                        if (result.status !== requested || result.id_tugas !== card.dataset.taskId
++                            || (result.sumber ?? 'kelas') !== (card.dataset.taskScope ?? 'kelas')) {
+                             throw new Error('Respons status tidak sesuai. Muat ulang halaman untuk memeriksa progres.');
+@@ -163,5 +209,4 @@
+                         applyFilters();
+-                        // Daftar kartu memuat seluruh tugas kelas, bukan hanya hasil filter.
+                         const active = cards.filter((item) => !isDone(item)).length;
+-                        for (const counter of all('[data-count="active"]')) counter.textContent = String(active);
++                        for (const counter of all('[data-sidebar-task-count]')) counter.textContent = String(active);
+                         feedback.hidden = true;
+@@ -196,3 +241,2 @@
+                 select.addEventListener('change', () => void persist());
+-                save.hidden = true;
+             }
+@@ -200,2 +244,3 @@
+ 
++        sourcePicker?.addEventListener('change', applyFilters);
+         one('#status-filter')?.addEventListener('click', () => {
+@@ -222,3 +267,10 @@
+         const sortTasks = () => {
+-            cards.sort((a, b) => (latestFirst ? -1 : 1) * (deadlineTime(a) - deadlineTime(b)));
++            cards.sort((a, b) => {
++                const timeA = deadlineTime(a);
++                const timeB = deadlineTime(b);
++                // Tugas tanpa deadline selalu di bawah dalam kedua urutan.
++                if (!Number.isFinite(timeA)) return Number.isFinite(timeB) ? 1 : 0;
++                if (!Number.isFinite(timeB)) return -1;
++                return (latestFirst ? -1 : 1) * (timeA - timeB);
++            });
+             one('#task-list')?.append(...cards);
+@@ -240,2 +292,3 @@
+             courseFilter = '';
++            if (sourcePicker) sourcePicker.value = '';
+             applyFilters();
+diff --git a/public/index.php b/public/index.php
+index a8e6776..85d1e95 100644
+--- a/public/index.php
++++ b/public/index.php
+@@ -25,2 +25,3 @@ $pages = [
+     '/app/pages/tugas.php',
++    '/app/pages/tugas-pribadi.php',
+     '/app/pages/jadwal.php',

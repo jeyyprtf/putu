@@ -1,3 +1,15 @@
+<?php
+// Nilai dialog dikirim oleh halaman admin yang memuat komponen ini.
+$judulHapus = $judulHapus ?? null;
+$detailHapus = $detailHapus ?? null;
+$formUrl = $formUrl ?? null;
+$listUrl = $listUrl ?? null;
+$error = $error ?? '';
+
+if ($judulHapus === null || $detailHapus === null || $formUrl === null || $listUrl === null) {
+    throw new LogicException('Data dialog hapus belum lengkap.');
+}
+?>
 <div data-dialog-fragment>
     <h2 id="putu-dialog-title" tabindex="-1" class="mb-3 text-2xl font-semibold tracking-tight"><?= e($judulHapus) ?></h2>
     <p class="text-sm text-[#44403C] dark:text-stone-300"><?= e($detailHapus) ?></p>

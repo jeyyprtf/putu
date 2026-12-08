@@ -33,11 +33,14 @@
         if (!badge) return;
         const days = daysUntil(item.dataset.deadline, today);
         const done = isDone(item);
-        const late = !done && now > deadlineTime(item);
+        const deadline = deadlineTime(item);
+        const hasDeadline = Number.isFinite(deadline);
+        const late = !done && hasDeadline && now > deadline;
         const calendarLabel = ['Hari ini', 'Besok'][days] ?? `${days} hari lagi`;
 
-        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : calendarLabel;
-        badge.dataset.urgent = String(!done && !late && days >= 0 && days <= 2);
+        badge.hidden = !done && !hasDeadline;
+        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : (hasDeadline ? calendarLabel : '-');
+        badge.dataset.urgent = String(!done && hasDeadline && !late && days >= 0 && days <= 2);
         badge.dataset.late = String(late);
         badge.dataset.done = String(done);
     };
@@ -46,15 +49,18 @@
     // Progres disimpan ke database melalui form POST (AJAX jika tersedia).
     const taskList = one('#task-list');
     if (taskList) {
-        const statusModes = ['all', 'unfinished', 'done'];
-        const statusLabels = { all: 'Semua', unfinished: 'Belum', done: 'Selesai' };
-        const statusNames = { all: 'Semua', unfinished: 'Belum selesai', done: 'Selesai' };
-        let statusFilter = new URLSearchParams(location.search).get('status');
-        if (statusFilter === 'todo' || statusFilter === 'doing') statusFilter = 'unfinished';
-        if (!statusModes.includes(statusFilter)) statusFilter = 'all';
-        let courseFilter = '';
-        let latestFirst = false;
         const cards = all('[data-task-card]');
+        const sourcePicker = one('#task-source-filter');
+        const coursePicker = one('#task-course-filter');
+        const statusPicker = one('#task-status-filter');
+        const sortPicker = one('#task-sort');
+        const filterButton = one('#task-filter-toggle');
+        const filterPanel = one('#task-filter-panel');
+        const filterCount = filterButton?.querySelector('[data-task-filter-count]');
+        const statusQuery = new URLSearchParams(location.search).get('status');
+        if (statusPicker && statusQuery === 'done') statusPicker.value = 'done';
+        if (statusPicker && ['unfinished', 'todo', 'doing'].includes(statusQuery)) statusPicker.value = 'unfinished';
+
         const archiveDialog = one('#task-archive-dialog');
         const archiveQueue = [];
         let archiveFormInDialog = null;
@@ -77,41 +83,68 @@
         });
 
         const applyFilters = () => {
+            const source = sourcePicker?.value ?? '';
+            const course = coursePicker?.value ?? '';
+            const status = statusPicker?.value ?? 'all';
             let visible = 0;
             for (const card of cards) {
-                card.hidden = (statusFilter === 'unfinished' && isDone(card))
-                    || (statusFilter === 'done' && !isDone(card))
-                    || (courseFilter !== '' && card.dataset.course !== courseFilter);
+                card.hidden = (source !== '' && source !== card.dataset.taskScope)
+                    || (status === 'unfinished' && isDone(card))
+                    || (status === 'done' && !isDone(card))
+                    || (course !== '' && course !== card.dataset.course);
                 if (!card.hidden) visible++;
-            }
-
-            const button = one('#status-filter');
-            if (button) {
-                button.dataset.status = statusFilter;
-                button.querySelector('[data-status-label]').textContent = statusLabels[statusFilter];
-                const next = statusModes[(statusModes.indexOf(statusFilter) + 1) % statusModes.length];
-                const label = `Status: ${statusNames[statusFilter]}. Ganti ke ${statusNames[next]}.`;
-                button.setAttribute('aria-label', label);
-                button.title = label;
-            }
-
-            for (const option of all('[data-course-filter]')) option.setAttribute('aria-pressed', String(option.dataset.courseFilter === courseFilter));
-
-            const coursePicker = one('#course-picker');
-            if (coursePicker) {
-                coursePicker.querySelector('[data-course-label]').textContent = courseFilter || 'Matkul';
-                coursePicker.dataset.active = String(courseFilter !== '');
-                const label = `Mata kuliah: ${courseFilter || 'Semua'}. Pilih mata kuliah.`;
-                coursePicker.setAttribute('aria-label', label);
-                coursePicker.title = label;
             }
 
             const count = one('#task-result [data-task-count]');
             if (count) count.textContent = String(visible);
-            if (one('#tasks-empty')) {
-                one('#tasks-empty').hidden = cards.length === 0 || visible !== 0;
+            const empty = one('#tasks-empty');
+            if (empty) empty.hidden = cards.length === 0 || visible !== 0;
+
+            if (filterButton && filterCount) {
+                const active = [source !== '', course !== '', status !== 'all', sortPicker?.value === 'latest']
+                    .filter(Boolean).length;
+                filterCount.textContent = String(active);
+                filterCount.hidden = active === 0;
+                filterButton.setAttribute('aria-label', active ? `Filter tugas, ${active} pengaturan aktif` : 'Filter tugas');
             }
         };
+
+        for (const card of all('[data-task-swipe]')) {
+            const more = card.querySelector('[data-task-more]');
+            const panel = card.querySelector('[data-task-actions]');
+            const setActionsOpen = (open) => {
+                const restoreFocus = !open && panel.contains(document.activeElement);
+                panel.hidden = !open;
+                more.setAttribute('aria-expanded', String(open));
+                if (restoreFocus) more.focus({ preventScroll: true });
+            };
+
+            more.addEventListener('click', (event) => {
+                const open = panel.hidden;
+                setActionsOpen(open);
+                if (open && event.detail === 0) panel.querySelector('a')?.focus({ preventScroll: true });
+            });
+            card.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !panel.hidden) setActionsOpen(false);
+            });
+
+            // Geser kiri untuk membuka panel dan kanan untuk menutupnya.
+            let swipeStart = null;
+            card.addEventListener('touchstart', (event) => {
+                swipeStart = event.touches.length === 1 ? event.touches[0] : null;
+            }, { passive: true });
+            card.addEventListener('touchend', (event) => {
+                const start = swipeStart;
+                swipeStart = null;
+                const end = event.changedTouches[0];
+                if (!start || !end || end.identifier !== start.identifier || event.touches.length > 0) return;
+                const dx = end.clientX - start.clientX;
+                const dy = end.clientY - start.clientY;
+                if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+                setActionsOpen(dx < 0);
+            }, { passive: true });
+            card.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
+        }
 
         // Simpan langsung saat dropdown berubah, tanpa mengganti halaman.
         // Form POST biasa tetap tersedia sebagai fallback tanpa JavaScript/fetch.
@@ -122,6 +155,8 @@
                 const save = form?.querySelector('[data-task-save]');
                 const feedback = form?.querySelector('[data-task-save-feedback]');
                 if (!form || !select || !save || !feedback) continue;
+                save.hidden = true;
+                if (select.disabled) continue;
                 let saving = false;
                 const report = (message, state) => {
                     feedback.textContent = message;
@@ -154,16 +189,16 @@
                         if (!response.ok || result.ok !== true) {
                             throw new Error(result.message || 'Status gagal disimpan. Coba lagi.');
                         }
-                        if (result.status !== requested || result.id_tugas !== card.dataset.taskId) {
+                        if (result.status !== requested || result.id_tugas !== card.dataset.taskId
+                            || (result.sumber ?? 'kelas') !== (card.dataset.taskScope ?? 'kelas')) {
                             throw new Error('Respons status tidak sesuai. Muat ulang halaman untuk memeriksa progres.');
                         }
                         card.dataset.status = result.status;
                         select.value = result.status;
                         updateBadge(card);
                         applyFilters();
-                        // Daftar kartu memuat seluruh tugas kelas, bukan hanya hasil filter.
                         const active = cards.filter((item) => !isDone(item)).length;
-                        for (const counter of all('[data-count="active"]')) counter.textContent = String(active);
+                        for (const counter of all('[data-sidebar-task-count]')) counter.textContent = String(active);
                         feedback.hidden = true;
                         feedback.textContent = '';
                         delete feedback.dataset.state;
@@ -194,52 +229,55 @@
                     void persist();
                 });
                 select.addEventListener('change', () => void persist());
-                save.hidden = true;
             }
         }
 
-        one('#status-filter')?.addEventListener('click', () => {
-            statusFilter = statusModes[(statusModes.indexOf(statusFilter) + 1) % statusModes.length];
-            applyFilters();
-        });
-
-        for (const button of all('[data-course-filter]')) button.addEventListener('click', () => {
-            courseFilter = button.dataset.courseFilter;
-            applyFilters();
-            one('#course-drawer').close();
-        });
-
-        const courseDrawer = one('#course-drawer');
-        one('#course-picker')?.addEventListener('click', () => {
-            courseDrawer.showModal();
-            one('#course-picker').setAttribute('aria-expanded', 'true');
-        });
-        courseDrawer?.addEventListener('close', () => one('#course-picker').setAttribute('aria-expanded', 'false'));
-        courseDrawer?.addEventListener('click', (event) => {
-            if (event.target === courseDrawer && event.clientX < courseDrawer.getBoundingClientRect().left) courseDrawer.close();
-        });
-
         const sortTasks = () => {
-            cards.sort((a, b) => (latestFirst ? -1 : 1) * (deadlineTime(a) - deadlineTime(b)));
-            one('#task-list')?.append(...cards);
-            const button = one('#task-sort');
-            if (button) {
-                button.querySelector('[data-sort-label]').textContent = latestFirst ? 'Terlama' : 'Terdekat';
-                button.querySelector('svg').classList.toggle('rotate-180', latestFirst);
-                const label = `Urutan: Deadline ${latestFirst ? 'terlama' : 'terdekat'}. Ganti ke deadline ${latestFirst ? 'terdekat' : 'terlama'}.`;
-                button.setAttribute('aria-label', label);
-                button.title = label;
-            }
+            const latestFirst = sortPicker?.value === 'latest';
+            cards.sort((a, b) => {
+                const timeA = deadlineTime(a);
+                const timeB = deadlineTime(b);
+                // Tugas tanpa deadline selalu di bawah dalam kedua urutan.
+                if (!Number.isFinite(timeA)) return Number.isFinite(timeB) ? 1 : 0;
+                if (!Number.isFinite(timeB)) return -1;
+                return (latestFirst ? -1 : 1) * (timeA - timeB);
+            });
+            taskList.append(...cards);
         };
-        one('#task-sort')?.addEventListener('click', () => {
-            latestFirst = !latestFirst;
+
+        for (const picker of [sourcePicker, coursePicker, statusPicker]) {
+            picker?.addEventListener('change', applyFilters);
+        }
+        sortPicker?.addEventListener('change', () => {
             sortTasks();
+            applyFilters();
         });
         one('[data-reset-filters]')?.addEventListener('click', () => {
-            statusFilter = 'all';
-            courseFilter = '';
+            if (sourcePicker) sourcePicker.value = '';
+            if (coursePicker) coursePicker.value = '';
+            if (statusPicker) statusPicker.value = 'all';
+            if (sortPicker) sortPicker.value = 'nearest';
+            sortTasks();
             applyFilters();
         });
+
+        if (filterButton && filterPanel) {
+            const setFilterOpen = (open) => {
+                if (!open && filterPanel.contains(document.activeElement)) {
+                    filterButton.focus({ preventScroll: true });
+                }
+                filterButton.setAttribute('aria-expanded', String(open));
+                filterPanel.dataset.open = String(open);
+                filterPanel.setAttribute('aria-hidden', String(!open));
+                filterPanel.toggleAttribute('inert', !open);
+            };
+            const closeOnEscape = (event) => {
+                if (event.key === 'Escape' && filterPanel.dataset.open === 'true') setFilterOpen(false);
+            };
+            filterButton.addEventListener('click', () => setFilterOpen(filterPanel.dataset.open !== 'true'));
+            filterButton.addEventListener('keydown', closeOnEscape);
+            filterPanel.addEventListener('keydown', closeOnEscape);
+        }
 
         sortTasks();
         applyFilters();

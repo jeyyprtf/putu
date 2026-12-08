@@ -9,7 +9,7 @@ $versionedAsset = static fn (string $path): string =>
 <link rel="apple-touch-icon" sizes="180x180" href="<?= e(asset('public/assets/icons/putu-180.png')) ?>">
 <title>PUTU | <?= e($title) ?></title>
 <style type="text/tailwindcss">
-    @custom-variant dark (&:where(.dark, .dark *));
+<?php readfile(__DIR__ . '/../../resources/css/tailwind-theme.css'); ?>
 </style>
 <script>
     (() => {
@@ -53,7 +53,7 @@ $versionedAsset = static fn (string $path): string =>
 <link rel="stylesheet" href="<?= e($versionedAsset('resources/css/app.css')) ?>">
 <?php if ($page === 'dashboard'): ?>
     <script id="task-data" type="application/json" data-today="<?= $today->format('Y-m-d') ?>" data-storage-path="<?= e(asset('index.php')) ?>">
-        <?= json_encode($tasks, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+        <?= json_encode($tasks ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
     </script>
 <?php endif; ?>
 <script src="<?= e($versionedAsset('public/assets/js/app.js')) ?>" defer>
