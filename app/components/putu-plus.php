@@ -15,13 +15,42 @@
         </form>
     <?php endif; ?>
 
+    <?php if ($sandboxCheckout): ?>
+        <section id="midtrans-history" class="mt-4 text-sm"
+            data-finish="<?= e(url('pengaturan', ['paket' => 'midtrans']) . '#detail-paket') ?>"
+            data-success="<?= e(url('pengaturan', ['paket' => 'aktif']) . '#paket') ?>"
+            data-return-order="<?= ($_GET['paket'] ?? '') === 'midtrans' && is_string($_GET['putu_order'] ?? null) ? e($_GET['putu_order']) : '' ?>">
+            <h3 class="font-semibold">Transaksi Midtrans Sandbox</h3>
+            <p class="mt-1">Simulasi pembayaran · <?= $user['plus_active'] ? 'Plus aktif sampai ' . e($packageUntil->format('d/m/Y H:i') . ' WIB') : 'Plus belum aktif' ?>.</p>
+            <p id="midtrans-message" role="status" tabindex="-1" class="mt-2"></p>
+            <?php if (!$paymentOrders): ?><p class="mt-2">Belum ada transaksi.</p><?php endif; ?>
+            <ul class="space-y-3">
+                <?php foreach ($paymentOrders as $order): ?>
+                    <li class="mt-2 rounded-xl border border-stone-300 p-3 dark:border-stone-700">
+                        <p class="font-semibold"><?= e(paket_rupiah((int) $order['amount'])) ?> · <?= (int) $order['months'] ?> bulan</p>
+                        <p><?= e(payment_label($order['status'])) ?><?= $order['provider_method'] ? ' · ' . e(str_replace('_', ' ', $order['provider_method'])) : '' ?></p>
+                        <p class="break-all text-xs"><?= e($order['order_id']) ?> · <?= e($order['created']) ?> WIB</p>
+                        <?php if (in_array($order['status'], ['creating', 'pending'], true)): ?>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                <?php if ($order['status'] === 'pending'): ?>
+                                    <button type="button" class="<?= e($settingSecondary) ?>" data-pay-order="<?= e($order['order_id']) ?>">Lanjutkan pembayaran</button>
+                                <?php endif; ?>
+                                <button type="button" class="<?= e($settingSecondary) ?>" data-check-order="<?= e($order['order_id']) ?>">Cek status</button>
+                            </div>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
     <?php if ($paymentHistory): ?>
         <details class="mt-4 text-sm">
             <summary class="cursor-pointer">Riwayat aktivasi Plus</summary>
             <ul class="mt-2 space-y-2">
                 <?php foreach ($paymentHistory as $payment): ?>
                     <li><?= e($payment['confirmed']) ?> WIB · <?= (int) $payment['months'] ?> bulan ·
-                        <?= e(paket_rupiah((int) $payment['amount'])) ?><?= $payment['payment_method'] === 'demo' ? ' (demo)' : '' ?></li>
+                        <?= e(paket_rupiah((int) $payment['amount'])) ?><?= match ($payment['payment_method']) { 'demo' => ' (demo)', 'midtrans_sandbox' => ' (Midtrans Sandbox)', default => '' } ?></li>
                 <?php endforeach; ?>
             </ul>
         </details>
@@ -102,23 +131,24 @@
                     </label>
                 <?php endforeach; ?>
             </fieldset>
-            <?php if ($isOwner && $demoBilling): ?>
+            <?php if ($canBuyPlus): ?>
                 <button type="button" id="plus-continue" class="mt-3 min-h-11 w-full rounded-full bg-lime-300 px-4 text-sm font-bold text-stone-950 hover:bg-lime-200">
                     <?= $user['plus_active'] ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus' ?>
                 </button>
             <?php endif; ?>
         </div>
-        <?php if ($isOwner && $demoBilling): ?>
+        <?php if ($canBuyPlus): ?>
             <form method="post" action="<?= e(url('pengaturan')) ?>" id="plus-confirm" hidden class="mt-4 space-y-3">
                 <?= csrf_field() ?>
-                <input type="hidden" name="aksi" value="plus_demo">
+                <input type="hidden" name="aksi" value="<?= $sandboxCheckout ? 'midtrans_start' : 'plus_demo' ?>">
                 <input type="hidden" name="nonce" value="<?= e(bin2hex(random_bytes(16))) ?>">
                 <input type="hidden" name="months" value="">
                 <p id="plus-total" tabindex="-1" class="font-semibold"></p>
-                <p class="text-sm">Konfirmasi mengaktifkan Plus untuk seluruh kelas. Tidak ada pembayaran sungguhan.</p>
+                <p class="text-sm"><?= $sandboxCheckout ? 'Midtrans Sandbox · Pembayaran simulasi untuk seluruh kelas.' : 'Konfirmasi mengaktifkan Plus untuk seluruh kelas. Tidak ada pembayaran sungguhan.' ?></p>
+                <p id="plus-checkout-message" role="status" class="text-sm" hidden></p>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="plus-back" class="<?= e($settingSecondary) ?>">Kembali</button>
-                    <button type="submit" class="<?= e($settingButton) ?>">Konfirmasi demo</button>
+                    <button type="submit" class="<?= e($settingButton) ?>"><?= $sandboxCheckout ? 'Bayar sekarang' : 'Konfirmasi demo' ?></button>
                 </div>
             </form>
         <?php elseif (!$isOwner): ?>
@@ -129,9 +159,12 @@
                 <?php endif; ?>
             </p>
         <?php else: ?>
-            <p class="mt-4 text-sm">Pembelian demo sedang nonaktif.</p>
+            <p class="mt-4 text-sm">Pembayaran Plus sedang tidak tersedia.</p>
         <?php endif; ?>
         </div>
     </div>
 </dialog>
+<?php if ($sandboxCheckout): ?>
+<script defer src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="<?= e(env('MIDTRANS_SANDBOX_CLIENT_KEY')) ?>"></script>
+<?php endif; ?>
 <script defer src="<?= e($versionedAsset('public/assets/js/putu-plus.js')) ?>"></script>

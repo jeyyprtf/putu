@@ -11,6 +11,11 @@ if ($path === '/' || $path === '/index.php') {
     return;
 }
 
+if ($path === '/webhooks/midtrans/sandbox') {
+    require $root . '/app/webhooks/midtrans.php';
+    return;
+}
+
 $pages = [
     '/app/pages/home.php',
     '/app/pages/login.php',

@@ -49,5 +49,6 @@ COMMIT;
 \ir PAKET_KELAS.sql
 \ir ARSIP.sql
 \ir SUBSCRIPTION_V2.sql
+\ir MIDTRANS_SANDBOX.sql
 \ir PAI.sql
 \ir PAI_PERSONALIZATION.sql

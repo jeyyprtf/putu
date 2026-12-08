@@ -66,3 +66,19 @@ function paket_demo_upgrade(int $kelas, int $owner, int $months, string $nonce):
         throw $e;
     }
 }
+
+// Dipanggil dalam transaksi yang sudah mengunci kelas dan order.
+function paket_midtrans_activate(array $order): void
+{
+    $inserted = db_exec("INSERT INTO putu_bot.class_payments
+        (reference, id_kelas, months, amount, payment_method, purchased_by)
+        VALUES (:id, :class, :months, :amount, 'midtrans_sandbox', :buyer)
+        ON CONFLICT (reference) DO NOTHING",
+        ["id" => $order["order_id"], "class" => $order["id_kelas"], "months" => $order["months"],
+            "amount" => $order["amount"], "buyer" => $order["purchased_by"]]);
+    if ($inserted === 1) {
+        db_exec("UPDATE kelas SET plus_until = ((GREATEST(trial_until, plus_until, CURRENT_TIMESTAMP)
+            AT TIME ZONE 'Asia/Jakarta') + make_interval(months => :months)) AT TIME ZONE 'Asia/Jakarta'
+            WHERE id_kelas = :class", ["months" => $order["months"], "class" => $order["id_kelas"]]);
+    }
+}

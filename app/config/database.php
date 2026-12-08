@@ -33,14 +33,14 @@ function env(string $key, ?string $default = null): ?string
 
         // Prioritas 2: file .env sederhana di root project (fallback)
         $fileEnv = dirname(__DIR__, 2) . '/.env';
-        if ($lokal === [] && is_file($fileEnv)) {
+        if (is_file($fileEnv)) {
             foreach (file($fileEnv, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $baris) {
                 $baris = trim($baris);
                 if ($baris === '' || str_starts_with($baris, '#') || !str_contains($baris, '=')) {
                     continue;
                 }
                 [$k, $v] = explode('=', $baris, 2);
-                $lokal[trim($k)] = trim($v, " \t\n\r\0\x0B\"'");
+                $lokal[trim($k)] ??= trim($v, " \t\n\r\0\x0B\"'");
             }
         }
     }

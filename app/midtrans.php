@@ -1,0 +1,91 @@
+<?php
+
+const MIDTRANS_WEBHOOK = "/webhooks/midtrans/sandbox";
+
+function midtrans_enabled(): bool
+{
+    return env("PUTU_MIDTRANS_SANDBOX", "0") === "1";
+}
+
+function midtrans_ready(): bool
+{
+    return midtrans_enabled()
+        && str_starts_with(env("MIDTRANS_SANDBOX_CLIENT_KEY", ""), "SB-Mid-client-")
+        && str_starts_with(env("MIDTRANS_SANDBOX_SERVER_KEY", ""), "SB-Mid-server-")
+        && env("MIDTRANS_SANDBOX_SIGNATURE_SECRET_KEY") !== null
+        && parse_url(env("APP_URL", ""), PHP_URL_SCHEME) === "https"
+        && (bool) filter_var(env("APP_URL", ""), FILTER_VALIDATE_URL);
+}
+
+function midtrans_request(string $url, ?array $payload = null, array $headers = []): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_USERPWD => env("MIDTRANS_SANDBOX_SERVER_KEY") . ":",
+        CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 8,
+        CURLOPT_HTTPHEADER => [...$headers, "Accept: application/json", "Content-Type: application/json"],
+    ]);
+    if ($payload !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+    $body = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $data = is_string($body) ? json_decode($body, true) : null;
+    if (!is_array($data)) {
+        throw new RuntimeException("Midtrans response unavailable.");
+    }
+    return [$code, $data];
+}
+
+function midtrans_create(array $order): string
+{
+    $base = rtrim(env("APP_URL"), "/");
+    $finish = $base . "/app/pages/pengaturan.php?paket=midtrans&putu_order=" . rawurlencode($order["order_id"]);
+    [$code, $data] = midtrans_request("https://app.sandbox.midtrans.com/snap/v1/transactions", [
+        "transaction_details" => ["order_id" => $order["order_id"], "gross_amount" => (int) $order["amount"]],
+        "callbacks" => ["finish" => $finish, "error" => $finish],
+        "gopay" => ["enable_callback" => true, "callback_url" => $finish],
+        "shopeepay" => ["callback_url" => $finish],
+        "page_expiry" => ["unit" => "minute", "duration" => 60],
+        "expiry" => [
+            "start_time" => (new DateTimeImmutable($order["created_at"]))->format("Y-m-d H:i:s O"),
+            "unit" => "minute",
+            "duration" => 60,
+        ],
+    ], ["X-Override-Notification: " . $base . MIDTRANS_WEBHOOK]);
+    if ($code >= 200 && $code < 300 && is_string($data["token"] ?? null) && $data["token"] !== "") {
+        return $data["token"];
+    }
+
+    // A duplicate or ambiguous response can mean Midtrans already created the order.
+    if (in_array($code, [401, 403], true)) {
+        throw new DomainException("Kredensial pembayaran Sandbox ditolak.");
+    }
+    throw new RuntimeException("Midtrans checkout unavailable.");
+}
+
+function midtrans_status(string $id): ?array
+{
+    [$code, $data] = midtrans_request("https://api.sandbox.midtrans.com/v2/" . rawurlencode($id) . "/status");
+    if (in_array($code, [200, 404], true) && (string) ($data["status_code"] ?? "") === "404") {
+        // Snap can return 404 until a payer selects a payment method.
+        return null;
+    }
+    if ($code !== 200 || !isset($data["transaction_status"])) {
+        throw new RuntimeException("Midtrans status unavailable.");
+    }
+    return $data;
+}
+
+function midtrans_signature_valid(array $data, string $key): bool
+{
+    foreach (["order_id", "status_code", "gross_amount", "signature_key"] as $field) {
+        if (!is_string($data[$field] ?? null)) {
+            return false;
+        }
+    }
+    return hash_equals(hash("sha512", $data["order_id"] . $data["status_code"] . $data["gross_amount"] . $key), $data["signature_key"]);
+}

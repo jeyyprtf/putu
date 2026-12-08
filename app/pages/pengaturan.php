@@ -8,10 +8,18 @@ require_once __DIR__ . '/../notifications.php';
 require_once __DIR__ . '/../components/keluarKelas.php';
 require_once __DIR__ . '/../profil.php';
 
+require_once __DIR__ . '/../payment-orders.php';
+
 $user = require_login(allowExpiredWrites: true);
-$kelasError = keluar_kelas_proses($user);
 $isOwner = (int) $user['owner_id'] === (int) $user['id_user'] && $user['role'] === 'admin';
 $demoBilling = env('PUTU_DEMO_BILLING', '0') === '1';
+$sandboxCheckout = $isOwner && midtrans_ready();
+$canBuyPlus = $sandboxCheckout || ($isOwner && $demoBilling && !midtrans_enabled());
+if (is_post() && in_array(post_str('aksi'), ['midtrans_start', 'midtrans_status'], true)) {
+    require __DIR__ . '/../actions/midtrans-checkout.php';
+    return;
+}
+$kelasError = keluar_kelas_proses($user);
 $packageError = '';
 if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_topup'], true)) {
     try {
@@ -19,7 +27,7 @@ if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_t
             throw new DomainException('Formulir tidak berlaku atau kamu bukan pemilik kelas.');
         }
         if (post_str('aksi') === 'plus_demo') {
-            if (!$demoBilling) {
+            if (!$demoBilling || midtrans_enabled()) {
                 throw new DomainException('Pembelian demo sedang tidak aktif.');
             }
             paket_demo_upgrade((int) $user['id_kelas'], (int) $user['id_user'], (filter_var(post_str('months'), FILTER_VALIDATE_INT) ?: 0), post_str('nonce'));
@@ -61,6 +69,10 @@ $paymentHistory = $isOwner ? db_all("SELECT months, amount, payment_method,
         TO_CHAR(confirmed_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS confirmed
     FROM putu_bot.class_payments WHERE id_kelas = :class ORDER BY confirmed_at DESC, reference DESC LIMIT 5",
     ['class' => $user['id_kelas']]) : [];
+$paymentOrders = $sandboxCheckout ? db_all("SELECT order_id, months, amount, status, provider_method,
+        TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS created
+    FROM putu_bot.payment_orders WHERE id_kelas = :class
+    ORDER BY (status IN ('creating', 'pending')) DESC, created_at DESC LIMIT 10", ['class' => $user['id_kelas']]) : [];
 $packageUntil = (new DateTimeImmutable($user['package_until']))->setTimezone(new DateTimeZone('Asia/Jakarta'));
 
 // ---------------------------------------------------------------- l
