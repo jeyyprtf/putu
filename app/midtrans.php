@@ -17,17 +17,19 @@ function midtrans_ready(): bool
         && (bool) filter_var(env("APP_URL", ""), FILTER_VALIDATE_URL);
 }
 
-function midtrans_request(string $url, ?array $payload = null, array $headers = [], bool $post = false): array
+function midtrans_request(string $url, ?array $payload = null, array $headers = [], bool $post = false, bool $authenticate = true): array
 {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_USERPWD => env("MIDTRANS_SANDBOX_SERVER_KEY") . ":",
-        CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
         CURLOPT_CONNECTTIMEOUT => 3,
         CURLOPT_TIMEOUT => 8,
         CURLOPT_HTTPHEADER => [...$headers, "Accept: application/json", "Content-Type: application/json"],
     ]);
+    if ($authenticate) {
+        curl_setopt($ch, CURLOPT_USERPWD, env("MIDTRANS_SANDBOX_SERVER_KEY") . ":");
+        curl_setopt($ch, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
+    }
     if ($payload !== null) {
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
     } elseif ($post) {
@@ -65,9 +67,21 @@ function midtrans_create(array $order): string
     throw new RuntimeException("Midtrans checkout unavailable.");
 }
 
+/** Classic and BI-SNAP transactions are looked up in different Midtrans namespaces. */
+function midtrans_core_request(string $id, string $action, bool $post = false): array
+{
+    $url = "https://api.sandbox.midtrans.com/v2/" . rawurlencode($id) . "/" . $action;
+    [$code, $data] = midtrans_request($url, post: $post);
+    if (!str_starts_with($id, "PUTU-SB-") && in_array($code, [200, 404], true)
+        && (string) ($data["status_code"] ?? "") === "404") {
+        return midtrans_request($url, headers: ["transaction-source: SNAP_API"], post: $post);
+    }
+    return [$code, $data];
+}
+
 function midtrans_status(string $id): ?array
 {
-    [$code, $data] = midtrans_request("https://api.sandbox.midtrans.com/v2/" . rawurlencode($id) . "/status");
+    [$code, $data] = midtrans_core_request($id, "status");
     if (in_array($code, [200, 404], true) && (string) ($data["status_code"] ?? "") === "404") {
         // Snap can return 404 until a payer selects a payment method.
         return null;
@@ -78,6 +92,20 @@ function midtrans_status(string $id): ?array
     return $data;
 }
 
+/** Snap can identify a charge even when Core cannot resolve its merchant order ID. */
+function midtrans_snap_transaction_id(string $token): ?string
+{
+    [$code, $data] = midtrans_request("https://app.sandbox.midtrans.com/snap/v1/transactions/"
+        . rawurlencode($token) . "/status", authenticate: false);
+    if ($code >= 200 && $code < 300 && is_string($data["transaction_id"] ?? null) && $data["transaction_id"] !== "") {
+        return $data["transaction_id"];
+    }
+    if ($code >= 200 && $code < 300 && ($data["error_messages"] ?? null) === ["Payment has not been made"]) {
+        return null;
+    }
+    throw new RuntimeException("Midtrans Snap status unavailable.");
+}
+
 /** null berarti sesi Snap dibatalkan sebelum transaksi pembayaran dibuat. */
 function midtrans_cancel_order(array $order): ?array
 {
@@ -85,10 +113,10 @@ function midtrans_cancel_order(array $order): ?array
     if ($snapOnly && empty($order["snap_token"])) {
         throw new DomainException("Checkout masih disiapkan. Cek status sebelum membatalkan.");
     }
-    $url = $snapOnly
-        ? "https://app.sandbox.midtrans.com/snap/v1/transactions/" . rawurlencode($order["snap_token"]) . "/cancel"
-        : "https://api.sandbox.midtrans.com/v2/" . rawurlencode($order["order_id"]) . "/cancel";
-    [$code, $data] = midtrans_request($url, post: true);
+    [$code, $data] = $snapOnly
+        ? midtrans_request("https://app.sandbox.midtrans.com/snap/v1/transactions/"
+            . rawurlencode($order["snap_token"]) . "/cancel", post: true)
+        : midtrans_core_request($order["provider_id"], "cancel", post: true);
     if ($code === 403 || (string) ($data["status_code"] ?? "") === "403") {
         throw new DomainException("Pembatalan belum diizinkan oleh Midtrans.");
     }

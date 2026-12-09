@@ -87,10 +87,21 @@ function payment_cancel(array $order, ?callable $fetch = null, ?callable $cancel
         ?? payment_find($current["order_id"], (int) $current["id_kelas"]);
 }
 
-function payment_refresh(array $order, ?callable $fetch = null): array
+function payment_refresh(array $order, ?callable $fetch = null, ?string $transactionId = null): array
 {
     $id = $order["order_id"];
-    $status = ($fetch ?? "midtrans_status")($id);
+    $reference = $transactionId ?? $order["provider_id"];
+    $lookup = $fetch ?? "midtrans_status";
+    $status = $lookup($reference ?? $id);
+    if ($status === null && $reference === null && $fetch === null && !empty($order["snap_token"])) {
+        $reference = midtrans_snap_transaction_id($order["snap_token"]);
+        if ($reference !== null) {
+            $status = $lookup($reference);
+        }
+    }
+    if ($status === null && $reference !== null) {
+        throw new RuntimeException("Midtrans transaction is not visible yet.");
+    }
     if ($status === null) {
         db_exec("UPDATE putu_bot.payment_orders SET status = 'expired', snap_token = NULL, updated_at = NOW()
             WHERE order_id = :id AND status IN ('creating', 'pending') AND provider_id IS NULL
@@ -103,6 +114,7 @@ function payment_refresh(array $order, ?callable $fetch = null): array
     if (($status["order_id"] ?? null) !== $id
         || !in_array($status["gross_amount"] ?? null, [$amount, $amount . ".00", (int) $amount], true)
         || ($status["currency"] ?? "IDR") !== "IDR"
+        || ($reference !== null && $reference !== $providerId)
         || !is_string($providerId) || $providerId === "" || strlen($providerId) > 100) {
         throw new RuntimeException("Midtrans transaction details do not match.");
     }

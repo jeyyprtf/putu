@@ -57,7 +57,13 @@ try {
 } catch (RuntimeException) {
 }
 
-check(payment_refresh($order, fn () => $remote)["status"] === "paid", "Settlement must activate Plus.");
+$byTransactionId = static function (string $reference) use ($remote): ?array {
+    return $reference === $remote["transaction_id"] ? $remote : null;
+};
+check(payment_refresh($order, $byTransactionId, $remote["transaction_id"])["status"] === "paid",
+    "A settlement visible only by webhook transaction ID must activate Plus.");
+check(payment_refresh(payment_find($id, $class), $byTransactionId)["status"] === "paid",
+    "Subsequent polling must use the stored provider ID.");
 payment_refresh($order, fn () => $remote);
 $late = payment_refresh($order, fn () => array_replace($remote, ["transaction_status" => "pending"]));
 check($late["status"] === "paid", "Late pending changed paid status.");

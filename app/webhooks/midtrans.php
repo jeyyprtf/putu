@@ -27,8 +27,12 @@ try {
             http_response_code(400);
             return;
         }
-        payment_refresh($order, static fn(string $id): array =>
-            midtrans_status($id) ?? throw new RuntimeException("Transaction is not visible yet."));
+        $transactionId = $data["transaction_id"] ?? null;
+        if (!is_string($transactionId) || $transactionId === "" || strlen($transactionId) > 100) {
+            http_response_code(400);
+            return;
+        }
+        payment_refresh($order, transactionId: $transactionId);
     }
     http_response_code(200);
     echo "OK";
