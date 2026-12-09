@@ -1123,8 +1123,8 @@ html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-sche
 .support-categories label:has(:focus-visible) span { outline:2px solid #6b922d; outline-offset:2px; }
 
 #mobile-help {
-    position: fixed;
-    inset: calc(max(.7rem, env(safe-area-inset-top)) + 48px) max(1rem, env(safe-area-inset-right)) auto auto;
+    position: absolute;
+    inset: calc(max(.7rem, env(safe-area-inset-top)) + 48px) 1rem auto auto;
     margin: 0;
     width: min(17rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -1134,7 +1134,7 @@ html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-sche
     background: var(--settings-card);
     color: var(--settings-ink);
     box-shadow: inset 0 1px 0 #ffffff38, 0 10px 34px #0003;
-    transform-origin: top right;
+    transform-origin: calc(100% - 22px) 0;
 }
 #mobile-help .help-links { background: transparent; padding: .5rem; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1147,14 +1147,18 @@ html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-sche
 @media (prefers-reduced-transparency: reduce) {
     #mobile-help { background: var(--settings-card); }
 }
+#mobile-help[inert] { visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
     #mobile-help {
-        opacity: 0;
-        transform: translateY(-.3rem) scale(.94);
-        transition: transform .23s cubic-bezier(.2,.8,.2,1), opacity .16s, display .23s allow-discrete, overlay .23s allow-discrete;
+        transition: transform 430ms cubic-bezier(.18,.93,.22,1.08), opacity 160ms, border-radius 350ms;
     }
-    #mobile-help:popover-open { opacity: 1; transform: none; }
-    @starting-style { #mobile-help:popover-open { opacity: 0; transform: translateY(-.3rem) scale(.94); } }
+    #mobile-help[inert] {
+        transform: translateY(-46px) scale(.15);
+        border-radius: 50%;
+        opacity: 0;
+        transition: transform 290ms cubic-bezier(.45,0,.7,.35), opacity 100ms linear 170ms,
+                    border-radius 250ms, visibility 0s linear 290ms;
+    }
 }
 @media (min-width: 1024px) {
     .mobile-help-trigger, #mobile-help { display: none; }

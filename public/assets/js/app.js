@@ -1153,8 +1153,26 @@ if (autoOpenForm) {
             }
         }
         const mobileHelp = layout.querySelector("#mobile-help");
-        mobileHelp?.addEventListener("click", event => {
-            if (event.target.closest("a")) mobileHelp.hidePopover();
+        const helpButton = layout.querySelector(".mobile-help-trigger");
+        function setHelpOpen(open) {
+            mobileHelp.inert = !open;
+            helpButton.setAttribute("aria-expanded", String(open));
+        }
+        helpButton.addEventListener("click", () => setHelpOpen(mobileHelp.inert));
+        document.addEventListener("pointerdown", event => {
+            if (!mobileHelp.inert && !mobileHelp.contains(event.target) && !helpButton.contains(event.target)) setHelpOpen(false);
+        });
+        document.addEventListener("focusin", event => {
+            if (!mobileHelp.inert && !mobileHelp.contains(event.target) && event.target !== helpButton) setHelpOpen(false);
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !mobileHelp.inert) {
+                setHelpOpen(false);
+                helpButton.focus();
+            }
+        });
+        mobileHelp.addEventListener("click", event => {
+            if (event.target.closest("a")) setHelpOpen(false);
         });
         const close = layout.querySelector("[data-settings-close]");
         try {

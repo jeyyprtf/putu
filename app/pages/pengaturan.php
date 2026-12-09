@@ -314,8 +314,8 @@ if ($panel === 'notifikasi') {
         <header class="settings-header" data-settings-scroll-header>
             <a href="<?= e($panel === 'index' ? url('dashboard') : url('pengaturan')) ?>" <?= $panel === 'index' ? 'data-settings-close' : '' ?> class="settings-back glass-control" aria-label="<?= e(tr('Kembali')) ?>"><?= icon($panel === 'index' ? 'close' : 'back') ?></a>
             <h1><?= e(tr($title)) ?></h1>
-            <button type="button" class="settings-back glass-control mobile-help-trigger" popovertarget="mobile-help" aria-label="<?= e(tr('Bantuan')) ?>"><?= icon('info') ?></button>
-            <nav id="mobile-help" popover="auto" aria-label="<?= e(tr('Bantuan')) ?>">
+            <button type="button" class="settings-back glass-control mobile-help-trigger" aria-controls="mobile-help" aria-expanded="false" aria-label="<?= e(tr('Bantuan')) ?>"><?= icon('info') ?></button>
+            <nav id="mobile-help" inert aria-label="<?= e(tr('Bantuan')) ?>">
                 <?php settings_help_links(); ?>
             </nav>
         </header>
