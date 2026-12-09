@@ -2,7 +2,7 @@
 function plan_badge(array $badgeUser): void
 {
     if (empty($badgeUser['id_kelas'])) return;
-    $plus = !empty($badgeUser['plus_until']);
+    $plus = !empty($badgeUser['plus_active']);
     ?>
     <a href="<?= e(url('pengaturan', ['panel'=>'paket'])) ?>" class="plan-pill <?= $plus ? 'is-plus' : '' ?>" aria-label="<?= e(tr('Paket kelas')) ?>">
         <?php if ($plus): ?>

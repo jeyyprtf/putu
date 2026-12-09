@@ -11,11 +11,11 @@ function settings_groups(array $user, bool $desktop = false): array
         "Akun" => [
             ["user", "Akun Saya", settings_url("akun")],
             ["coins", "Penggunaan AI", settings_url("usage")],
+            ["sparkles", "Personalisasi Putu AI", settings_url("pai")],
         ],
         "Aplikasi" => [
             ["sun", "Umum", settings_url("umum")],
             ["bell", "Notifikasi", settings_url("notifikasi")],
-            ["sparkles", "Personalisasi Putu AI", settings_url("pai")],
         ],
         "Kelas" => [
             ["archive", "Arsip", url("arsip")],
@@ -32,7 +32,7 @@ function settings_row(array $item, string $current = "", bool $external = false)
 {
     [$icon, $label, $href] = $item;
     ?>
-    <a class="settings-row" href="<?= e($href) ?>" <?= $href === $current ? "aria-current=\"page\"" : "" ?>>
+    <a class="settings-row" href="<?= e($href) ?>" <?= $external ? 'target="_blank" rel="noopener"' : '' ?> <?= $href === $current ? "aria-current=\"page\"" : "" ?>>
         <?= icon($icon) ?><span><?php if (in_array($label, ['Kelola putu. Plus', 'Upgrade putu. Plus'], true)): ?>
             <?= e(tr($label === 'Kelola putu. Plus' ? tr('Kelola') : 'Upgrade')) ?> <b class="plan-wordmark">putu<span>.</span> <em>Plus</em></b>
         <?php else: ?><?= e(tr($label)) ?><?php endif; ?></span>
@@ -57,9 +57,11 @@ function settings_help(): void
                 <i class="row-chevron" aria-hidden="true"><?= icon('chevron', 'size-4') ?></i>
             </a>
             <?php foreach (["pusat" => ["book", "Pusat Bantuan"], "privasi" => ["user", "Kebijakan Privasi"], "ketentuan" => ["tasks", "Ketentuan Layanan"]] as $key => [$icon, $label]) {
-                settings_row([$icon, $label, url("", ["page" => "bantuan", "topik" => $key])], "", $key !== "pusat");
-            }
-            settings_row(["gmail", "Laporkan Bug", "mailto:business@juanrouter.com?subject=PUTU%20bug"], "", true); ?>
+                settings_row([$icon, $label, url("", ["page" => "bantuan", "topik" => $key])], "", true);
+            } ?>
+            <a href="mailto:business@juanrouter.com?subject=PUTU%20bug" data-bug-report class="settings-row">
+                <?= icon('gmail') ?><span><?= e(tr('Laporkan Bug')) ?></span>
+            </a>
         </div>
     </details>
     <form action="<?= e(url("logout")) ?>" method="post" data-logout-confirm><?= csrf_field() ?>

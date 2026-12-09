@@ -1,23 +1,8 @@
 <?php
 require_once __DIR__ . '/../bootstrap.php';
 $page = 'bantuan';
-$topics = [
-    'pusat' => ['Pusat Bantuan', [
-        ['Tugas dan jadwal', 'Buka Daftar Tugas untuk melihat tenggat dan memperbarui progres pribadi. Buka Jadwal untuk melihat pertemuan kelas.'],
-        ['Pengingat', 'Di Pengaturan → Notifikasi, pilih waktu pengingat dan hubungkan kanal yang tersedia untuk paket kelasmu.'],
-        ['Paket kelas', 'Buka Lainnya untuk melihat paket. Pemilik kelas mengelola pembayaran dan seluruh anggota berbagi manfaat Plus.'],
-    ]],
-    'privasi' => ['Kebijakan Privasi', [
-        ['Akun dan kelas', 'PUTU menggunakan informasi profil dan keanggotaan untuk menyediakan akses ke ruang kelas.'],
-        ['Kanal terhubung', 'Saat kamu menghubungkan kanal, PUTU menggunakan informasi koneksi untuk mengirim pengingat. Kamu dapat memutuskan koneksi di Pengaturan → Notifikasi.'],
-        ['Preferensi perangkat', 'PUTU menyimpan pilihan bahasa dalam cookie dan pilihan tampilan pada browser ini.'],
-    ]],
-    'ketentuan' => ['Ketentuan Layanan', [
-        ['Ruang kelas', 'Gunakan ruang kelas sesuai peranmu. Pilih kelas yang benar sebelum membagikan materi atau mengubah jadwal.'],
-        ['Tugas', 'Penanda selesai mencatat progres pribadi. Ikuti petunjuk pengumpulan dari dosen.'],
-        ['Simulasi pembayaran', 'Checkout berlabel Midtrans Sandbox adalah simulasi pembayaran untuk paket kelas.'],
-    ]],
-];
+$topics = require __DIR__ . '/../components/support-content.php';
+$en = app_lang() === 'en';
 $key = $_GET['topik'] ?? 'pusat';
 if ($key === 'panduan') {
     $user = require_login();
@@ -25,7 +10,7 @@ if ($key === 'panduan') {
     $guideTopics = guide_topics($user);
     $title = 'Panduan singkat';
 } elseif (is_string($key) && isset($topics[$key])) {
-    [$title, $sections] = $topics[$key];
+    [$title, $intro, $sections] = $topics[$key];
 } else {
     require __DIR__ . '/not-found.php';
     return;
@@ -33,10 +18,22 @@ if ($key === 'panduan') {
 ?>
 <!DOCTYPE html>
 <html lang="<?= app_lang() ?>"><head><?php require __DIR__ . '/../components/head.php'; ?></head>
-<body class="settings-layout"><header class="settings-header">
-    <a class="settings-back" aria-label="<?= e(tr('Kembali')) ?>" href="<?= e($currentUser ? url('pengaturan') : url()) ?>"><?= icon('back') ?></a>
-    <h1><?= e(tr($title)) ?></h1>
-</header><main class="mx-auto max-w-2xl space-y-6 p-6">
+<body class="support-site">
+<header class="support-bar">
+    <div class="support-wrap">
+        <a href="<?= e($currentUser ? url('dashboard') : url()) ?>" class="text-2xl font-extrabold tracking-tight">putu<span class="text-lime-600 dark:text-lime-300">.</span></a>
+        <nav class="support-nav" aria-label="<?= e(tr('Bantuan')) ?>">
+            <?php foreach ($topics as $route => [$label]): ?>
+                <a href="<?= e(url('', ['page' => 'bantuan', 'topik' => $route])) ?>" <?= $route === $key ? 'aria-current="page"' : '' ?>><?= e(tr($label)) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    </div>
+</header>
+<main class="support-wrap">
+    <div class="support-hero">
+        <h1><?= e(tr($title)) ?></h1>
+        <?php if (isset($intro)): ?><p class="support-muted"><?= e($intro[$en ? 1 : 0]) ?></p><?php endif; ?>
+    </div>
     <?php if ($key === 'panduan'): ?>
         <h2 class="text-lg font-semibold"><?= e(tr('Pilih topik')) ?></h2>
         <ol class="putu-guide-panel">
@@ -52,9 +49,39 @@ if ($key === 'panduan') {
             <?php endforeach; ?>
         </ol>
     <?php else: ?>
-        <?php foreach ($sections as [$heading,$body]): ?>
-            <section><h2 class="mb-2 text-lg font-semibold"><?= e(tr($heading)) ?></h2><p><?= e(tr($body)) ?></p></section>
-        <?php endforeach; ?>
-        <a class="underline" href="mailto:business@juanrouter.com"><?= e(tr('Kontak')) ?> PUTU</a>
+        <div class="support-grid">
+            <nav class="support-index" aria-label="<?= $en ? 'On this page' : 'Di halaman ini' ?>">
+                <strong><?= $en ? 'On this page' : 'Di halaman ini' ?></strong>
+                <?php foreach ($sections as $index => [$idTitle, $enTitle]): ?>
+                    <a href="#section-<?= $index ?>"><?= e($en ? $enTitle : $idTitle) ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <div>
+                <?php if ($key === 'pusat'): ?>
+                    <section aria-labelledby="faq-title">
+                        <h2 id="faq-title">FAQ</h2>
+                        <div class="support-faq">
+                            <?php foreach ($sections as $index => [$idTitle, $enTitle, $idBody, $enBody]): ?>
+                                <details id="section-<?= $index ?>">
+                                    <summary><?= e($en ? $enTitle : $idTitle) ?><?= icon('chevron', 'size-5 shrink-0') ?></summary>
+                                    <p class="support-muted"><?= e($en ? $enBody : $idBody) ?></p>
+                                </details>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+                <?php else: ?>
+                    <?php foreach ($sections as $index => [$idTitle, $enTitle, $idBody, $enBody]): ?>
+                        <section id="section-<?= $index ?>"><h2><?= e($en ? $enTitle : $idTitle) ?></h2><p><?= e($en ? $enBody : $idBody) ?></p></section>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <section class="support-contact">
+                    <h2><?= e(tr('Kontak')) ?> PUTU</h2>
+                    <a href="mailto:business@juanrouter.com">business@juanrouter.com</a>
+                    <a href="mailto:business@juanrouter.com?subject=PUTU%20bug" data-bug-report><?= e(tr('Laporkan Bug')) ?></a>
+                </section>
+            </div>
+        </div>
     <?php endif; ?>
-</main></body></html>
+</main>
+<?php require __DIR__ . '/../components/bug-report.php'; ?>
+</body></html>

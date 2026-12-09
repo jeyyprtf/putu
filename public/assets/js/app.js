@@ -1219,7 +1219,7 @@ if (autoOpenForm) {
             else menu.hidePopover();
         });
     }
-    for (const help of document.querySelectorAll(".settings-help")) {
+    for (const help of document.querySelectorAll("#workspace-more .settings-help")) {
         openOnHover(help.querySelector("summary"), help.querySelector(".help-links"),
             () => help.open, (open) => { help.open = open; });
     }
@@ -1471,3 +1471,60 @@ if (autoOpenForm) {
     }
     placePins();
 })();
+
+(() => {
+    const report = document.getElementById('bug-report');
+    if (!report?.showModal) return;
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('[data-bug-report]');
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        document.getElementById('workspace-more')?.hidePopover?.();
+        report.showModal();
+    });
+    report.querySelector('[data-bug-form]').addEventListener('submit', event => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        const steps = fields.get('steps').trim();
+        const details = fields.get('details').trim();
+        if (!steps || !details) {
+            const field = event.currentTarget.elements[steps ? 'details' : 'steps'];
+            field.setCustomValidity(putuText('Isi bagian ini.', 'Fill in this field.'));
+            field.addEventListener('input', () => field.setCustomValidity(''), { once: true });
+            field.reportValidity();
+            return;
+        }
+        const body = [
+            putuText('Jenis masalah', 'Issue type') + ': ' + fields.get('category'),
+            '', putuText('Langkah', 'Steps'), steps,
+            '', putuText('Hasil dan harapan', 'Actual and expected result'), details,
+        ].join('\n');
+        location.href = 'mailto:business@juanrouter.com?subject=PUTU%20bug&body=' + encodeURIComponent(body);
+    });
+})();
+
+(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const numbers = [...document.querySelectorAll('[data-dashboard] [data-count], [data-dashboard] [data-progress-percent]')];
+    const values = numbers.map(node => node.textContent.trim());
+    if (!numbers.length) return;
+    const start = performance.now();
+    function count(now) {
+        const progress = Math.min(1, (now - start) / 420);
+        for (const [index, node] of numbers.entries()) {
+            const value = values[index];
+            if (/^\d+%?$/.test(value)) {
+                node.textContent = progress === 1 ? value : Math.round(parseInt(value, 10) * (1 - (1 - progress) ** 3)) + (value.endsWith('%') ? '%' : '');
+            }
+        }
+        if (progress < 1) requestAnimationFrame(count);
+    }
+    count(start);
+})();
+
+document.querySelector('.support-index')?.addEventListener('click', event => {
+    const anchor = event.target.closest('a[href^="#section-"]');
+    if (!anchor) return;
+    const destination = document.getElementById(anchor.hash.slice(1));
+    if (destination instanceof HTMLDetailsElement) destination.open = true;
+});

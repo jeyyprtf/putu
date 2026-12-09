@@ -30,6 +30,16 @@ $versionedAsset = static fn (string $path): string =>
             themeColor.content = isDark ? '#0c0a09' : '#f5f5f4';
         }
 
+        function changeTheme() {
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reduced && document.startViewTransition) {
+                document.startViewTransition(applyTheme);
+                return;
+            }
+            applyTheme();
+            if (!reduced) document.body?.animate?.([{opacity: .8}, {opacity: 1}], {duration: 180});
+        }
+
         applyTheme();
         document.addEventListener('DOMContentLoaded', () => {
             const select = document.querySelector('[data-theme-choice]');
@@ -37,7 +47,7 @@ $versionedAsset = static fn (string $path): string =>
             select.value = preference || 'system';
             select.addEventListener('change', () => {
                 preference = select.value === 'system' ? null : select.value;
-                applyTheme();
+                changeTheme();
                 try {
                     if (preference) localStorage.setItem('putu-theme', preference);
                     else localStorage.removeItem('putu-theme');
@@ -46,14 +56,14 @@ $versionedAsset = static fn (string $path): string =>
         });
 
         systemTheme.addEventListener('change', () => {
-            if (preference === null) applyTheme();
+            if (preference === null) changeTheme();
         });
 
         document.addEventListener('click', (event) => {
             if (!(event.target instanceof Element) || !event.target.closest('[data-theme-toggle]')) return;
 
             preference = root.classList.contains('dark') ? 'light' : 'dark';
-            applyTheme();
+            changeTheme();
 
             try {
                 localStorage.setItem('putu-theme', preference);

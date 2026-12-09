@@ -19,7 +19,7 @@
                 <?= e(tr($days[$todayIndex])) ?>, <?= e(date_id('today', true)) ?>
             </p>
             <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
-            <a href="<?= e(url('pengaturan', ['panel'=>'akun'])) ?>" class="flex min-h-11 items-center gap-3 rounded-full hover:text-[#4F8A00] dark:hover:text-lime-200" aria-label="<?= e(tr('Buka profil dan pengaturan')) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
+            <a href="<?= e(url('pengaturan')) ?>" class="flex min-h-11 items-center gap-3 rounded-full hover:text-[#4F8A00] dark:hover:text-lime-200" aria-label="<?= e(tr('Buka profil dan pengaturan')) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
                 <span class="flex size-10 items-center justify-center rounded-full bg-[#ECFCCB] text-sm font-semibold text-[#1E240E] dark:bg-lime-300/15 dark:text-lime-200"><?= e($profile['initial']) ?></span>
                 <div class="hidden sm:block">
                     <p class="max-w-32 truncate text-xs font-semibold"><?= e($profile['name']) ?></p>

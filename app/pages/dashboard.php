@@ -101,13 +101,10 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
             data-dashboard
             class="workspace-content mx-auto max-w-7xl px-5 pb-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10"
         >
-            <section class="mb-5 flex flex-wrap items-center justify-between gap-x-4">
+            <section class="mb-5">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     <?= e(tr('Halo,')) ?> <span class="break-words"><?= e($profile['name']) ?></span><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
-                <a href="<?= e(url('pengumuman')) ?>" class="<?= e($dashboardLink) ?> inline-flex min-h-11 items-center gap-1 text-sm lg:hidden">
-                    <?= e(tr('Pengumuman')) ?> <?= icon('arrow', 'size-3.5') ?>
-                </a>
             </section>
 
             <section

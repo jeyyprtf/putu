@@ -330,7 +330,7 @@ if ($panel === 'notifikasi') {
         <?php if ($panel === 'akun'): ?>
             <div class="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
                 <section aria-labelledby="profile-title" class="<?= e($settingPanel) ?> overflow-hidden">
-                    <div class="flex items-center gap-4 border-b border-[#D6D3D1] bg-[#F5F5F4] p-5 sm:p-6 dark:border-stone-800 dark:bg-stone-950/30">
+                    <div class="account-heading <?= $user['plus_active'] ? 'is-plus' : '' ?> flex items-center gap-4 border-b border-[#D6D3D1] bg-[#F5F5F4] p-5 sm:p-6 dark:border-stone-800 dark:bg-stone-950/30">
                         <span class="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-[#ECFCCB] text-2xl font-semibold text-[#365314] dark:bg-lime-300/15 dark:text-lime-200">
                             <?= e($profile['initial']) ?>
                         </span>
@@ -513,6 +513,6 @@ if ($panel === 'notifikasi') {
         </div>
     </div>
     <?php if (in_array($panel, ['akun','paket'], true)) keluar_kelas_dialog($user, $profile['kelas']); ?>
-    <?php require_once __DIR__ . '/../components/logout-confirm.php'; ?>
+    <?php require_once __DIR__ . '/../components/logout-confirm.php'; require_once __DIR__ . '/../components/bug-report.php'; ?>
 </body>
 </html>

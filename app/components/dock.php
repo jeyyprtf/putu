@@ -3,6 +3,7 @@ $dockTabs = [
     ['route' => 'dashboard',  'icon' => 'grid',     'label' => 'Ringkasan'],
     ['route' => 'tugas',      'icon' => 'tasks',    'label' => 'Tugas saya'],
     ['route' => 'jadwal',     'icon' => 'calendar', 'label' => 'Jadwal'],
+    ['route' => 'pengumuman', 'icon' => 'megaphone', 'label' => 'Pengumuman'],
 ];
 
 ?>
@@ -36,8 +37,5 @@ $dockTabs = [
             </a>
         <?php endforeach; ?>
 
-        <a href="<?= e(url('pengaturan')) ?>" class="settings-dock-more flex min-h-11 items-center justify-center" aria-label="<?= e(tr('Lainnya')) ?>">
-            <?= icon('more') ?>
-        </a>
     </div>
 </nav>
