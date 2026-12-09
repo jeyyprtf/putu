@@ -57,6 +57,12 @@ try {
 } catch (RuntimeException) {
 }
 
+foreach ([["fraud_status" => "challenge"], ["status_code" => "202"]] as $unconfirmed) {
+    check(payment_refresh($order, fn () => array_replace($remote, $unconfirmed))["status"] === "pending",
+        "Unconfirmed settlement must keep the order pending.");
+    check(db_one("SELECT plus_until FROM kelas WHERE id_kelas = :class", ["class" => $class])["plus_until"] === null,
+        "Unconfirmed settlement changed Plus.");
+}
 $byTransactionId = static function (string $reference) use ($remote): ?array {
     return $reference === $remote["transaction_id"] ? $remote : null;
 };
@@ -121,9 +127,12 @@ $pendingStatus = array_replace($remote, [
 ]);
 $methodOrder = payment_refresh($pendingOrder, fn () => $pendingStatus);
 check(payment_deadline($methodOrder)?->format(DATE_ATOM) === "2030-02-04T15:30:00+07:00", "Use the method expiry sent by Midtrans.");
-$closedMethod = payment_cancel($methodOrder, fn () => $pendingStatus, function (array $order) use ($pendingStatus): array {
+$closedMethod = payment_cancel($methodOrder, function () use (&$pendingStatus): array {
+    return $pendingStatus;
+}, function (array $order) use (&$pendingStatus): array {
     check($order["provider_id"] !== null, "Cancel an issued payment through the transaction API.");
-    return array_replace($pendingStatus, ["transaction_status" => "cancel"]);
+    $pendingStatus["transaction_status"] = "cancel";
+    return ["status_code" => "200", "transaction_status" => "cancel"];
 });
 check($closedMethod["status"] === "cancelled" && $closedMethod["snap_token"] === null
     && $until() === $beforeFailure, "Confirmed cancellation must leave Plus unchanged.");

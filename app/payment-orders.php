@@ -76,7 +76,8 @@ function payment_cancel(array $order, ?callable $fetch = null, ?callable $cancel
 
     $cancelled = ($cancel ?? "midtrans_cancel_order")($current);
     if ($cancelled !== null) {
-        return payment_refresh($current, static fn () => $cancelled);
+        // Core can acknowledge cancellation without returning the merchant order details.
+        return payment_refresh($current, $fetch);
     }
 
     // Midtrans sudah menutup sesi Snap. Jangan menimpa transaksi yang berubah saat panggilan API.
@@ -119,10 +120,11 @@ function payment_refresh(array $order, ?callable $fetch = null, ?string $transac
         throw new RuntimeException("Midtrans transaction details do not match.");
     }
 
+    $successful = (string) ($status["status_code"] ?? "") === "200";
     $next = match (strtolower((string) $status["transaction_status"])) {
-        "settlement" => "paid",
+        "settlement" => $successful && ($status["fraud_status"] ?? "accept") === "accept" ? "paid" : "pending",
         "capture" => match ($status["fraud_status"] ?? null) {
-            "accept" => "paid",
+            "accept" => $successful ? "paid" : "pending",
             "deny" => "denied",
             default => "pending",
         },
