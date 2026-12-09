@@ -167,6 +167,16 @@ if ($panel === 'notifikasi') {
     $telegramError = '';
     $telegramOk = '';
     $telegramReady = telegram_configured();
+    $whatsappConnectUrl = null;
+    if (!is_post() && ($_GET['whatsapp'] ?? '') === 'ready') {
+        $handoff = $_SESSION['whatsapp_handoff'] ?? null;
+        unset($_SESSION['whatsapp_handoff']);
+        if ($user['plus_active'] && ($handoff['class'] ?? null) === (int) $user['id_kelas']
+            && ($handoff['sender'] ?? null) === ($gateway['sender'] ?? '') && $handoff['expires'] > time()) {
+            $whatsappConnectUrl = $handoff['url'];
+            header('Referrer-Policy: no-referrer');
+        }
+    }
 
     try {
         $telegram = telegram_account((int) $user['id_user']);
@@ -194,7 +204,14 @@ if ($panel === 'notifikasi') {
                 redirect(url('pengaturan', ['telegram' => 'saved']));
             } elseif (post_str('aksi') === 'whatsapp_connect') {
                 header('Referrer-Policy: no-referrer');
-                redirect(notification_whatsapp_url((int) $user['id_user'], $gateway['sender'] ?? ''));
+                $sender = $gateway['sender'] ?? '';
+                $_SESSION['whatsapp_handoff'] = [
+                    'url' => notification_whatsapp_url((int) $user['id_user'], $sender),
+                    'class' => (int) $user['id_kelas'],
+                    'sender' => $sender,
+                    'expires' => time() + 600,
+                ];
+                redirect(settings_url('notifikasi', ['whatsapp' => 'ready']) . '#whatsapp');
             } elseif (in_array(post_str('aksi'), ['whatsapp_disconnect', 'web_disconnect'], true)) {
                 $channel = post_str('aksi') === 'web_disconnect' ? 'web' : 'whatsapp';
                 notification_disconnect((int) $user['id_user'], $channel);
@@ -283,23 +300,24 @@ if ($panel === 'notifikasi') {
 </head>
 <body class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
     <?php
-    $settingPanel = 'min-w-0 rounded-3xl border border-[#D6D3D1] bg-white dark:border-stone-800 dark:bg-stone-900';
-    $settingField = 'min-h-12 w-full rounded-3xl border border-[#D6D3D1] bg-white px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C]'
+    $settingPanel = 'settings-surface min-w-0 rounded-3xl border border-[#D6D3D1] bg-white dark:border-stone-800 dark:bg-stone-900';
+    $settingField = 'settings-field min-h-12 w-full rounded-3xl border border-[#D6D3D1] bg-white px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C]'
         . ' focus:border-[#4F8A00] focus:outline-2 focus:outline-offset-2 focus:outline-[#4F8A00]'
         . ' dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300';
-    $settingButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451]'
+    $settingButton = 'settings-button inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451]'
         . ' dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300';
-    $settingSecondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1]'
+    $settingSecondary = 'settings-button inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1]'
         . ' dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700';
     ?>
 
     <div class="settings-layout">
-        <header class="settings-header">
-            <a href="<?= e($panel === 'index' ? url('dashboard') : url('pengaturan')) ?>" <?= $panel === 'index' ? 'data-settings-close' : '' ?> class="settings-back" aria-label="<?= e(tr('Kembali')) ?>"><?= icon($panel === 'index' ? 'close' : 'back') ?></a>
+        <header class="settings-header" data-settings-scroll-header>
+            <a href="<?= e($panel === 'index' ? url('dashboard') : url('pengaturan')) ?>" <?= $panel === 'index' ? 'data-settings-close' : '' ?> class="settings-back glass-control" aria-label="<?= e(tr('Kembali')) ?>"><?= icon($panel === 'index' ? 'close' : 'back') ?></a>
             <h1><?= e(tr($title)) ?></h1>
         </header>
         <div class="settings-columns">
         <nav class="settings-nav <?= $panel === 'index' ? 'is-index' : '' ?>" aria-label="<?= e(tr('Pengaturan')) ?>">
+            <a class="settings-desktop-back settings-row" href="<?= e(url('dashboard')) ?>"><?= icon('back') ?> <?= e(tr('Kembali')) ?></a>
             <a class="settings-row identity" href="<?= e(settings_url('akun')) ?>"><b class="settings-avatar"><?= e($profile['initial']) ?></b><strong><?= e($profile['name']) ?></strong><?= icon('chevron','size-4') ?></a>
             <div class="settings-group"><?php settings_row(settings_plan_link($user)); ?></div>
             <?php foreach (settings_groups($user) as $group => $items): ?>

@@ -185,6 +185,10 @@ try {
     db_exec("UPDATE kelas SET trial_until = CURRENT_TIMESTAMP + INTERVAL '720 hours', plus_until = NULL
              WHERE id_kelas = :kelas", ['kelas' => $classB]);
     $waUrl = notification_whatsapp_url($alice, $sender);
+    $waIntent = notification_whatsapp_intent($sender, $waUrl);
+    check(str_starts_with($waIntent, "intent://send?phone=$sender&text=PUTU%20")
+        && str_contains($waIntent, '#Intent;scheme=whatsapp;S.browser_fallback_url=' . rawurlencode($waUrl) . ';end'),
+        'Android harus mendapat intent WhatsApp langsung dengan fallback HTTPS dan token yang sama.');
     parse_str(parse_url($waUrl, PHP_URL_QUERY), $waQuery);
     db_exec('UPDATE users SET id_kelas = :kelas WHERE id_user = :user', ['kelas' => $classB, 'user' => $alice]);
     check(str_contains(notification_whatsapp_command($sender, '123456@lid', $waQuery['text']), 'tidak berlaku'),

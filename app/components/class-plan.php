@@ -4,13 +4,6 @@ require_once __DIR__ . '/plan-brand.php';
 $monthlyLimit = pai_monthly_limit();
 $monthlyBalance = $paiWallet['monthly'] ?? 0;
 $topupBalance = max(0, $paiWallet['topup'] ?? 0);
-$remainingPercent = min(100, 100 * $monthlyBalance / $monthlyLimit);
-$meterColor = match (true) {
-    $remainingPercent <= 15 => 'red',
-    $remainingPercent <= 40 => 'orange',
-    $remainingPercent <= 65 => 'yellow',
-    default => 'lime',
-};
 $packageDateLabel = match ($user['package_status']) {
     'plus' => 'Aktif hingga',
     'trial' => 'Masa coba hingga',
@@ -53,14 +46,12 @@ $expiredStatus = match ($user['package_status']) {
         </div>
         <div>
             <p class="text-sm font-medium text-stone-600 dark:text-stone-400"><?= e(tr('Kredit AI kelas')) ?></p>
-            <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
-                <strong class="text-3xl tracking-tight"><?= e(pai_credits($monthlyBalance)) ?></strong>
-                <span class="text-sm text-stone-600 dark:text-stone-400"><?= e(tr('tersisa')) ?></span>
-            </p>
             <?php if ($paiWallet !== null): ?>
-                <meter class="class-credit-meter mt-2" data-quota="<?= e($meterColor) ?>" min="0"
-                    max="<?= $monthlyLimit ?>" value="<?= $monthlyBalance ?>"
-                    aria-label="<?= e(tr('Sisa kuota kredit AI bulanan')) ?>"></meter>
+                <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+                    <strong class="text-3xl tracking-tight"><?= e(pai_credits($monthlyBalance)) ?></strong>
+                    <span class="text-sm text-stone-600 dark:text-stone-400"><?= e(tr('tersisa')) ?></span>
+                </p>
+                <?php require_once __DIR__ . '/credit-meter.php'; credit_meter($monthlyBalance, $monthlyLimit); ?>
                 <p class="mt-1 text-xs text-stone-600 dark:text-stone-400"><?= e(tr('dari')) ?> <?= e(pai_credits($monthlyLimit)) ?> <?= e(tr('kredit bulanan')) ?></p>
                 <?php if ($topupBalance > 0): ?>
                     <p class="mt-1 text-xs text-stone-600 dark:text-stone-400">+<?= e(pai_credits($topupBalance)) ?> <?= e(tr('kredit top-up')) ?></p>

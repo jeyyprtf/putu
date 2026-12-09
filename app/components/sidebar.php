@@ -52,30 +52,38 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
         <a href="<?= e(url('jadwal')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'jadwal' ? 'aria-current="page"' : '' ?>>
             <?= icon('calendar') ?><span><?= e(tr('Jadwal')) ?></span>
         </a>
-        <a href="<?= e(url('pengaturan')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
-            <?= icon('settings') ?><span><?= e(tr('Pengaturan')) ?></span>
+        <a href="<?= e(url('pengumuman')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'pengumuman' ? 'aria-current="page"' : '' ?>>
+            <?= icon('megaphone') ?><span><?= e(tr('Pengumuman')) ?></span>
         </a>
+        <?php if ($user['role'] === 'admin'): ?>
+            <a href="<?= e(url('admin/admin')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'admin' || str_starts_with($page, 'admin/') ? 'aria-current="page"' : '' ?>>
+                <?= icon('grid') ?><span><?= e(tr('Halaman Admin')) ?></span>
+            </a>
+        <?php endif; ?>
     </nav>
     <?php require_once __DIR__ . '/settings-menu.php'; ?>
     <div class="mt-auto pt-6">
-        <button type="button" popovertarget="workspace-more" class="settings-row more-trigger">
-            <?= icon('more') ?><span><?= e(tr('Lainnya')) ?></span><?= icon('chevron', 'size-4') ?>
-        </button>
-        <div popover="auto" id="workspace-more" class="workspace-more">
-            <a href="<?= e(settings_url('akun')) ?>" class="settings-row">
+        <?php [, $planLabel, $planUrl] = settings_plan_link($user); ?>
+        <div class="workspace-account">
+            <button type="button" popovertarget="workspace-more" class="settings-row more-trigger" aria-label="<?= e(tr('Lainnya')) ?>">
                 <b class="settings-avatar"><?= e($profile['initial']) ?></b>
                 <span><strong><?= e($profile['name']) ?></strong><small><?= empty($user['plus_until']) ? 'Trial' : 'putu. Plus' ?></small></span>
-                <?= icon('chevron', 'size-4') ?>
+                <?= icon('more', 'size-4') ?>
+            </button>
+            <a class="glass-control workspace-upgrade" href="<?= e($planUrl) ?>" aria-label="<?= e(tr($planLabel)) ?>">
+                <?= icon('sparkles', 'size-4') ?><span><?= e(tr($user['plus_active'] ? 'Kelola' : 'Upgrade')) ?></span>
             </a>
+        </div>
+        <div popover="auto" id="workspace-more" class="workspace-more">
+            <?php settings_row(['user', 'Akun Saya', settings_url('akun')]); ?>
             <div class="menu-group">
-                <?php settings_row(settings_plan_link($user));
-                settings_row(['sparkles','Personalisasi Putu AI',settings_url('pai')]);
+                <?php settings_row(['sparkles','Personalisasi Putu AI',settings_url('pai')]);
                 settings_row(['user','Profil',settings_url('akun')]);
                 settings_row(['settings','Pengaturan',url('pengaturan')]); ?>
             </div>
             <div class="menu-group">
                 <p class="menu-caption"><?= e(tr('Kelas')) ?></p>
-                <?php foreach (settings_groups($user)['Kelas'] as $item) settings_row($item); ?>
+                <?php foreach (settings_groups($user, desktop: true)['Kelas'] as $item) settings_row($item); ?>
             </div>
             <div class="menu-group"><?php settings_help(); ?></div>
         </div>

@@ -6,8 +6,9 @@ $bisaKelolaTugas = $bisaUbahTugas && ($tugasPribadi || $isAdmin);
 $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
 ?>
 <article
-    <?= $bisaUbahTugas ? 'data-swipe-actions="task"' : '' ?>
-    class="<?= $bisaUbahTugas ? 'flex min-w-0' : '' ?>"
+    data-swipe-actions="task"
+    data-pin-key="<?= e('task-' . $controlId) ?>"
+    class="flex min-w-0"
     data-task-card
     data-task-scope="<?= e($task['sumber']) ?>"
     data-task-id="<?= e($task['id']) ?>"
@@ -16,8 +17,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
     data-deadline-at="<?= e($deadline?->format('Y-m-d\TH:i:s.vP') ?? '') ?>"
     data-status="<?= e($task['status']) ?>"
 >
-    <div class="rounded-3xl border border-[#D6D3D1] bg-white p-4 text-[#1C1917] sm:p-6 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100
-                <?= $bisaUbahTugas ? 'min-w-0 flex-1' : '' ?>">
+    <div class="rounded-3xl border border-[#D6D3D1] bg-white min-w-0 flex-1 p-4 text-[#1C1917] sm:p-6 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100">
         <div class="mb-1 flex min-h-8 items-center">
             <?php require __DIR__ . '/task-source-badge.php'; ?>
         </div>
@@ -54,13 +54,13 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                     </p>
                 <?php endif; ?>
             </details>
-            <?php if ($bisaUbahTugas): ?>
+
                 <button type="button" data-swipe-toggle hidden aria-controls="task-actions-<?= e($controlId) ?>"
                         aria-expanded="false" aria-label="Aksi tugas <?= e($task['title']) ?>"
                         class="swipe-toggle">
                     <?= icon('chevron', 'size-4 rotate-180') ?>
                 </button>
-            <?php endif; ?>
+
         </div>
 
         <div class="mt-3 flex flex-col items-stretch gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center dark:border-stone-800">
@@ -114,7 +114,6 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             </form>
         </div>
     </div>
-    <?php if ($bisaUbahTugas): ?>
         <?php
         $editPage = $tugasPribadi ? 'tugas-pribadi' : 'admin/tugas';
         $hapusPage = $tugasPribadi ? 'tugas' : 'admin/tugas';
@@ -125,6 +124,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
         ?>
         <div id="task-actions-<?= e($controlId) ?>" data-swipe-panel role="group" aria-label="<?= e(tr('Aksi tugas')) ?>">
             <div data-swipe-panel-body class="flex flex-col justify-center gap-1 rounded-3xl border border-[#D6D3D1] bg-white p-1 text-xs font-medium dark:border-stone-800 dark:bg-stone-900">
+                <?php if ($bisaUbahTugas): ?>
                 <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
                       <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
                     <?= csrf_field() ?>
@@ -137,6 +137,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                         <span><?= e(tr('Arsipkan')) ?></span>
                     </button>
                 </form>
+                <?php endif; ?>
                 <?php require __DIR__ . '/swipe-pin.php'; ?>
                 <?php if ($bisaKelolaTugas): ?>
                     <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="<?= e(tr('Edit tugas')) ?>"
@@ -161,5 +162,5 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                 <?php endif; ?>
             </div>
         </div>
-    <?php endif; ?>
+
 </article>

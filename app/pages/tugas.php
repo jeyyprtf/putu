@@ -188,7 +188,7 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
     <?php require __DIR__ . '/../components/sidebar.php'; ?>
     <div class="lg:ml-68">
         <?php require __DIR__ . '/../components/navbar.php'; ?>
-        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
+        <main id="konten" data-pin-scope="<?= e((int) $user['id_user'] . '-' . (int) $user['id_kelas']) ?>" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
             <section class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="mt-1 mb-4 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl">
                     <?= e(tr('Tugas saya')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
@@ -242,7 +242,7 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                 </p>
                 <div id="task-controls" class="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:gap-2">
                     <?php if ($adaTugasPribadi): ?>
-                        <button id="task-source-filter" type="button" class="filter-tab min-w-11 shrink-0 gap-1! px-2! sm:gap-2! sm:px-3!"
+                        <button id="task-source-filter" type="button" class="filter-tab justify-center! text-center min-w-11 shrink-0 gap-1! px-2! sm:gap-2! sm:px-3!"
                                 aria-label="<?= e(tr('Sumber tugas')) ?>">
                             <?= icon('cycle', 'hidden size-3.5 sm:block') ?><span data-source-label><?= e(tr('Sumber')) ?></span>
                         </button>
@@ -303,7 +303,7 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                             <summary class="button page-add cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="<?= e(tr('Tambah tugas')) ?>">
                                 <?= icon('plus', 'page-add-icon') ?>
                             </summary>
-                            <div class="absolute right-0 bottom-full mb-2 grid w-44 gap-1 rounded-2xl border border-[#D6D3D1] bg-white p-1.5 shadow-xl dark:border-stone-700 dark:bg-stone-900">
+                            <div class="page-add-options absolute right-0 bottom-full mb-2 grid w-44 gap-1 rounded-2xl border border-[#D6D3D1] bg-white p-1.5 shadow-xl dark:border-stone-700 dark:bg-stone-900">
                                 <a href="<?= e(url('tugas-pribadi')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"><?= e(tr('Tugas pribadi')) ?></a>
                                 <a href="<?= e(url('admin/tugas')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"><?= e(tr('Tugas kelas')) ?></a>
                             </div>

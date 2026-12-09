@@ -81,7 +81,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
     <?php require __DIR__ . '/../components/sidebar.php'; ?>
     <div class="lg:ml-68">
         <?php require __DIR__ . '/../components/navbar.php'; ?>
-        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
+        <main id="konten" data-pin-scope="<?= e((int) $user['id_user'] . '-' . (int) $user['id_kelas']) ?>" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     <?= e(tr('Kabar kelas')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
@@ -122,7 +122,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                 </div>
             </div>
 
-            <div class="space-y-3 sm:space-y-4">
+            <div id="news-list" class="grid gap-3 sm:gap-4">
                 <?php if ($pengumuman === [] && $galatMuat === ''): ?>
                     <div class="<?= e($newsPanel) ?> px-6 py-14 text-center">
                         <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
@@ -145,7 +145,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                     ?>
                     <article id="news-<?= e($id) ?>" data-news-card
                              data-important="<?= $penting ? 'true' : 'false' ?>"
-                             <?= $isAdmin ? 'data-swipe-actions="news"' : '' ?> class="flex min-w-0">
+                             data-swipe-actions="news" data-pin-key="news-<?= e($id) ?>" class="flex min-w-0">
                         <div class="<?= e($newsPanel) ?> min-w-0 flex-1 break-words p-4 sm:p-7">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
@@ -157,12 +157,10 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                             <?= icon('bell', 'size-3') ?> <?= e(tr('Penting')) ?>
                                         </span>
                                     <?php endif; ?>
-                                    <?php if ($isAdmin): ?>
                                         <button type="button" data-swipe-toggle hidden aria-controls="news-actions-<?= e($id) ?>"
                                                 aria-expanded="false" aria-label="Aksi pengumuman <?= e($item['judul']) ?>" class="swipe-toggle">
                                             <?= icon('chevron', 'size-4 rotate-180') ?>
                                         </button>
-                                    <?php endif; ?>
                                 </div>
                             </div>
 
@@ -188,9 +186,10 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                             </footer>
                         </div>
 
-                        <?php if ($isAdmin): ?>
                             <div id="news-actions-<?= e($id) ?>" data-swipe-panel role="group" aria-label="<?= e(tr('Aksi pengumuman')) ?>">
                                 <div data-swipe-panel-body class="<?= e($newsPanel) ?> flex flex-col justify-center gap-1 p-1 text-xs font-medium">
+                                    <?php require __DIR__ . '/../components/swipe-pin.php'; ?>
+                                    <?php if ($isAdmin && $user['class_active']): ?>
                                     <form action="<?= e(url('pengumuman')) ?>" method="POST">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="aksi" value="arsipkan">
@@ -201,7 +200,6 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                             <span><?= e(tr('Arsipkan')) ?></span>
                                         </button>
                                     </form>
-                                    <?php require __DIR__ . '/../components/swipe-pin.php'; ?>
                                     <a href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
                                        class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#57534E] hover:bg-[#EEECE9] dark:text-stone-300 dark:hover:bg-stone-800">
                                         <?= icon('edit', 'size-4 shrink-0') ?> <span>Edit</span>
@@ -217,9 +215,9 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                             <?= icon('trash', 'size-4 shrink-0') ?> <span><?= e(tr('Hapus')) ?></span>
                                         </button>
                                     </form>
+                                    <?php endif; ?>
                                 </div>
                             </div>
-                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
 

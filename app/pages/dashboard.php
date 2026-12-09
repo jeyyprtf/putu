@@ -74,16 +74,6 @@ if (!empty($user['plus_active'])) {
         $paiMonthly = max(0, (int) $paiWallet['monthly']);
         $paiTopup = max(0, (int) $paiWallet['topup']);
 
-        // Bar hanya menghitung sisa kredit bulanan, tanpa top-up.
-        $paiPercent = min(100, 100 * $paiMonthly / $paiLimit);
-
-        // Ambang warna mengikuti komponen Paket Kelas.
-        $paiColor = match (true) {
-            $paiPercent <= 15 => 'red',
-            $paiPercent <= 40 => 'orange',
-            $paiPercent <= 65 => 'yellow',
-            default => 'lime',
-        };
     } catch (Throwable $e) {
         // Jika saldo gagal dimuat, dashboard tetap bisa dibuka.
         $paiWallet = null;
@@ -111,10 +101,13 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
             data-dashboard
             class="workspace-content mx-auto max-w-7xl px-5 pb-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10"
         >
-            <section class="mb-5">
+            <section class="mb-5 flex flex-wrap items-center justify-between gap-x-4">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
                     <?= e(tr('Halo,')) ?> <span class="break-words"><?= e($profile['name']) ?></span><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
+                <a href="<?= e(url('pengumuman')) ?>" class="<?= e($dashboardLink) ?> inline-flex min-h-11 items-center gap-1 text-sm lg:hidden">
+                    <?= e(tr('Pengumuman')) ?> <?= icon('arrow', 'size-3.5') ?>
+                </a>
             </section>
 
             <section
@@ -260,14 +253,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                         <?= e(tr('dari')) ?> <?= e(pai_credits($paiLimit)) ?> <?= e(tr('kredit bulanan tersisa')) ?>
                     </p>
 
-                    <meter
-                        class="class-credit-meter mt-2"
-                        data-quota="<?= e($paiColor) ?>"
-                        min="0"
-                        max="<?= $paiLimit ?>"
-                        value="<?= $paiMonthly ?>"
-                        aria-label="<?= e(tr('Sisa kredit AI bulanan kelas')) ?>"
-                    ></meter>
+                    <?php require_once __DIR__ . '/../components/credit-meter.php'; credit_meter($paiMonthly, $paiLimit); ?>
 
                     <?php if ($paiTopup > 0): ?>
                         <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">

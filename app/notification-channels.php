@@ -55,6 +55,13 @@ function notification_whatsapp_url(int $userId, string $sender): string
     return 'https://wa.me/' . $sender . '?text=' . rawurlencode('PUTU ' . $token);
 }
 
+function notification_whatsapp_intent(string $sender, string $link): string
+{
+    // Chrome Android honors app intents from a direct tap inside an installed PWA.
+    return 'intent://send?phone=' . rawurlencode($sender) . '&' . parse_url($link, PHP_URL_QUERY)
+        . '#Intent;scheme=whatsapp;S.browser_fallback_url=' . rawurlencode($link) . ';end';
+}
+
 function notification_whatsapp_command(string $sender, string $chat, string $command): string
 {
     if (!preg_match('/^\d{8,15}$/D', $sender) || !preg_match('/^\d{5,30}@(c\.us|lid)$/D', $chat)) {

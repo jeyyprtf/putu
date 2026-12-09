@@ -80,8 +80,10 @@ deadline. Penyedia push dapat memilih durasi yang lebih pendek.
    worker dipertahankan untuk setup Telegram lama. Setelah memperbarui kode,
    restart worker dan gateway agar keduanya memakai versi terbaru.
 6. Login sebagai user, buka Pengaturan PUTU, hubungkan kanal pilihan dan jalankan
-   tes masing-masing. Link WhatsApp membuka pesan kode sekali pakai. User harus
-   mengirim pesan itu sendiri. User dapat mengirim `STOP` untuk berhenti.
+   tes masing-masing. Setelah memilih **Hubungkan WhatsApp**, pilih **Buka WhatsApp**
+   untuk membuka pesan kode sekali pakai. Di Android, tersedia juga tautan web
+   cadangan. Pengguna mengirim pesan itu sendiri dan dapat mengirim `STOP` untuk
+   berhenti.
 
 WhatsApp memakai klien tidak resmi. Perubahan WhatsApp Web dapat memutus sesi
 atau merusak integrasi. Akun pengirim juga berisiko terkena pembatasan.

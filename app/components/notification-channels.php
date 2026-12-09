@@ -1,4 +1,4 @@
-<div class="mt-5 border-t border-stone-800 pt-5 space-y-3">
+<div id="whatsapp" class="scroll-mt-24 mt-5 border-t border-stone-800 pt-5 space-y-3">
     <h3 class="text-sm font-semibold">WhatsApp</h3>
     <?php if (!$user['plus_active']): ?>
         <p class="text-sm text-stone-400"><?= e(tr('Tersedia dengan')) ?> <a class="underline" href="<?= e(settings_url('paket')) ?>">putu. Plus</a>.</p>
@@ -15,10 +15,19 @@
             <button name="aksi" value="whatsapp_disconnect" class="button button-secondary"><?= e(tr('Putuskan WhatsApp')) ?></button>
         </form>
     <?php elseif ($user['plus_active'] && !empty($gateway['sender'])): ?>
-        <form action="<?= e(url('pengaturan')) ?>" method="POST" target="_blank" rel="noopener noreferrer">
-            <?= csrf_field() ?>
-            <button name="aksi" value="whatsapp_connect" class="button button-secondary"><?= e(tr('Hubungkan WhatsApp')) ?></button>
-        </form>
+        <?php if ($whatsappConnectUrl !== null): ?>
+            <?php if (stripos($_SERVER['HTTP_USER_AGENT'] ?? '', 'Android') !== false): ?>
+                <a class="button" href="<?= e(notification_whatsapp_intent($gateway['sender'], $whatsappConnectUrl)) ?>" rel="noreferrer"><?= e(tr('Buka WhatsApp')) ?></a>
+                <a class="button button-secondary" href="<?= e($whatsappConnectUrl) ?>" rel="noreferrer"><?= e(tr('Buka tautan WhatsApp')) ?></a>
+            <?php else: ?>
+                <a class="button" href="<?= e($whatsappConnectUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e(tr('Buka WhatsApp')) ?></a>
+            <?php endif; ?>
+        <?php else: ?>
+            <form action="<?= e(settings_url('notifikasi')) ?>#whatsapp" method="POST">
+                <?= csrf_field() ?>
+                <button name="aksi" value="whatsapp_connect" class="button button-secondary"><?= e(tr('Hubungkan WhatsApp')) ?></button>
+            </form>
+        <?php endif; ?>
         <p class="text-xs text-stone-400"><?= e(tr('Kirim pesan yang sudah terisi di WhatsApp, lalu muat ulang Pengaturan.')) ?></p>
     <?php elseif ($user['plus_active']): ?>
         <p class="text-sm text-stone-400"><?= e(tr('Nomor pengirim PUTU belum terhubung.')) ?></p>

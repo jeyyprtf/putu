@@ -163,7 +163,7 @@
     }
 
     function showHistory() {
-        history.closest('details').open = true;
+        message.scrollIntoView({ block: 'nearest' });
         message.focus();
     }
 

@@ -1,6 +1,7 @@
 <?php if ($paiWallet !== null): ?>
     <div class="mt-5 border-t border-stone-200 pt-4 dark:border-stone-800">
         <h3 class="text-sm font-semibold"><?= e(tr('Kredit PAI sekelas')) ?></h3>
+        <?php require_once __DIR__ . '/credit-meter.php'; credit_meter($paiWallet['monthly'], pai_monthly_limit(), showUsage: true); ?>
         <dl class="mt-2 grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
             <div><dt><?= e(tr('Kuota bulanan')) ?></dt><dd><?= e(pai_credits(pai_monthly_limit())) ?></dd></div>
             <div><dt><?= e(tr('Sisa bulanan')) ?></dt><dd class="font-semibold"><?= e(pai_credits($paiWallet['monthly'])) ?></dd></div>

@@ -3,19 +3,18 @@ $dockTabs = [
     ['route' => 'dashboard',  'icon' => 'grid',     'label' => 'Ringkasan'],
     ['route' => 'tugas',      'icon' => 'tasks',    'label' => 'Tugas saya'],
     ['route' => 'jadwal',     'icon' => 'calendar', 'label' => 'Jadwal'],
-    ['route' => 'pengumuman', 'icon' => 'megaphone',     'label' => 'Pengumuman'],
 ];
 
 ?>
 
 <nav
     aria-label="<?= e(tr('Navigasi utama mobile')) ?>"
-    class="group/dock fixed inset-x-3 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom,0px))]
+    class="putu-dock group/dock fixed inset-x-3 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom,0px))]
            z-40 mx-auto max-w-sm rounded-4xl border border-[#D6D3D1]
            bg-white/95 shadow-2xl backdrop-blur-xl lg:hidden
            dark:border-stone-700/60 dark:bg-stone-900/95"
 >
-    <div class="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
+    <div class="mx-auto grid h-16 max-w-lg grid-cols-4 items-center px-1">
         <?php foreach ($dockTabs as $tab): ?>
             <a
                 href="<?= e(url($tab['route'])) ?>"

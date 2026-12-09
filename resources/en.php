@@ -834,4 +834,12 @@ return [
     'Pilih Tambah pengumuman untuk membuka formulir. Dari panel aksi kartu, admin bisa mengedit, mengarsipkan, atau menghapus pengumuman kelas.' => 'Select Add announcement to open the form. Admins can edit, archive, or delete class announcements from the card’s actions.',
     'Coba buka formulir' => 'Open the form',
     'Isi judul dan isi pengumuman. Tandai Penting bila perlu agar anggota bisa menemukannya melalui filter. Pengumuman terlihat oleh kelas setelah diterbitkan.' => 'Enter a title and message. Mark it Important if class members should find it with the filter. Publishing makes it visible to the class.',
+    'Buka WhatsApp' => 'Open WhatsApp',
+    'Buka tautan WhatsApp' => 'Open WhatsApp link',
+    'Kuota bulanan terpakai' => 'Monthly allowance used',
+    'Sisa kuota bulanan' => 'Remaining monthly allowance',
+    'Rendah' => 'Low',
+    'Menipis' => 'Running low',
+    'Sedang' => 'Medium',
+    'Tinggi' => 'High',
 ];

@@ -400,7 +400,9 @@ const horizontalSwipeDirection = (dx, dy) => {
                 if (!Number.isFinite(timeB)) return -1;
                 return (latestFirst ? -1 : 1) * (timeA - timeB);
             });
-            one('#task-list')?.append(...cards);
+            const list = one('#task-list');
+            list?.append(...cards);
+            list?.dispatchEvent(new Event('putu:sort'));
             const button = one('#task-sort');
             if (button) {
                 button.querySelector('[data-sort-label]').textContent = latestFirst ? putuText('Terlama', "Latest") : putuText('Terdekat', "Earliest");
@@ -1412,4 +1414,60 @@ if (autoOpenForm) {
         try { seen = localStorage.getItem(key) === 'seen'; } catch {}
         if (!seen) intro.showModal();
     }
+})();
+
+(() => {
+    const header = document.querySelector("[data-settings-scroll-header]");
+    if (header) {
+        const update = () => header.toggleAttribute("data-scrolled", scrollY > 2);
+        addEventListener("scroll", update, { passive: true });
+        addEventListener("pageshow", update);
+        update();
+    }
+
+    const scope = document.querySelector("[data-pin-scope]");
+    const list = scope?.querySelector("#task-list, #news-list");
+    if (!list) return;
+    const cards = [...list.querySelectorAll("[data-pin-key]")];
+    let sorted = cards;
+    const placePins = () => {
+        const firstCard = list.querySelector("[data-pin-key]");
+        if (!firstCard) return;
+        const marker = document.createComment("");
+        firstCard.before(marker);
+        marker.after(...sorted.filter(card => pins.has(card.dataset.pinKey)), ...sorted.filter(card => !pins.has(card.dataset.pinKey)));
+        marker.remove();
+    };
+    const storageKey = "putu-pins:" + scope.dataset.pinScope;
+    let pins = new Set();
+    try {
+        const stored = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(stored)) pins = new Set(stored.filter(key => typeof key === "string"));
+    } catch {}
+
+    list.addEventListener("putu:sort", () => {
+        sorted = [...list.querySelectorAll("[data-pin-key]")];
+        placePins();
+    });
+    for (const card of cards) {
+        const button = card.querySelector("[data-pin-toggle]");
+        const key = card.dataset.pinKey;
+        const update = () => {
+            const pinned = pins.has(key);
+            card.toggleAttribute("data-pinned", pinned);
+            button.setAttribute("aria-pressed", String(pinned));
+            button.querySelector("span").textContent = pinned ? putuText("Lepas sematan", "Unpin") : putuText("Sematkan", "Pin");
+        };
+        button.hidden = false;
+        update();
+        button.addEventListener("click", () => {
+            if (pins.has(key)) pins.delete(key);
+            else pins.add(key);
+            try { localStorage.setItem(storageKey, JSON.stringify([...pins])); } catch {}
+            update();
+            placePins();
+            button.focus({ preventScroll: true });
+        });
+    }
+    placePins();
 })();

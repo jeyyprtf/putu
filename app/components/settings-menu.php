@@ -5,7 +5,7 @@ function settings_url(string $panel, array $extra = []): string
     return url("pengaturan", ["panel" => $panel] + $extra);
 }
 
-function settings_groups(array $user): array
+function settings_groups(array $user, bool $desktop = false): array
 {
     $groups = [
         "Akun" => [
@@ -18,12 +18,13 @@ function settings_groups(array $user): array
             ["sparkles", "Personalisasi Putu AI", settings_url("pai")],
         ],
         "Kelas" => [
-            ["megaphone", "Pengumuman", url("pengumuman")],
             ["archive", "Arsip", url("arsip")],
             ["users", "Anggota kelas", url("anggota")],
         ],
     ];
-    if ($user["role"] === "admin") $groups["Kelas"][] = ["grid", "Halaman Admin", url("admin/admin")];
+    if (!$desktop && $user["role"] === "admin") {
+        $groups["Kelas"][] = ["grid", "Halaman Admin", url("admin/admin")];
+    }
     return $groups;
 }
 

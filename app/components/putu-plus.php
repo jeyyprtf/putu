@@ -1,5 +1,5 @@
-<details id="detail-paket" class="<?= e($settingPanel) ?> mt-5 scroll-mt-24 p-5 sm:p-6" <?= $packageError !== '' || isset($_GET['paket']) ? 'open' : '' ?>>
-    <summary class="cursor-pointer text-sm font-semibold"><?= e(tr('Detail paket kelas')) ?></summary>
+<?php if ($isOwner): ?>
+<section id="detail-paket" class="<?= e($settingPanel) ?> mt-5 scroll-mt-24 p-5 sm:p-6">
     <?php if (($_GET['paket'] ?? '') === 'kontak' && $isOwner): ?>
         <p class="mt-2 text-sm text-green-700 dark:text-lime-300" role="status"><?= e(tr('Pengaturan kontak tersimpan.')) ?></p>
     <?php endif; ?>
@@ -80,18 +80,19 @@
         </details>
     <?php endif; ?>
 
-</details>
+</section>
+<?php endif; ?>
 
 <?php if ($renewalAvailable): ?>
 <dialog id="plus-dialog" aria-labelledby="plus-title"
-    class="overflow-y-auto rounded-t-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-8 dark:border-stone-700 dark:bg-[#1c1c18] dark:text-stone-100">
+    class="plus-dialog">
     <div aria-hidden="true" class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-stone-400/50 sm:hidden"></div>
     <form method="dialog" class="absolute right-4 top-4">
-        <button aria-label="<?= e(tr('Tutup')) ?>" class="grid size-11 place-items-center rounded-full bg-stone-100 text-2xl hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700">×</button>
+        <button aria-label="<?= e(tr('Tutup')) ?>" class="icon-button glass-control" type="submit"><?= icon('close') ?></button>
     </form>
-    <h2 id="plus-title" class="pr-12 text-3xl font-bold tracking-tight" tabindex="-1">putu<span class="text-lime-700 dark:text-lime-300">.</span> Plus</h2>
+    <h2 id="plus-title" class="plan-wordmark pr-12 text-3xl font-bold tracking-tight" tabindex="-1">putu<span class="text-lime-700 dark:text-lime-300">.</span> <em>Plus</em></h2>
     <p class="mt-1 text-sm text-stone-600 dark:text-stone-400"><?= e(tr('Satu paket untuk seluruh anggota kelas.')) ?></p>
-    <div class="mt-5 grid gap-6 sm:grid-cols-[1.35fr_1fr]">
+    <div class="plus-columns">
         <div>
             <div class="grid grid-cols-2 gap-3">
                 <?php foreach ([
