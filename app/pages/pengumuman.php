@@ -145,53 +145,64 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                     ?>
                     <article id="news-<?= e($id) ?>" data-news-card
                              data-important="<?= $penting ? 'true' : 'false' ?>"
-                             class="<?= e($newsPanel) ?> p-4 sm:p-7">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
-                                Oleh <?= e($item['penulis']) ?>
-                            </p>
-                            <div class="ml-auto flex items-center gap-2">
-                                <?php if ($penting): ?>
-                                    <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
-                                        <?= icon('bell', 'size-3') ?> Penting
-                                    </span>
-                                <?php endif; ?>
-                                <?php if ($isAdmin): ?>
+                             <?= $isAdmin ? 'data-swipe-actions="news"' : '' ?> class="flex min-w-0">
+                        <div class="<?= e($newsPanel) ?> min-w-0 flex-1 break-words p-4 sm:p-7">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
+                                    Oleh <?= e($item['penulis']) ?>
+                                </p>
+                                <div class="ml-auto flex items-center gap-2">
+                                    <?php if ($penting): ?>
+                                        <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
+                                            <?= icon('bell', 'size-3') ?> Penting
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($isAdmin): ?>
+                                        <button type="button" data-swipe-toggle hidden aria-controls="news-actions-<?= e($id) ?>"
+                                                aria-expanded="false" aria-label="Aksi pengumuman <?= e($item['judul']) ?>" class="icon-button">
+                                            <?= icon('chevron', 'size-4 rotate-180') ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <h2 class="mt-3 text-xl font-semibold tracking-tight"><?= e($item['judul']) ?></h2>
+                            <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($ringkas) ?></p>
+
+                            <?php if ($adaDetail): ?>
+                                <details class="mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
+                                    <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-[#365314] md:text-sm dark:text-lime-300">
+                                        Baca selengkapnya <?= icon('chevron', 'size-3') ?>
+                                    </summary>
+                                    <div class="whitespace-pre-line text-sm leading-7 text-[#57534E] dark:text-stone-300"><?= e($isi) ?></div>
+                                </details>
+                            <?php endif; ?>
+
+                            <footer class="mt-4 flex flex-col gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center lg:justify-between dark:border-stone-800">
+                                <span class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
+                                    <?= e(date_id($item['tanggal'])) ?>
+                                </span>
+
+                            </footer>
+                        </div>
+
+                        <?php if ($isAdmin): ?>
+                            <div id="news-actions-<?= e($id) ?>" data-swipe-panel role="group" aria-label="Aksi pengumuman">
+                                <div data-swipe-panel-body class="<?= e($newsPanel) ?> flex flex-col justify-center gap-1 p-1 text-xs font-medium">
                                     <form action="<?= e(url('pengumuman')) ?>" method="POST">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="aksi" value="arsipkan">
                                         <input type="hidden" name="id_pengumuman" value="<?= e($id) ?>">
                                         <button type="submit"
-                                                class="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
-                                            Arsipkan
+                                                class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
+                                            <?= icon('archive', 'size-4 shrink-0') ?>
+                                            <span>Arsipkan</span>
                                         </button>
                                     </form>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-
-                        <h2 class="mt-3 text-xl font-semibold tracking-tight"><?= e($item['judul']) ?></h2>
-                        <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($ringkas) ?></p>
-
-                        <?php if ($adaDetail): ?>
-                            <details class="mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
-                                <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-[#365314] md:text-sm dark:text-lime-300">
-                                    Baca selengkapnya <?= icon('chevron', 'size-3') ?>
-                                </summary>
-                                <div class="whitespace-pre-line text-sm leading-7 text-[#57534E] dark:text-stone-300"><?= e($isi) ?></div>
-                            </details>
-                        <?php endif; ?>
-
-                        <footer class="mt-4 flex flex-col gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center lg:justify-between dark:border-stone-800">
-                            <span class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
-                                <?= e(date_id($item['tanggal'])) ?>
-                            </span>
-
-                            <?php if ($isAdmin): ?>
-                                <div class="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0 lg:items-center">
+                                    <?php require __DIR__ . '/../components/swipe-pin.php'; ?>
                                     <a href="<?= e(url('admin/pengumuman', ['id' => $id])) ?>"
-                                       class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#D6D3D1] px-3 py-2 text-xs font-semibold text-[#57534E] transition hover:bg-[#EEECE9] lg:w-auto dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800">
-                                        <?= icon('edit', 'size-4') ?> Edit
+                                       class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#57534E] hover:bg-[#EEECE9] dark:text-stone-300 dark:hover:bg-stone-800">
+                                        <?= icon('edit', 'size-4 shrink-0') ?> <span>Edit</span>
                                     </a>
 
                                     <form action="<?= e(url('pengumuman')) ?>" method="POST" class="min-w-0"
@@ -200,13 +211,13 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                         <input type="hidden" name="aksi" value="hapus">
                                         <input type="hidden" name="id_pengumuman" value="<?= e($id) ?>">
                                         <button type="submit"
-                                                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-4xl border border-[#B91C1C]/40 px-3 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-red-50 lg:w-auto dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-400/10">
-                                            <?= icon('trash', 'size-4') ?> Hapus
+                                                class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
+                                            <?= icon('trash', 'size-4 shrink-0') ?> <span>Hapus</span>
                                         </button>
                                     </form>
                                 </div>
-                            <?php endif; ?>
-                        </footer>
+                            </div>
+                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
 

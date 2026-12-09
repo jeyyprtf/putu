@@ -38,14 +38,12 @@ const navigate = async (page, legacy = false) => {
 const visibleCount = (selector) => evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => !e.hidden).length`);
 const click = (selector) => evaluate(`(() => { const element = document.querySelector(${JSON.stringify(selector)}); element.focus(); element.click(); })()`);
 const change = (selector, value) => evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('change', {bubbles:true})); })()`);
-const filterOpen = () => evaluate('document.querySelector("#task-filter-toggle").getAttribute("aria-expanded") === "true"');
 const chooseCourse = async (course) => {
-    await click('#task-filter-toggle');
-    assert.equal(await filterOpen(), true);
-    await change('#task-course-filter', course);
-    await click('#task-filter-toggle');
-    assert.equal(await filterOpen(), false);
-    assert.equal(await evaluate('document.activeElement.id'), 'task-filter-toggle');
+    await click('#course-picker');
+    assert.equal(await evaluate('document.querySelector("#course-drawer").open'), true);
+    await click(`[data-course-filter=${JSON.stringify(course)}]`);
+    assert.equal(await evaluate('document.querySelector("#course-drawer").open'), false);
+    assert.equal(await evaluate('document.activeElement.id'), 'course-picker');
 };
 const dashboardCounts = () => evaluate('[...document.querySelector("[data-count=calm]").closest("section").querySelectorAll("[data-count]")].map(node => node.textContent)');
 try {
@@ -55,53 +53,53 @@ try {
     assert.equal(await visibleCount('[data-task-card]'), 6);
     assert.equal(await evaluate('document.querySelector("#task-result").textContent'), '6 tugas');
     assert.equal(await evaluate('document.querySelector("footer")'), null);
-    await click('#task-filter-toggle');
-    assert.equal(await filterOpen(), true);
-    assert.equal(await evaluate('document.querySelector("#task-filter-panel").inert'), false);
-    await click('#task-filter-toggle');
-    assert.equal(await filterOpen(), false);
-    assert.equal(await evaluate('document.querySelector("#task-filter-panel").inert'), true);
-    await click('#task-filter-toggle');
-    await evaluate('document.querySelector("#task-course-filter").focus()');
+    await click('#course-picker');
+    assert.equal(await evaluate('document.querySelector("#course-picker").getAttribute("aria-expanded")'), 'true');
+    assert.equal(await evaluate('getComputedStyle(document.documentElement).overflow'), 'hidden');
+    await click('#course-drawer form button');
+    await wait(50);
+    assert.equal(await evaluate('document.querySelector("#course-picker").getAttribute("aria-expanded")'), 'false');
+    assert.equal(await evaluate('document.activeElement.id'), 'course-picker');
+    await click('#course-picker');
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    assert.equal(await filterOpen(), false, 'Escape collapses the filter panel');
-    assert.equal(await evaluate('document.activeElement.id'), 'task-filter-toggle');
-    await change('#task-status-filter', 'unfinished');
+    await wait(50);
+    assert.equal(await evaluate('document.querySelector("#course-drawer").open'), false, 'Escape dismisses the drawer');
+    await click('#course-picker');
+    await wait(250);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1, y: 200, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1, y: 200, button: 'left', clickCount: 1 });
+    assert.equal(await evaluate('document.querySelector("#course-drawer").open'), false, 'Backdrop dismisses the drawer');
+    await click('#status-filter');
     assert.equal(await visibleCount('[data-task-card]'), 5);
     assert.equal(await evaluate('document.querySelector("[data-task-id=stack]").hidden'), false, 'Ongoing tasks are unfinished');
-    await change('#task-status-filter', 'done');
+    await click('#status-filter');
     assert.equal(await visibleCount('[data-task-card]'), 1);
-    await change('#task-status-filter', 'all');
+    await click('#status-filter');
     assert.equal(await visibleCount('[data-task-card]'), 6);
     await change('[data-task-id="normalisasi"] [data-task-status]', 'done');
-    await change('#task-status-filter', 'unfinished');
+    await click('#status-filter');
     assert.equal(await visibleCount('[data-task-card]'), 4);
-    await change('#task-status-filter', 'done');
+    await click('#status-filter');
     assert.equal(await visibleCount('[data-task-card]'), 2);
     await chooseCourse('Sistem Operasi');
     assert.equal(await visibleCount('[data-task-card]'), 0);
     assert.equal(await evaluate('document.querySelector("#tasks-empty").hidden'), false);
-    await click('#task-filter-toggle');
     await click('[data-reset-filters]');
-    assert.equal(await evaluate('document.querySelector("#task-status-filter").value'), 'all');
-    assert.equal(await evaluate('document.querySelector("#task-course-filter").value'), '');
-    await click('#task-filter-toggle');
+    assert.equal(await evaluate('document.querySelector("#status-filter").dataset.status'), 'all');
+    assert.equal(await evaluate('document.querySelector("[data-course-filter][aria-pressed=true]").dataset.courseFilter'), '');
     assert.equal(await visibleCount('[data-task-card]'), 6);
     await chooseCourse('Basis Data');
     assert.equal(await visibleCount('[data-task-card]'), 2);
-    assert.equal(await evaluate('document.querySelector("#task-course-filter").value'), 'Basis Data');
+    assert.equal(await evaluate('document.querySelector("[data-course-label]").textContent'), 'Basis Data');
     await chooseCourse('');
     const deadlines = () => evaluate('[...document.querySelectorAll("[data-task-card]")].map(card => card.dataset.deadline)');
     const nearestFirst = await deadlines();
     assert.deepEqual(nearestFirst, [...nearestFirst].sort());
-    await click('#task-filter-toggle');
-    await change('#task-sort', 'latest');
-    assert.deepEqual(await deadlines(), [...nearestFirst].reverse(), 'Ordering updates while the filter is open');
-    assert.equal(await filterOpen(), true);
-    await change('#task-sort', 'nearest');
+    await click('#task-sort');
+    assert.deepEqual(await deadlines(), [...nearestFirst].reverse());
+    await click('#task-sort');
     assert.deepEqual(await deadlines(), nearestFirst);
-    await click('#task-filter-toggle');
     await click('[data-task-id="stack"] summary');
     assert.equal(await evaluate('document.querySelector("[data-task-id=stack] details").open'), true);
     await navigate('dashboard');
@@ -122,7 +120,7 @@ try {
     await navigate('dashboard', true);
     assert.equal(await evaluate('document.querySelector("[data-progress-percent]").textContent'), '33%');
     await navigate('tugas&status=done');
-    assert.equal(await evaluate('document.querySelector("#task-status-filter").value'), 'done');
+    assert.equal(await evaluate('document.querySelector("#status-filter").dataset.status'), 'done');
     assert.equal(await visibleCount('[data-task-card]'), 2);
     await change('[data-task-id="erd"] [data-task-status]', 'todo');
     assert.equal(await evaluate('document.querySelector("[data-task-id=erd] [data-deadline-badge]").textContent'), 'Terlambat');
@@ -133,7 +131,7 @@ try {
     assert.equal(await evaluate('document.querySelector("[data-priority-task=erd] [data-deadline-badge]").textContent'), 'Terlambat');
     for (const status of ['todo', 'doing', 'unfinished']) {
         await navigate(`tugas&status=${status}`);
-        assert.equal(await evaluate('document.querySelector("#task-status-filter").value'), 'unfinished');
+        assert.equal(await evaluate('document.querySelector("#status-filter").dataset.status'), 'unfinished');
         assert.equal(await visibleCount('[data-task-card]'), 5);
     }
     await navigate('tugas&status=invalid');
@@ -191,12 +189,13 @@ try {
             if (page === 'tugas') {
                 await chooseCourse('Algoritma & Struktur Data');
                 assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'Long course names fit the toolbar');
-                assert.equal(await evaluate('(() => { const button = document.querySelector("#task-filter-toggle"); return button.offsetHeight >= 44 && button.offsetWidth >= 44; })()'), true, 'Filter trigger stays at least 44px');
-                await click('#task-filter-toggle');
+                assert.equal(await evaluate('[...document.querySelectorAll("#status-filter, #task-sort, #course-picker")].every(button => button.offsetHeight >= 44 && button.offsetWidth >= 44)'), true, 'Toolbar touch targets stay at least 44px');
+                assert.equal(await evaluate('(() => { const row = document.querySelector("#task-controls"); const controls = [...row.querySelectorAll("button, select")]; const top = controls[0].getBoundingClientRect().top; return row.scrollWidth <= row.clientWidth && controls.every(control => Math.abs(control.getBoundingClientRect().top - top) < 1); })()'), true, `All filters fit in one row at ${width}px`);
+                await click('#course-picker');
                 await wait(250);
-                assert.equal(await evaluate('(() => { const panel = document.querySelector("#task-filter-panel"); const button = document.querySelector("#task-filter-toggle"); const list = document.querySelector("#task-list"); const rect = panel.getBoundingClientRect(); return rect.top >= button.getBoundingClientRect().bottom && rect.bottom <= list.getBoundingClientRect().top + 1 && rect.height > 0 && panel.scrollWidth <= panel.clientWidth; })()'), true, `Filter fits below the toolbar at ${width}px`);
-                assert.equal(await evaluate('[...document.querySelectorAll("#task-filter-panel select")].every(select => select.offsetHeight >= 44)'), true, 'Filter controls stay at least 44px');
-                await click('#task-filter-toggle');
+                assert.equal(await evaluate('(() => { const panel = document.querySelector("#course-drawer"); const rect = panel.getBoundingClientRect(); return Math.abs(rect.right - innerWidth) < 1 && rect.top === 0 && rect.height === innerHeight && panel.scrollWidth <= panel.clientWidth; })()'), true, `Drawer fits right edge at ${width}px`);
+                assert.equal(await evaluate('[...document.querySelectorAll("[data-course-filter]")].every(button => button.offsetHeight >= 44)'), true, 'Course touch targets stay at least 44px');
+                await click('#course-drawer form button');
             }
         }
     }

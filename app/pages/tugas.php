@@ -235,68 +235,38 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                 <?php endif; ?>
             <?php endforeach; ?>
 
-            <div class="mt-5 mb-3 flex items-center justify-between gap-2">
+            <div class="mt-5 mb-3 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p id="task-result" role="status" aria-live="polite" class="shrink-0 text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
                     <span data-task-count class="text-[#365314] dark:text-lime-400"><?= $taskCounts['all'] ?></span> Tugas
                 </p>
-                <button id="task-filter-toggle" type="button" class="filter-tab group"
-                        aria-controls="task-filter-panel" aria-expanded="false">
-                    <?= icon('filter-right', 'size-4 shrink-0') ?>
-                    Filter
-                    <span data-task-filter-count hidden aria-hidden="true"
-                          class="inline-grid size-5 place-items-center rounded-full bg-[#ECFCCB] text-xs font-semibold text-[#365314] dark:bg-lime-400/15 dark:text-lime-300"></span>
-                    <?= icon('chevron', 'size-3.5 rotate-90 transition-transform group-aria-expanded:-rotate-90 motion-reduce:transition-none') ?>
-                </button>
-            </div>
-
-            <section id="task-filter-panel" data-open="false" aria-label="Filter tugas" aria-hidden="true" inert
-                     class="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 ease-out
-                            data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100 motion-reduce:transition-none">
-                <div class="min-h-0 overflow-hidden">
-                    <div class="panel mb-3 p-4">
-                        <?php $filterFieldClass = 'min-h-11 w-full rounded-xl border border-[#D6D3D1] bg-white px-3 text-sm dark:border-stone-700 dark:bg-stone-900'; ?>
-                        <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-                            <?php if ($adaTugasPribadi): ?>
-                                <div>
-                                    <label for="task-source-filter" class="mb-2 block text-sm font-medium">Sumber tugas</label>
-                                    <select id="task-source-filter" class="<?= e($filterFieldClass) ?>">
-                                        <option value="">Semua sumber</option>
-                                        <option value="pribadi">Tugas pribadi</option>
-                                        <option value="kelas">Tugas kelas</option>
-                                    </select>
-                                </div>
-                            <?php endif; ?>
-                            <div>
-                                <label for="task-course-filter" class="mb-2 block text-sm font-medium">Mata kuliah</label>
-                                <select id="task-course-filter" class="<?= e($filterFieldClass) ?>">
-                                    <option value="">Semua mata kuliah</option>
-                                    <?php foreach ($courseNames as $course): ?>
-                                        <option value="<?= e($course) ?>"><?= e($course) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="task-status-filter" class="mb-2 block text-sm font-medium">Status</label>
-                                <select id="task-status-filter" class="<?= e($filterFieldClass) ?>">
-                                    <option value="all">Semua status</option>
-                                    <option value="unfinished">Belum selesai</option>
-                                    <option value="done">Selesai</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="task-sort" class="mb-2 block text-sm font-medium">Urutan deadline</label>
-                                <select id="task-sort" class="<?= e($filterFieldClass) ?>">
-                                    <option value="nearest">Terdekat</option>
-                                    <option value="latest">Terlama</option>
-                                </select>
-                            </div>
+                <div id="task-controls" class="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:gap-2">
+                    <?php if ($adaTugasPribadi): ?>
+                        <div class="relative min-w-11 flex-[1.3] sm:flex-none">
+                            <select id="task-source-filter" class="filter-tab block w-full min-w-0 appearance-none truncate pl-2! pr-5! sm:pl-3! sm:pr-7!" aria-label="Sumber tugas">
+                                <option value="">Sumber</option>
+                                <option value="pribadi">Pribadi</option>
+                                <option value="kelas">Kelas</option>
+                            </select>
+                            <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-1 flex items-center text-[#57534E] sm:right-2 dark:text-stone-400">
+                                <?= icon('chevron', 'size-3.5 rotate-90') ?>
+                            </span>
                         </div>
-                        <div class="mt-4 flex justify-end">
-                            <button type="button" data-reset-filters class="button button-secondary">Reset filter</button>
-                        </div>
-                    </div>
+                    <?php endif; ?>
+                    <button id="course-picker" type="button" class="filter-tab min-w-11 flex-1 px-2! sm:max-w-36 sm:flex-none sm:px-3!"
+                            aria-haspopup="dialog" aria-controls="course-drawer" aria-expanded="false"
+                            aria-label="Mata kuliah: Semua. Pilih mata kuliah.">
+                        <span data-course-label class="truncate">Matkul</span>
+                    </button>
+                    <button id="status-filter" type="button" class="filter-tab min-w-11 shrink-0 gap-1! px-2! sm:gap-2! sm:px-3!"
+                            aria-label="Status: Semua. Ganti ke belum selesai.">
+                        <?= icon('cycle', 'hidden size-3.5 sm:block') ?><span data-status-label>Semua</span>
+                    </button>
+                    <button id="task-sort" type="button" class="filter-tab min-w-11 shrink-0 px-2! sm:px-3!"
+                            aria-label="Urutan: Deadline terdekat. Ganti ke deadline terlama.">
+                        <?= icon('sort', 'size-3.5') ?><span data-sort-label class="hidden sm:inline">Terdekat</span>
+                    </button>
                 </div>
-            </section>
+            </div>
 
             <section id="task-list" aria-label="Daftar tugas"
                      class="grid items-start gap-3 sm:gap-4">
@@ -327,6 +297,9 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                 <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
                     Coba ganti filter tugas.
                 </p>
+                <button type="button" data-reset-filters class="button button-secondary mt-5">
+                    Reset filter
+                </button>
             </div>
             <?php if ($bisaUbahTugas && ($adaTugasPribadi || $isAdmin)): ?>
                 <div class="fixed right-5 bottom-[calc(5.5rem_+_env(safe-area-inset-bottom,0px))] z-30 lg:hidden">
@@ -361,6 +334,30 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
             <button type="submit" value="tidak" class="button button-secondary" autofocus>Tidak</button>
             <button type="submit" value="arsipkan" class="button">Ya, arsipkan</button>
         </form>
+    </dialog>
+    <dialog id="course-drawer" class="course-drawer" aria-labelledby="course-drawer-title">
+        <div class="mb-5 flex items-center justify-between gap-3">
+            <h2 id="course-drawer-title" class="text-lg font-semibold">
+                Mata kuliah<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+            </h2>
+            <form method="dialog">
+                <button type="submit" class="icon-button" aria-label="Tutup pilihan mata kuliah" autofocus>
+                    <?= icon('close') ?>
+                </button>
+            </form>
+        </div>
+        <div role="group" aria-label="Filter mata kuliah" class="flex flex-col gap-2">
+            <button type="button" data-course-filter="" aria-pressed="true"
+                    class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
+                Semua mata kuliah
+            </button>
+            <?php foreach ($courseNames as $course): ?>
+                <button type="button" data-course-filter="<?= e($course) ?>" aria-pressed="false"
+                        class="filter-tab justify-start! rounded-2xl! whitespace-normal! text-left">
+                    <?= e($course) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
     </dialog>
     <?php require __DIR__ . '/../components/dock.php'; ?>
 </body>

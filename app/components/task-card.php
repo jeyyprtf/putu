@@ -6,8 +6,8 @@ $bisaKelolaTugas = $bisaUbahTugas && ($tugasPribadi || $isAdmin);
 $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
 ?>
 <article
-    <?= $bisaKelolaTugas ? 'data-task-swipe' : '' ?>
-    class="<?= $bisaKelolaTugas ? 'flex min-w-0 gap-2 [touch-action:pan-y_pinch-zoom]' : '' ?>"
+    <?= $bisaUbahTugas ? 'data-swipe-actions="task"' : '' ?>
+    class="<?= $bisaUbahTugas ? 'flex min-w-0' : '' ?>"
     data-task-card
     data-task-scope="<?= e($task['sumber']) ?>"
     data-task-id="<?= e($task['id']) ?>"
@@ -17,16 +17,9 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
     data-status="<?= e($task['status']) ?>"
 >
     <div class="rounded-3xl border border-[#D6D3D1] bg-white p-4 text-[#1C1917] sm:p-6 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100
-                <?= $bisaKelolaTugas ? 'min-w-0 flex-1' : '' ?>">
-        <div class="mb-1 flex min-h-8 items-center justify-between gap-2">
+                <?= $bisaUbahTugas ? 'min-w-0 flex-1' : '' ?>">
+        <div class="mb-1 flex min-h-8 items-center">
             <?php require __DIR__ . '/task-source-badge.php'; ?>
-            <?php if ($bisaKelolaTugas): ?>
-                <button type="button" data-task-more aria-controls="task-actions-<?= e($controlId) ?>"
-                        aria-expanded="false" aria-label="Aksi tugas <?= e($task['title']) ?>"
-                        class="grid size-11 shrink-0 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
-                    <?= icon('more', 'size-5') ?>
-                </button>
-            <?php endif; ?>
         </div>
         <div class="flex items-center justify-between gap-3">
             <p class="min-w-0 break-words text-xs leading-5 text-[#57534E] dark:text-stone-400">
@@ -34,19 +27,6 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                 <span aria-hidden="true"> · </span><?= e($task['type'] ?? '-') ?>
             </p>
             <div class="flex shrink-0 items-center gap-1 sm:gap-2">
-                <?php if ($bisaUbahTugas): ?>
-                    <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
-                          <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="aksi" value="arsipkan">
-                        <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
-                        <input type="hidden" name="sumber" value="<?= e($task['sumber']) ?>">
-                        <button type="submit"
-                                class="inline-flex min-h-11 items-center rounded-full px-2 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
-                            Arsipkan
-                        </button>
-                    </form>
-                <?php endif; ?>
                 <span
                     class="tag task-deadline shrink-0"
                     data-deadline-badge
@@ -58,22 +38,30 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             </div>
         </div>
 
-        <details class="mt-2" <?= !$tugasPribadi && ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
-            <summary class="flex min-h-11 items-start justify-between gap-4">
-                <h2 class="min-w-0 break-words text-lg font-semibold leading-7 tracking-tight">
-                    <?= e($task['title']) ?>
-                </h2>
-                <span class="details-arrow mt-1 shrink-0 text-[#57534E] transition-transform dark:text-stone-400">
-                    <?= icon('chevron', 'size-4') ?>
-                </span>
-            </summary>
-            <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($task['description'] ?? '-') ?></p>
-            <?php if (!$tugasPribadi): ?>
-                <p class="mt-2 text-xs leading-5 text-[#57534E] dark:text-stone-400">
-                    Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.
-                </p>
+        <div class="mt-2 flex items-start gap-2">
+            <details class="group/task-detail min-w-0 flex-1" <?= !$tugasPribadi && ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
+                <summary class="min-h-11 cursor-pointer list-none rounded-md [&::-webkit-details-marker]:hidden">
+                    <h2 class="min-w-0 break-words text-lg font-semibold leading-7 tracking-tight">
+                        <?= e($task['title']) ?>
+                    </h2>
+                    <span class="block text-xs leading-5 text-[#57534E] group-open/task-detail:hidden dark:text-stone-400">liat detail...</span>
+                    <span class="hidden text-xs leading-5 text-[#57534E] group-open/task-detail:block dark:text-stone-400">tutup detail</span>
+                </summary>
+                <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($task['description'] ?? '-') ?></p>
+                <?php if (!$tugasPribadi): ?>
+                    <p class="mt-2 text-xs leading-5 text-[#57534E] dark:text-stone-400">
+                        Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.
+                    </p>
+                <?php endif; ?>
+            </details>
+            <?php if ($bisaUbahTugas): ?>
+                <button type="button" data-swipe-toggle hidden aria-controls="task-actions-<?= e($controlId) ?>"
+                        aria-expanded="false" aria-label="Aksi tugas <?= e($task['title']) ?>"
+                        class="grid size-11 shrink-0 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
+                    <?= icon('chevron', 'size-4 rotate-180') ?>
+                </button>
             <?php endif; ?>
-        </details>
+        </div>
 
         <div class="mt-3 flex flex-col items-stretch gap-3 border-t border-[#D6D3D1] pt-3 lg:flex-row lg:items-center dark:border-stone-800">
             <p class="flex items-center gap-2 text-xs text-[#57534E] dark:text-stone-400">
@@ -126,7 +114,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             </form>
         </div>
     </div>
-    <?php if ($bisaKelolaTugas): ?>
+    <?php if ($bisaUbahTugas): ?>
         <?php
         $editPage = $tugasPribadi ? 'tugas-pribadi' : 'admin/tugas';
         $hapusPage = $tugasPribadi ? 'tugas' : 'admin/tugas';
@@ -135,29 +123,43 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             ? 'Hapus tugas pribadi ini secara permanen?'
             : 'Yakin ingin menonaktifkan tugas ini? Tugas akan disembunyikan dari daftar.';
         ?>
-        <div id="task-actions-<?= e($controlId) ?>" data-task-actions role="group" aria-label="Aksi tugas" hidden
-             class="flex w-14 shrink-0 flex-col sm:w-16 items-center justify-center gap-2 rounded-3xl border border-[#D6D3D1] bg-white px-1 py-3 dark:border-stone-800 dark:bg-stone-900">
-            <button type="button" aria-label="Bintang belum tersedia" disabled
-                    class="grid size-11 place-items-center rounded-full text-stone-500 opacity-50 dark:text-stone-400">
-                <?= icon('star', 'size-4') ?>
-            </button>
-            <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="Edit tugas"
-               class="grid size-11 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
-                <?= icon('edit', 'size-4') ?>
-            </a>
-            <form action="<?= e(url($hapusPage)) ?>" method="POST"
-                  onsubmit="return confirm('<?= e($hapusPesan) ?>');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="aksi" value="<?= e($hapusAksi) ?>">
-                <?php if ($tugasPribadi): ?>
-                    <input type="hidden" name="sumber" value="pribadi">
+        <div id="task-actions-<?= e($controlId) ?>" data-swipe-panel role="group" aria-label="Aksi tugas">
+            <div data-swipe-panel-body class="flex flex-col justify-center gap-1 rounded-3xl border border-[#D6D3D1] bg-white p-1 text-xs font-medium dark:border-stone-800 dark:bg-stone-900">
+                <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
+                      <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="aksi" value="arsipkan">
+                    <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
+                    <input type="hidden" name="sumber" value="<?= e($task['sumber']) ?>">
+                    <button type="submit"
+                            class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
+                        <?= icon('archive', 'size-4 shrink-0') ?>
+                        <span>Arsipkan</span>
+                    </button>
+                </form>
+                <?php require __DIR__ . '/swipe-pin.php'; ?>
+                <?php if ($bisaKelolaTugas): ?>
+                    <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="Edit tugas"
+                       class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
+                        <?= icon('edit', 'size-4 shrink-0') ?>
+                        <span>Edit</span>
+                    </a>
+                    <form action="<?= e(url($hapusPage)) ?>" method="POST"
+                          onsubmit="return confirm('<?= e($hapusPesan) ?>');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="aksi" value="<?= e($hapusAksi) ?>">
+                        <?php if ($tugasPribadi): ?>
+                            <input type="hidden" name="sumber" value="pribadi">
+                        <?php endif; ?>
+                        <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
+                        <button type="submit" aria-label="Hapus tugas"
+                                class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
+                            <?= icon('trash', 'size-4 shrink-0') ?>
+                            <span>Hapus</span>
+                        </button>
+                    </form>
                 <?php endif; ?>
-                <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
-                <button type="submit" aria-label="Hapus tugas"
-                        class="grid size-11 place-items-center rounded-full text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
-                    <?= icon('trash', 'size-4') ?>
-                </button>
-            </form>
+            </div>
         </div>
     <?php endif; ?>
 </article>
