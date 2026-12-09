@@ -1152,6 +1152,10 @@ if (autoOpenForm) {
                 return;
             }
         }
+        const mobileHelp = layout.querySelector("#mobile-help");
+        mobileHelp?.addEventListener("click", event => {
+            if (event.target.closest("a")) mobileHelp.hidePopover();
+        });
         const close = layout.querySelector("[data-settings-close]");
         try {
             const previous = new URL(sessionStorage.getItem("putu-workspace"));

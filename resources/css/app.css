@@ -1121,3 +1121,41 @@ html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-sche
 .support-categories label span { display:inline-flex; align-items:center; min-height:44px; border:1px solid var(--settings-line); border-radius:2rem; padding:.4rem .75rem; font-size:.84rem; }
 .support-categories label:has(:checked) span { background:var(--settings-hover); border-color:#6b922d; }
 .support-categories label:has(:focus-visible) span { outline:2px solid #6b922d; outline-offset:2px; }
+
+#mobile-help {
+    position: fixed;
+    inset: calc(max(.7rem, env(safe-area-inset-top)) + 48px) max(1rem, env(safe-area-inset-right)) auto auto;
+    margin: 0;
+    width: min(17rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border: 1px solid var(--glass-edge);
+    border-radius: 1.55rem;
+    background: var(--settings-card);
+    color: var(--settings-ink);
+    box-shadow: inset 0 1px 0 #ffffff38, 0 10px 34px #0003;
+    transform-origin: top right;
+}
+#mobile-help .help-links { background: transparent; padding: .5rem; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #mobile-help {
+        background: var(--glass-surface);
+        -webkit-backdrop-filter: blur(22px) saturate(145%);
+        backdrop-filter: blur(22px) saturate(145%);
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    #mobile-help { background: var(--settings-card); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #mobile-help {
+        opacity: 0;
+        transform: translateY(-.3rem) scale(.94);
+        transition: transform .23s cubic-bezier(.2,.8,.2,1), opacity .16s, display .23s allow-discrete, overlay .23s allow-discrete;
+    }
+    #mobile-help:popover-open { opacity: 1; transform: none; }
+    @starting-style { #mobile-help:popover-open { opacity: 0; transform: translateY(-.3rem) scale(.94); } }
+}
+@media (min-width: 1024px) {
+    .mobile-help-trigger, #mobile-help { display: none; }
+}
