@@ -70,10 +70,9 @@ if (!empty($user['plus_active'])) {
 
         $paiWallet = pai_wallet($kelasId, pai_period());
 
-        $paiLimit = pai_monthly_limit();
         $paiMonthly = max(0, (int) $paiWallet['monthly']);
         $paiTopup = max(0, (int) $paiWallet['topup']);
-
+        $paiPercent = min(100, round(100 * $paiMonthly / pai_monthly_limit(), 2));
     } catch (Throwable $e) {
         // Jika saldo gagal dimuat, dashboard tetap bisa dibuka.
         $paiWallet = null;
@@ -218,56 +217,15 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                 </section>
             </div>
 
-            <?php if ($paiWallet !== null): ?>
-                <section
-                    aria-labelledby="pai-credit-title"
-                    class="<?= e($dashboardPanel) ?> mb-4 p-4 sm:p-5"
-                >
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <h2 id="pai-credit-title" class="text-base font-semibold">
-                                <?= e(tr('Kredit Putu AI')) ?>
-                            </h2>
-
-                            <p class="mt-1 text-xs text-[#57534E] sm:text-sm dark:text-stone-400">
-                                <?= e(tr('Kredit bersama kelas')) ?>
-                            </p>
-                        </div>
-
-                        <a
-                            href="<?= e(url('pengaturan', ['panel'=>'paket'])) ?>#paket"
-                            class="<?= e($dashboardLink) ?> inline-flex min-h-11 shrink-0 items-center gap-1 text-xs sm:text-sm"
-                        >
-                            <?= e(tr('Lihat detail')) ?> <?= icon('arrow', 'size-3') ?>
-                        </a>
-                    </div>
-
-                    <p class="mt-3 text-sm text-[#57534E] dark:text-stone-400">
-                        <strong class="text-xl font-semibold text-[#1C1917] dark:text-stone-100">
-                            <?= e(pai_credits($paiMonthly)) ?>
-                        </strong>
-
-                        <?= e(tr('dari')) ?> <?= e(pai_credits($paiLimit)) ?> <?= e(tr('kredit bulanan tersisa')) ?>
-                    </p>
-
-                    <?php require_once __DIR__ . '/../components/credit-meter.php'; credit_meter($paiMonthly, $paiLimit); ?>
-
-                    <?php if ($paiTopup > 0): ?>
-                        <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
-                            +<?= e(pai_credits($paiTopup)) ?> <?= e(tr('kredit top-up')) ?>
-                        </p>
-                    <?php endif; ?>
-                </section>
-            <?php endif; ?>
-
             <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                 <section
                     aria-labelledby="today-agenda-title"
-                    class="<?= e($dashboardPanel) ?> p-4 sm:p-5"
+                    class="rounded-3xl border border-lime-300 bg-lime-50 p-4 sm:p-5 dark:border-lime-300/25 dark:bg-[#202519]"
                 >
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <h2 id="today-agenda-title" class="text-base font-semibold">
+                            <h2 id="today-agenda-title" class="flex items-center gap-2 text-lg font-semibold">
+                                <?= icon('calendar', 'size-4 text-[#4F8A00] dark:text-lime-300') ?>
                                 <?= e(tr('Agenda hari ini')) ?>
                             </h2>
 

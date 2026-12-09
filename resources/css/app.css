@@ -265,18 +265,26 @@ progress::-moz-progress-bar { background: var(--progress-fill); border-radius: 9
 
 @media (width < 64rem) {
     :root {
-        /* Sesuaikan dua nilai ini dengan ukuran dock PUTU. */
         --putu-dock-height: 4rem;
-        --putu-dock-bottom: 0.75rem;
+        --putu-dock-inset: 0.75rem;
+        --putu-dock-bottom: calc(var(--putu-dock-inset) + env(safe-area-inset-bottom, 0px));
 
         --putu-fab-size: 3.5rem;
         --putu-fab-gap: 1rem;
         --putu-fab-bottom: calc(
-            env(safe-area-inset-bottom, 0px)
-            + var(--putu-dock-bottom)
+            var(--putu-dock-bottom)
             + var(--putu-dock-height)
             + var(--putu-fab-gap)
         );
+    }
+
+    .putu-dock {
+        inset-inline: var(--putu-dock-inset);
+        bottom: var(--putu-dock-bottom);
+    }
+
+    @media (display-mode: standalone) {
+        :root { --putu-dock-bottom: var(--putu-dock-inset); }
     }
 
     .button.page-add, .page-add-menu {
@@ -748,9 +756,12 @@ html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0
 .settings-back { display:grid; place-items:center; height:44px; width:44px; border-radius:50%; background:var(--settings-card); border:1px solid var(--settings-line); }
 .settings-columns { display:grid; grid-template-columns:minmax(210px,265px) minmax(0,1fr); gap:clamp(1.5rem,4vw,4rem); max-width:86rem; padding:2rem; margin:auto; }
 .settings-content,.settings-nav { min-width:0; }
-.settings-nav .identity,.settings-group { border:1px solid var(--settings-line); background:var(--settings-card); border-radius:1.2rem; padding:.25rem; }
+.settings-nav .identity,.settings-group { border:1px solid var(--settings-line); background:var(--settings-card); border-radius:1.2rem; }
 .settings-nav .identity { padding:.8rem; margin-bottom:.7rem; }
 .settings-nav .menu-caption { margin-top:1.3rem; }
+.settings-group { overflow:hidden; }
+.settings-group > .settings-row,.settings-support summary,.settings-support .logout-row { border-radius:0; }
+.settings-group .settings-row:focus-visible { outline-offset:-4px; }
 .settings-group > .settings-row + .settings-row,.settings-support form { border-top:1px solid var(--settings-line); }
 .settings-support { margin-top:1.3rem; }
 .preferences select { margin-left:auto; max-width:48%; color:var(--settings-ink); background:var(--settings-card); min-height:44px; }
@@ -1015,6 +1026,50 @@ html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-sche
 .account-heading.is-plus p { color:#edf2df; }
 .plan-pill.is-plus { box-shadow:inset 0 0 11px #aaff3b25, 0 2px 12px #16230630; }
 .plan-pill.is-plus svg { color:#c8fb6d; filter:drop-shadow(0 0 5px #b1e751); }
+.sidebar-plan-brand { overflow:hidden; border-radius:calc(1.5rem - 1px) calc(1.5rem - 1px) 0 0; }
+.sidebar-plan-brand > div { padding:1.2rem 1rem; background:#151412; }
+.sidebar-plan-brand:focus-visible > div { outline:2px solid #bef264; outline-offset:-3px; }
+
+.dashboard-credit {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: #426b18;
+}
+.dark .dashboard-credit { color: #bef264; }
+.dashboard-credit:is(:hover,:focus-visible) { background: var(--settings-hover); }
+.dashboard-credit-ring { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; }
+.dashboard-credit-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(currentColor var(--credit-left), var(--settings-line) var(--credit-left));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+}
+.dashboard-credit-tooltip {
+    position: absolute;
+    top: 100%;
+    inset-inline-end: 0;
+    z-index: 1;
+    visibility: hidden;
+    width: max-content;
+    max-width: 12rem;
+    border: 1px solid var(--settings-line);
+    border-radius: .8rem;
+    padding: .45rem .7rem;
+    background: var(--settings-card);
+    color: var(--settings-ink);
+    font-size: .75rem;
+}
+.dashboard-credit:focus-visible .dashboard-credit-tooltip { visibility: visible; }
+@media (hover: hover) {
+    .dashboard-credit:hover .dashboard-credit-tooltip { visibility: visible; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
     @view-transition { navigation:auto; }

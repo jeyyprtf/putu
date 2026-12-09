@@ -11,8 +11,7 @@ $dockTabs = [
 
 <nav
     aria-label="<?= e(tr('Navigasi utama mobile')) ?>"
-    class="putu-dock group/dock fixed inset-x-3 bottom-[calc(0.75rem_+_env(safe-area-inset-bottom,0px))]
-           z-40 mx-auto max-w-sm rounded-4xl border border-[#D6D3D1]
+    class="putu-dock group/dock fixed z-40 mx-auto max-w-md rounded-4xl border border-[#D6D3D1]
            bg-white/95 shadow-2xl backdrop-blur-xl lg:hidden
            dark:border-stone-700/60 dark:bg-stone-900/95"
 >
