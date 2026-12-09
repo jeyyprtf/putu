@@ -91,7 +91,7 @@ function payment_refresh(array $order, ?callable $fetch = null, ?string $transac
 {
     $id = $order["order_id"];
     $reference = $transactionId ?? $order["provider_id"];
-    $lookup = $fetch ?? "midtrans_status";
+    $lookup = $fetch ?? static fn(string $key): ?array => midtrans_status($key, $id);
     $status = $lookup($reference ?? $id);
     if ($status === null && $reference === null && $fetch === null && !empty($order["snap_token"])) {
         $reference = midtrans_snap_transaction_id($order["snap_token"]);

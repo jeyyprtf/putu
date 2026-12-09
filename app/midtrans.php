@@ -68,20 +68,16 @@ function midtrans_create(array $order): string
 }
 
 /** Classic and BI-SNAP transactions are looked up in different Midtrans namespaces. */
-function midtrans_core_request(string $id, string $action, bool $post = false): array
+function midtrans_status(string $id, ?string $expectedOrder = null, ?array &$headers = null): ?array
 {
-    $url = "https://api.sandbox.midtrans.com/v2/" . rawurlencode($id) . "/" . $action;
-    [$code, $data] = midtrans_request($url, post: $post);
-    if (!str_starts_with($id, "PUTU-SB-") && in_array($code, [200, 404], true)
-        && (string) ($data["status_code"] ?? "") === "404") {
-        return midtrans_request($url, headers: ["transaction-source: SNAP_API"], post: $post);
+    $url = "https://api.sandbox.midtrans.com/v2/" . rawurlencode($id) . "/status";
+    $headers = [];
+    [$code, $data] = midtrans_request($url);
+    if ($expectedOrder !== null && $id !== $expectedOrder && in_array($code, [200, 404], true)
+        && ($data["order_id"] ?? null) !== $expectedOrder) {
+        $headers = ["transaction-source: SNAP_API"];
+        [$code, $data] = midtrans_request($url, headers: $headers);
     }
-    return [$code, $data];
-}
-
-function midtrans_status(string $id): ?array
-{
-    [$code, $data] = midtrans_core_request($id, "status");
     if (in_array($code, [200, 404], true) && (string) ($data["status_code"] ?? "") === "404") {
         // Snap can return 404 until a payer selects a payment method.
         return null;
@@ -113,10 +109,18 @@ function midtrans_cancel_order(array $order): ?array
     if ($snapOnly && empty($order["snap_token"])) {
         throw new DomainException("Checkout masih disiapkan. Cek status sebelum membatalkan.");
     }
-    [$code, $data] = $snapOnly
-        ? midtrans_request("https://app.sandbox.midtrans.com/snap/v1/transactions/"
-            . rawurlencode($order["snap_token"]) . "/cancel", post: true)
-        : midtrans_core_request($order["provider_id"], "cancel", post: true);
+    if ($snapOnly) {
+        [$code, $data] = midtrans_request("https://app.sandbox.midtrans.com/snap/v1/transactions/"
+            . rawurlencode($order["snap_token"]) . "/cancel", post: true);
+    } else {
+        $status = midtrans_status($order["provider_id"], $order["order_id"], $headers);
+        if (($status["order_id"] ?? null) !== $order["order_id"]
+            || ($status["transaction_id"] ?? null) !== $order["provider_id"]) {
+            throw new DomainException("Midtrans belum mengonfirmasi identitas transaksi.");
+        }
+        [$code, $data] = midtrans_request("https://api.sandbox.midtrans.com/v2/"
+            . rawurlencode($order["provider_id"]) . "/cancel", headers: $headers, post: true);
+    }
     if ($code === 403 || (string) ($data["status_code"] ?? "") === "403") {
         throw new DomainException("Pembatalan belum diizinkan oleh Midtrans.");
     }
