@@ -7,8 +7,8 @@
     "start_url": "./app/pages/dashboard.php",
     "scope": "./",
     "display": "standalone",
-    "theme_color": "#0c0a09",
-    "background_color": "#0c0a09",
+    "theme_color": "#070605",
+    "background_color": "#070605",
     "icons": [
         {
             "src": "public/assets/icons/putu-192.png",

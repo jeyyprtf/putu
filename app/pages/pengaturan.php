@@ -322,7 +322,7 @@ if ($panel === 'notifikasi') {
             <div class="settings-group"><?php settings_row(settings_plan_link($user)); ?></div>
             <?php foreach (settings_groups($user) as $group => $items): ?>
                 <p class="menu-caption"><?= e(tr($group)) ?></p>
-                <div class="settings-group"><?php foreach ($items as $item) settings_row($item, settings_url($panel === 'index' ? 'umum' : $panel)); ?></div>
+                <div class="settings-group"><?php foreach ($items as $item) settings_row($item, settings_url($panel)); ?></div>
             <?php endforeach; ?>
             <div class="settings-group settings-support"><?php settings_help(); ?></div>
         </nav>

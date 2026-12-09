@@ -1,7 +1,8 @@
-:root { color-scheme: dark; }
+:root { color-scheme: dark; --putu-dark-bg: #070605; }
 html:not(.dark) [data-dashboard] { color-scheme: light; }
 html { scroll-behavior: smooth; }
 body { margin: 0; }
+html.dark, html.dark body { background-color: var(--putu-dark-bg); }
 *, *::before, *::after { box-sizing: border-box; }
 button, select, summary { cursor: pointer; }
 a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
@@ -711,7 +712,7 @@ html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0
     --settings-ink: #211f1c; --settings-muted: #625f59; --settings-hover: #efede8;
 }
 .dark {
-    --settings-bg: #131210; --settings-card: #22211e; --settings-line: #3b3933;
+    --settings-bg: var(--putu-dark-bg); --settings-card: #22211e; --settings-line: #3b3933;
     --settings-ink: #fafaf8; --settings-muted: #b5b2a9; --settings-hover: #32312c;
 }
 .plan-pill { display: inline-flex; align-items: center; gap: .2rem; padding: .22rem .72rem; border-radius: 2rem; color: #fff; background: linear-gradient(120deg,#35322e,#59554b); font-weight: 650; font-size: .85rem; }
@@ -1016,7 +1017,7 @@ body:has(.plus-dialog[open]) { overflow: hidden; }
 html:not(.dark) [data-swipe-actions="news"] [data-swipe-panel-body] { color-scheme: light; background: #fff; }
 
 /* Shared dark surfaces and navigation. */
-.dark { --settings-bg:#0c0a09; --settings-card:#1c1917; --settings-line:#302a26; --settings-hover:#292524; }
+.dark { --settings-card:#1c1917; --settings-line:#302a26; --settings-hover:#292524; }
 .workspace-more, .workspace-more .help-links { background:var(--settings-card); }
 .dark .workspace-more, .dark .workspace-more .help-links { background:#181513; }
 .putu-dock { border-radius:2rem; background:rgb(255 255 255 / .62); }
