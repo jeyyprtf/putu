@@ -3,7 +3,7 @@ $dockTabs = [
     ['route' => 'dashboard',  'icon' => 'grid',     'label' => 'Ringkasan'],
     ['route' => 'tugas',      'icon' => 'tasks',    'label' => 'Tugas saya'],
     ['route' => 'jadwal',     'icon' => 'calendar', 'label' => 'Jadwal'],
-    ['route' => 'pengumuman', 'icon' => 'bell',     'label' => 'Pengumuman'],
+    ['route' => 'pengumuman', 'icon' => 'megaphone',     'label' => 'Pengumuman'],
 ];
 
 ?>

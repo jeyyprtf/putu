@@ -83,7 +83,7 @@ $guideUrl = static fn (array $topic, string $routeKey = 'route'): string =>
                             <span class="putu-guide-index"><?= e(tr('Contoh')) ?></span>
                             <h4 class="mt-1 text-sm font-semibold"><?= e(tr('Ringkasan materi')) ?></h4>
                         </div>
-                        <button type="button" class="icon-button" data-swipe-toggle hidden aria-controls="guide-sample-actions"
+                        <button type="button" class="swipe-toggle" data-swipe-toggle hidden aria-controls="guide-sample-actions"
                                 aria-expanded="false" aria-label="<?= e(tr('Aksi tugas contoh')) ?>"><?= icon('chevron', 'size-4 rotate-180') ?></button>
                     </div>
                     <label class="mt-2 grid gap-1 text-xs">

@@ -159,7 +159,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                     <?php endif; ?>
                                     <?php if ($isAdmin): ?>
                                         <button type="button" data-swipe-toggle hidden aria-controls="news-actions-<?= e($id) ?>"
-                                                aria-expanded="false" aria-label="Aksi pengumuman <?= e($item['judul']) ?>" class="icon-button">
+                                                aria-expanded="false" aria-label="Aksi pengumuman <?= e($item['judul']) ?>" class="swipe-toggle">
                                             <?= icon('chevron', 'size-4 rotate-180') ?>
                                         </button>
                                     <?php endif; ?>
@@ -170,9 +170,11 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                             <p class="mt-2 text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($ringkas) ?></p>
 
                             <?php if ($adaDetail): ?>
-                                <details class="mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
+                                <details data-animated-detail class="group/news-detail mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
                                     <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-[#365314] md:text-sm dark:text-lime-300">
-                                        <?= e(tr('Baca selengkapnya')) ?> <?= icon('chevron', 'size-3') ?>
+                                        <span class="group-open/news-detail:hidden"><?= e(tr('Baca selengkapnya')) ?></span>
+                                        <span class="hidden group-open/news-detail:inline"><?= e(tr('tutup detail')) ?></span>
+                                        <?= icon('chevron', 'details-arrow size-3 transition-transform') ?>
                                     </summary>
                                     <div class="whitespace-pre-line text-sm leading-7 text-[#57534E] dark:text-stone-300"><?= e($isi) ?></div>
                                 </details>

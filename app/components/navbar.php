@@ -1,6 +1,3 @@
-<?php
-$navbarIconClass = 'inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[#D6D3D1] bg-white text-[#57534E] hover:border-[#4F8A00] hover:text-[#4F8A00] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:border-stone-600 dark:hover:text-lime-300';
-?>
 <header class="sticky top-0 z-30 border-b border-[#D6D3D1] bg-white/90 text-[#1C1917] backdrop-blur-xl dark:border-stone-800/80 dark:bg-stone-950/90 dark:text-stone-100">
     <div class="mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
         <?php require_once __DIR__ . '/plan-badge.php'; ?>
@@ -22,9 +19,6 @@ $navbarIconClass = 'inline-flex size-11 shrink-0 items-center justify-center rou
                 <?= e(tr($days[$todayIndex])) ?>, <?= e(date_id('today', true)) ?>
             </p>
             <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
-            <a href="<?= e(url('pengumuman')) ?>" class="<?= e($navbarIconClass) ?> relative" aria-label="<?= e(tr('Lihat pengumuman')) ?>">
-                <?= icon('bell') ?><span class="absolute top-2 right-2 size-1.5 rounded-full bg-[#7CCF00] dark:bg-lime-400"></span>
-            </a>
             <a href="<?= e(url('pengaturan', ['panel'=>'akun'])) ?>" class="flex min-h-11 items-center gap-3 rounded-full hover:text-[#4F8A00] dark:hover:text-lime-200" aria-label="<?= e(tr('Buka profil dan pengaturan')) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
                 <span class="flex size-10 items-center justify-center rounded-full bg-[#ECFCCB] text-sm font-semibold text-[#1E240E] dark:bg-lime-300/15 dark:text-lime-200"><?= e($profile['initial']) ?></span>
                 <div class="hidden sm:block">

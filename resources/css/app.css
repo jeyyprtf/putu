@@ -146,7 +146,23 @@ html:has(.putu-dialog[open]) { overflow: hidden; }
     background: light-dark(#ECFCCB, rgb(163 230 53 / .1));
     color: light-dark(#166534, var(--color-lime-300, #bef264));
 }
+.swipe-toggle {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid #d6d3d1;
+    border-radius: 50%;
+    background: #fff;
+    color: #57534e;
+    transition: background .2s, color .2s;
+}
+.swipe-toggle:hover { background: #f5f5f4; color: #365314; }
+.dark .swipe-toggle { border-color: #44403c; background: #1c1917; color: #d6d3d1; }
+.dark .swipe-toggle:hover { background: #292524; color: #bef264; }
 [data-swipe-actions="task"],
+[data-swipe-actions="archive"],
 [data-swipe-actions="news"] { --swipe-panel-width: clamp(6.75rem, 24vw, 7.5rem); }
 [data-swipe-actions="schedule"] { --swipe-panel-width: clamp(6.75rem, 28vw, 10rem); }
 [data-swipe-ready] {
@@ -263,12 +279,14 @@ progress::-moz-progress-bar { background: var(--progress-fill); border-radius: 9
         );
     }
 
-    .button.page-add {
+    .button.page-add, .page-add-menu {
         position: fixed;
         right: max(1rem, env(safe-area-inset-right, 0px));
         bottom: var(--putu-fab-bottom);
         z-index: 30;
+    }
 
+    .button.page-add {
         width: var(--putu-fab-size);
         height: var(--putu-fab-size);
         min-width: 0;
@@ -277,6 +295,8 @@ progress::-moz-progress-bar { background: var(--progress-fill); border-radius: 9
         border-radius: 50%;
         box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
     }
+
+    .page-add-menu .button.page-add { position: static; }
 
     .page-add-icon {
         width: 1.5rem;
@@ -712,6 +732,15 @@ html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0
 }
 @media(min-width:1024px) {
     .workspace-more .help-links { position:fixed; left:19.55rem; bottom:5.25rem; width:15.3rem; max-height:calc(100dvh - 6rem); overflow:auto; border:1px solid var(--settings-line); border-radius:1.1rem; box-shadow:0 12px 40px #0003; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .workspace-more:popover-open, .workspace-more .settings-help[open] .help-links {
+        animation: workspace-menu-in .18s ease-out both;
+    }
+}
+@keyframes workspace-menu-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 .settings-layout { min-height:100dvh; background:var(--settings-bg); color:var(--settings-ink); }
 .settings-header { position:sticky; top:0; z-index:10; padding:max(.7rem,env(safe-area-inset-top)) 1rem .7rem; display:grid; grid-template-columns:44px 1fr 44px; align-items:center; gap:.5rem; border-bottom:1px solid var(--settings-line); background:var(--settings-bg); }

@@ -39,7 +39,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
         </div>
 
         <div class="mt-2 flex items-start gap-2">
-            <details class="group/task-detail min-w-0 flex-1" <?= !$tugasPribadi && ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
+            <details data-animated-detail class="group/task-detail min-w-0 flex-1" <?= !$tugasPribadi && ($_GET['task'] ?? '') === (string) $task['id'] ? 'open' : '' ?>>
                 <summary class="min-h-11 cursor-pointer list-none rounded-md [&::-webkit-details-marker]:hidden">
                     <h2 class="min-w-0 break-words text-lg font-semibold leading-7 tracking-tight">
                         <?= e($task['title']) ?>
@@ -57,7 +57,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             <?php if ($bisaUbahTugas): ?>
                 <button type="button" data-swipe-toggle hidden aria-controls="task-actions-<?= e($controlId) ?>"
                         aria-expanded="false" aria-label="Aksi tugas <?= e($task['title']) ?>"
-                        class="grid size-11 shrink-0 place-items-center rounded-full text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
+                        class="swipe-toggle">
                     <?= icon('chevron', 'size-4 rotate-180') ?>
                 </button>
             <?php endif; ?>

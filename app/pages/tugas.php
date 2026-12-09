@@ -242,16 +242,10 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                 </p>
                 <div id="task-controls" class="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:gap-2">
                     <?php if ($adaTugasPribadi): ?>
-                        <div class="relative min-w-11 flex-[1.3] sm:flex-none">
-                            <select id="task-source-filter" class="filter-tab block w-full min-w-0 appearance-none truncate pl-2! pr-5! sm:pl-3! sm:pr-7!" aria-label="<?= e(tr('Sumber tugas')) ?>">
-                                <option value=""><?= e(tr('Sumber')) ?></option>
-                                <option value="pribadi"><?= e(tr('Pribadi')) ?></option>
-                                <option value="kelas"><?= e(tr('Kelas')) ?></option>
-                            </select>
-                            <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-1 flex items-center text-[#57534E] sm:right-2 dark:text-stone-400">
-                                <?= icon('chevron', 'size-3.5 rotate-90') ?>
-                            </span>
-                        </div>
+                        <button id="task-source-filter" type="button" class="filter-tab min-w-11 shrink-0 gap-1! px-2! sm:gap-2! sm:px-3!"
+                                aria-label="<?= e(tr('Sumber tugas')) ?>">
+                            <?= icon('cycle', 'hidden size-3.5 sm:block') ?><span data-source-label><?= e(tr('Sumber')) ?></span>
+                        </button>
                     <?php endif; ?>
                     <button id="course-picker" type="button" class="filter-tab min-w-11 flex-1 px-2! sm:max-w-36 sm:flex-none sm:px-3!"
                             aria-haspopup="dialog" aria-controls="course-drawer" aria-expanded="false"
@@ -303,12 +297,11 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                 </button>
             </div>
             <?php if ($bisaUbahTugas && ($adaTugasPribadi || $isAdmin)): ?>
-                <div class="fixed right-5 bottom-[calc(5.5rem_+_env(safe-area-inset-bottom,0px))] z-30 lg:hidden">
-                    <?php $fabClass = 'grid size-12 place-items-center rounded-full bg-[#7CCF00] text-[#1E240E] shadow-lg'; ?>
+                <div class="lg:hidden">
                     <?php if ($isAdmin && $adaTugasPribadi): ?>
-                        <details class="relative">
-                            <summary class="<?= e($fabClass) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="<?= e(tr('Tambah tugas')) ?>">
-                                <?= icon('plus') ?>
+                        <details class="page-add-menu">
+                            <summary class="button page-add cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="<?= e(tr('Tambah tugas')) ?>">
+                                <?= icon('plus', 'page-add-icon') ?>
                             </summary>
                             <div class="absolute right-0 bottom-full mb-2 grid w-44 gap-1 rounded-2xl border border-[#D6D3D1] bg-white p-1.5 shadow-xl dark:border-stone-700 dark:bg-stone-900">
                                 <a href="<?= e(url('tugas-pribadi')) ?>" class="rounded-xl px-3 py-3 text-sm font-semibold hover:bg-stone-100 dark:hover:bg-stone-800"><?= e(tr('Tugas pribadi')) ?></a>
@@ -317,8 +310,8 @@ $courseNames = array_values(array_unique(array_filter(array_column($tasks, 'cour
                         </details>
                     <?php else: ?>
                         <?php $tambahUrl = $adaTugasPribadi ? url('tugas-pribadi') : url('admin/tugas'); ?>
-                        <a href="<?= e($tambahUrl) ?>" class="<?= e($fabClass) ?>" aria-label="<?= $adaTugasPribadi ? tr('Tambah tugas pribadi') : tr('Tambah tugas kelas') ?>">
-                            <?= icon('plus') ?>
+                        <a href="<?= e($tambahUrl) ?>" class="button page-add" aria-label="<?= $adaTugasPribadi ? tr('Tambah tugas pribadi') : tr('Tambah tugas kelas') ?>">
+                            <?= icon('plus', 'page-add-icon') ?>
                         </a>
                     <?php endif; ?>
                 </div>

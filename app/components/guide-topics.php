@@ -37,7 +37,7 @@ function guide_topics(array $user): array
             'route' => 'tugas', 'target' => '#task-list',
             'secondaryRoute' => 'arsip', 'secondaryLabel' => 'Coba buka Arsip',
             'secondaryTarget' => 'nav',
-            'secondaryText' => 'Pilih tab Tugas atau Pengumuman. Pilih Pulihkan pada kartu yang ingin dikembalikan jika akunmu memiliki izin.',
+            'secondaryText' => 'Pilih tab Tugas atau Pengumuman. Geser kartu ke kiri atau tekan panah, lalu pilih Pulihkan jika akunmu memiliki izin.',
             'exercise' => true,
         ],
     ];
@@ -52,7 +52,7 @@ function guide_topics(array $user): array
         [
             'id' => 'jadwal-kelas',
             'title' => 'Kelola jadwal kelas',
-            'text' => 'Buka panel aksi pada kartu hari, lalu pilih pertemuan. Pindah jadwal dan Tiadakan pertemuan berlaku untuk satu pertemuan. Edit jadwal rutin mengubah jadwal berulang.',
+            'text' => 'Buka panel aksi pada kartu pertemuan yang ingin diubah. Pindah jadwal dan Tiadakan pertemuan berlaku untuk satu pertemuan. Edit jadwal rutin mengubah jadwal berulang.',
             'route' => 'jadwal', 'target' => '[data-schedule-day]:not([hidden]) [data-swipe-toggle]',
         ],
         [

@@ -8,12 +8,54 @@ const horizontalSwipeDirection = (dx, dy) => {
     const one = (selector) => document.querySelector(selector);
     const all = (selector) => [...document.querySelectorAll(selector)];
 
+    let swipe = null;
+    let suppressClickOn = null;
+
+    document.addEventListener('pointermove', (event) => {
+        if (swipe?.id !== event.pointerId) return;
+
+        const dx = event.clientX - swipe.x;
+        const dy = event.clientY - swipe.y;
+        if (!swipe.dragging) {
+            if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return;
+            swipe.dragging = true;
+            swipe.card.dataset.swipeDragging = '';
+            swipe.card.setPointerCapture(event.pointerId);
+            suppressClickOn = swipe.card;
+            if (event.pointerType === 'mouse') document.getSelection()?.removeAllRanges();
+        }
+
+        if (event.cancelable) event.preventDefault();
+        const progress = Math.min(1, Math.max(0, swipe.progress - dx / swipe.width));
+        swipe.panel.style.setProperty('--swipe-progress', String(progress));
+    });
+
+    function finishSwipe(event) {
+        if (swipe?.id !== event.pointerId) return;
+        const { card, panel, setOpen, dragging, x, y } = swipe;
+        swipe = null;
+        if (!dragging) return;
+
+        delete card.dataset.swipeDragging;
+        panel.style.removeProperty('--swipe-progress');
+        if (event.type === 'pointerup') {
+            const direction = horizontalSwipeDirection(event.clientX - x, event.clientY - y);
+            if (direction) setOpen(direction < 0);
+        }
+    }
+
+    document.addEventListener('pointerup', finishSwipe);
+    document.addEventListener('pointercancel', finishSwipe);
+    document.addEventListener('lostpointercapture', (event) => {
+        // Sentuhan bisa memindahkan capture dari elemen anak ke kartu saat mulai digeser.
+        if (event.target === swipe?.card) finishSwipe(event);
+    });
+
     for (const card of all('[data-swipe-actions]')) {
         const toggle = card.querySelector('[data-swipe-toggle]');
         const panel = card.querySelector('[data-swipe-panel]');
         const panelBody = panel.querySelector('[data-swipe-panel-body]');
         const isOpen = () => panel.dataset.open === 'true';
-        let pointer = null;
 
         const setOpen = (open) => {
             if (!open && panel.contains(document.activeElement)) toggle.focus({ preventScroll: true });
@@ -21,17 +63,6 @@ const horizontalSwipeDirection = (dx, dy) => {
             panel.toggleAttribute('inert', !open);
             panel.setAttribute('aria-hidden', String(!open));
             toggle.setAttribute('aria-expanded', String(open));
-        };
-
-        const finishDrag = (event) => {
-            if (pointer?.id !== event.pointerId) return;
-            if (event.type === 'pointerup') {
-                const direction = horizontalSwipeDirection(event.clientX - pointer.x, event.clientY - pointer.y);
-                if (direction) setOpen(direction < 0);
-            }
-            pointer = null;
-            delete card.dataset.swipeDragging;
-            panel.style.removeProperty('--swipe-progress');
         };
 
         setOpen(false);
@@ -50,36 +81,67 @@ const horizontalSwipeDirection = (dx, dy) => {
         });
 
         card.addEventListener('pointerdown', (event) => {
-            if (!event.isPrimary || event.button !== 0 || pointer ||
-                event.target.closest('a, button, summary, input, select, textarea, label')) return;
-
+            if (!event.isPrimary || event.button !== 0 || swipe?.dragging) return;
+            swipe = null;
+            suppressClickOn = null;
             const width = panelBody.offsetWidth;
             if (!width) return;
-            pointer = {
+
+            // Tunggu arah geser sebelum mengambil pointer. Klik biasa pada isi kartu tetap berfungsi.
+            swipe = {
+                card, panel, setOpen, width, dragging: false,
                 id: event.pointerId,
                 x: event.clientX,
                 y: event.clientY,
-                width,
                 progress: panel.getBoundingClientRect().width / width,
             };
-            card.setPointerCapture(pointer.id);
-            if (event.pointerType === 'mouse') event.preventDefault();
         });
-
-        card.addEventListener('pointermove', (event) => {
-            if (pointer?.id !== event.pointerId) return;
-            const dx = event.clientX - pointer.x;
-            const dy = event.clientY - pointer.y;
-            // Sisakan ruang untuk scroll vertikal sebelum mulai menarik panel.
-            if (card.dataset.swipeDragging === undefined && (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy))) return;
-
-            card.dataset.swipeDragging = '';
-            const progress = Math.min(1, Math.max(0, pointer.progress - dx / pointer.width));
-            panel.style.setProperty('--swipe-progress', String(progress));
+        card.addEventListener('dragstart', (event) => {
+            if (swipe?.card === card) event.preventDefault();
         });
-        card.addEventListener('pointerup', finishDrag);
-        card.addEventListener('pointercancel', finishDrag);
-        card.addEventListener('lostpointercapture', finishDrag);
+        card.addEventListener('click', (event) => {
+            if (suppressClickOn !== card || event.detail === 0) return;
+            suppressClickOn = null;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+    }
+
+    for (const detail of all('details[data-animated-detail]')) {
+        const summary = detail.querySelector('summary');
+        let animation = null;
+        let expanded = detail.open;
+
+        summary.addEventListener('click', (event) => {
+            if (event.defaultPrevented || typeof detail.animate !== 'function') return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                animation?.cancel();
+                animation = null;
+                detail.style.removeProperty('overflow');
+                return;
+            }
+            const start = detail.getBoundingClientRect().height;
+            expanded = animation ? !expanded : !detail.open;
+            event.preventDefault();
+
+            animation?.cancel();
+            detail.open = expanded;
+            const end = detail.getBoundingClientRect().height;
+            detail.open = true;
+            detail.style.overflow = 'hidden';
+
+            const motion = detail.animate(
+                [{ height: `${start}px` }, { height: `${end}px` }],
+                { duration: 240, easing: 'cubic-bezier(.2, .7, .2, 1)' },
+            );
+            animation = motion;
+            motion.onfinish = () => {
+                if (animation !== motion) return;
+                detail.open = expanded;
+                detail.style.removeProperty('overflow');
+                animation = null;
+            };
+        });
     }
 
     const authFeedback = (message) => {
@@ -138,7 +200,15 @@ const horizontalSwipeDirection = (dx, dy) => {
         let courseFilter = '';
         let latestFirst = false;
         const cards = all('[data-task-card]');
-        const sourcePicker = one('#task-source-filter');
+        const sourceButton = one('#task-source-filter');
+        const sourceModes = ['all', 'pribadi', 'kelas'];
+        const sourceLabels = {
+            all: putuText('Sumber', 'Source'),
+            pribadi: putuText('Pribadi', 'Personal'),
+            kelas: putuText('Kelas', 'Class'),
+        };
+        const sourceNames = { ...sourceLabels, all: putuText('Semua sumber', 'All sources') };
+        let sourceFilter = 'all';
         const archiveDialog = one('#task-archive-dialog');
         const archiveQueue = [];
         let archiveFormInDialog = null;
@@ -162,13 +232,24 @@ const horizontalSwipeDirection = (dx, dy) => {
 
         const applyFilters = () => {
             let visible = 0;
-            const source = sourcePicker?.value ?? '';
             for (const card of cards) {
-                card.hidden = (source !== '' && source !== card.dataset.taskScope)
+                card.hidden = (sourceFilter !== 'all' && sourceFilter !== card.dataset.taskScope)
                     || (statusFilter === 'unfinished' && isDone(card))
                     || (statusFilter === 'done' && !isDone(card))
                     || (courseFilter !== '' && card.dataset.course !== courseFilter);
                 if (!card.hidden) visible++;
+            }
+
+            if (sourceButton) {
+                const next = sourceModes[(sourceModes.indexOf(sourceFilter) + 1) % sourceModes.length];
+                sourceButton.dataset.source = sourceFilter;
+                sourceButton.querySelector('[data-source-label]').textContent = sourceLabels[sourceFilter];
+                const label = putuText(
+                    `Sumber tugas: ${sourceNames[sourceFilter]}. Ganti ke ${sourceNames[next]}.`,
+                    `Assignment source: ${sourceNames[sourceFilter]}. Switch to ${sourceNames[next]}.`,
+                );
+                sourceButton.setAttribute('aria-label', label);
+                sourceButton.title = label;
             }
 
             const button = one('#status-filter');
@@ -285,7 +366,10 @@ const horizontalSwipeDirection = (dx, dy) => {
             }
         }
 
-        sourcePicker?.addEventListener('change', applyFilters);
+        sourceButton?.addEventListener('click', () => {
+            sourceFilter = sourceModes[(sourceModes.indexOf(sourceFilter) + 1) % sourceModes.length];
+            applyFilters();
+        });
         one('#status-filter')?.addEventListener('click', () => {
             statusFilter = statusModes[(statusModes.indexOf(statusFilter) + 1) % statusModes.length];
             applyFilters();
@@ -333,7 +417,7 @@ const horizontalSwipeDirection = (dx, dy) => {
         one('[data-reset-filters]')?.addEventListener('click', () => {
             statusFilter = 'all';
             courseFilter = '';
-            if (sourcePicker) sourcePicker.value = '';
+            sourceFilter = 'all';
             latestFirst = false;
             sortTasks();
             applyFilters();
@@ -1085,6 +1169,58 @@ if (autoOpenForm) {
     menu?.addEventListener("toggle", event => {
         if (event.newState === "closed") menu.querySelector(".settings-help").open = false;
     });
+
+    function openOnHover(trigger, panel, isOpen, setOpen) {
+        let timer;
+        let openedByHover = false;
+        const cancel = () => clearTimeout(timer);
+
+        trigger.addEventListener("pointerenter", (event) => {
+            if (event.pointerType !== "mouse") return;
+            cancel();
+            if (!isOpen()) {
+                setOpen(true);
+                openedByHover = true;
+            }
+        });
+        panel.addEventListener("pointerenter", cancel);
+        for (const element of [trigger, panel]) {
+            element.addEventListener("pointerleave", (event) => {
+                if (event.pointerType !== "mouse" || !openedByHover) return;
+                if (trigger.contains(event.relatedTarget) || panel.contains(event.relatedTarget)) return;
+
+                cancel();
+                timer = setTimeout(() => {
+                    const focused = document.activeElement;
+                    if (trigger.matches(":hover") || panel.matches(":hover") ||
+                        trigger.contains(focused) || panel.contains(focused)) return;
+                    openedByHover = false;
+                    if (isOpen()) setOpen(false);
+                }, 200);
+            });
+        }
+
+        trigger.addEventListener("click", (event) => {
+            if (event.detail > 0 && openedByHover && isOpen()) {
+                // Klik pada menu yang sudah terbuka menjaganya tetap terbuka.
+                event.preventDefault();
+                cancel();
+            }
+            openedByHover = false;
+        });
+    }
+
+    const more = document.querySelector(".more-trigger");
+    if (more && typeof menu?.showPopover === "function") {
+        openOnHover(more, menu, () => menu.matches(":popover-open"), (open) => {
+            if (open) menu.showPopover();
+            else menu.hidePopover();
+        });
+    }
+    for (const help of document.querySelectorAll(".settings-help")) {
+        openOnHover(help.querySelector("summary"), help.querySelector(".help-links"),
+            () => help.open, (open) => { help.open = open; });
+    }
 })();
 
 (() => {
