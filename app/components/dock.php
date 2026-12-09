@@ -4,6 +4,7 @@ $dockTabs = [
     ['route' => 'tugas',      'icon' => 'tasks',    'label' => 'Tugas saya'],
     ['route' => 'jadwal',     'icon' => 'calendar', 'label' => 'Jadwal'],
     ['route' => 'pengumuman', 'icon' => 'megaphone', 'label' => 'Pengumuman'],
+    ['route' => 'pengaturan', 'icon' => 'more',      'label' => 'Lainnya'],
 ];
 
 ?>
@@ -15,7 +16,7 @@ $dockTabs = [
            bg-white/95 shadow-2xl backdrop-blur-xl lg:hidden
            dark:border-stone-700/60 dark:bg-stone-900/95"
 >
-    <div class="mx-auto grid h-16 max-w-lg grid-cols-4 items-center px-1">
+    <div class="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
         <?php foreach ($dockTabs as $tab): ?>
             <a
                 href="<?= e(url($tab['route'])) ?>"
@@ -28,7 +29,7 @@ $dockTabs = [
             >
                 <span
                     aria-hidden="true"
-                    class="grid h-12 w-15 place-items-center rounded-full
+                    class="grid h-12 w-full max-w-15 place-items-center rounded-full
                            group-aria-[current=page]/tab:bg-[#ECFCCB]
                            dark:group-aria-[current=page]/tab:bg-lime-500/15"
                 >
@@ -36,6 +37,5 @@ $dockTabs = [
                 </span>
             </a>
         <?php endforeach; ?>
-
     </div>
 </nav>
