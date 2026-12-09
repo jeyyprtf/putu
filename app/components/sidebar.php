@@ -81,4 +81,7 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
         </div>
     </div>
 </aside>
-<?php require_once __DIR__ . '/logout-confirm.php'; ?>
+<?php
+require_once __DIR__ . '/logout-confirm.php';
+require_once __DIR__ . '/quick-guide.php';
+?>

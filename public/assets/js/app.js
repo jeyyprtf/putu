@@ -41,7 +41,9 @@ const horizontalSwipeDirection = (dx, dy) => {
         toggle.addEventListener('click', (event) => {
             const open = !isOpen();
             setOpen(open);
-            if (open && event.detail === 0) panel.querySelector('a')?.focus({ preventScroll: true });
+            if (open && event.detail === 0) {
+                panel.querySelector('a[href], button:not([disabled])')?.focus({ preventScroll: true });
+            }
         });
         card.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && isOpen()) setOpen(false);
@@ -1083,4 +1085,195 @@ if (autoOpenForm) {
     menu?.addEventListener("toggle", event => {
         if (event.newState === "closed") menu.querySelector(".settings-help").open = false;
     });
+})();
+
+(() => {
+    const guide = document.getElementById('putu-guide');
+    const main = document.getElementById('konten');
+    if (!guide || !main) return;
+
+    const intro = document.getElementById('putu-guide-intro');
+    const views = [...guide.querySelectorAll('[data-guide-view]')];
+    const steps = [...guide.querySelectorAll('[data-guide-step]')];
+    const progress = guide.querySelector('[data-guide-progress]');
+    const meter = guide.querySelector('[data-guide-meter]');
+    const previous = guide.querySelector('[data-guide-previous]');
+    const next = guide.querySelector('[data-guide-next]');
+    const finish = guide.querySelector('[data-guide-action="finish"]');
+    const exercise = guide.querySelector('[data-guide-exercise]');
+    const exampleCard = guide.querySelector('[data-guide-card]');
+    const status = guide.querySelector('[data-guide-sample-status]');
+    const archive = guide.querySelector('[data-guide-action="archive"]');
+    const reset = guide.querySelector('[data-guide-action="reset"]');
+    const feedback = guide.querySelector('[data-guide-exercise-feedback]');
+    const key = guide.dataset.guideKey;
+    const layout = document.createElement('div');
+    layout.className = 'putu-guide-layout';
+    let highlighted = null;
+    let archived = false;
+
+    function remember() {
+        try { localStorage.setItem(key, 'seen'); } catch {}
+    }
+
+    function setHighlight(selector) {
+        highlighted?.classList.remove('putu-guide-highlight');
+        highlighted = selector
+            ? [...main.querySelectorAll(selector)].find((element) => {
+                const { width, height } = element.getBoundingClientRect();
+                return width > 0 && height > 0;
+            })
+            : null;
+        highlighted?.classList.add('putu-guide-highlight');
+    }
+
+    function show(view) {
+        for (const section of views) section.hidden = section.dataset.guideView !== view;
+        if (!layout.isConnected) {
+            main.before(layout);
+            layout.append(guide, main);
+        }
+        guide.hidden = false;
+    }
+
+    function clearStepUrl() {
+        const current = new URL(location.href);
+        if (!current.searchParams.has('panduan')) return;
+        current.searchParams.delete('panduan');
+        history.replaceState(history.state, '', current);
+    }
+
+    function close() {
+        setHighlight(null);
+        guide.hidden = true;
+        if (layout.isConnected) {
+            const restoreFocus = guide.contains(document.activeElement);
+            layout.before(main, guide);
+            layout.remove();
+            if (restoreFocus) {
+                const heading = main.querySelector('h1');
+                if (heading) {
+                    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+                    heading.focus({ preventScroll: true });
+                }
+            }
+        }
+    }
+
+    function updateExercise() {
+        archive.disabled = status.value !== 'done' || archived;
+        exampleCard.hidden = archived;
+        reset.hidden = !archived;
+        feedback.textContent = archived ? exercise.dataset.guideArchived
+            : status.value === 'done' ? exercise.dataset.guideReady : exercise.dataset.guideInitial;
+    }
+
+    function showCurrentStep() {
+        const current = new URL(location.href);
+        const step = steps.find((item) => item.dataset.guideStep === current.searchParams.get('panduan'));
+        const matchesPage = (url) => url && new URL(url, document.baseURI).pathname === current.pathname;
+        const secondary = step && matchesPage(step.dataset.guideSecondaryUrl);
+        if (!step || (!secondary && !matchesPage(step.dataset.guideUrl))) {
+            close();
+            return false;
+        }
+
+        const index = steps.indexOf(step);
+        for (const item of steps) item.hidden = item !== step;
+        for (const item of step.querySelectorAll('[data-guide-primary]')) item.hidden = Boolean(secondary);
+        for (const item of step.querySelectorAll('[data-guide-secondary]')) item.hidden = !secondary;
+        exercise.hidden = secondary || !step.hasAttribute('data-guide-practice');
+        progress.textContent = step.dataset.guideProgressLabel;
+        meter.value = index + 1;
+        previous.hidden = index === 0;
+        next.hidden = index === steps.length - 1;
+        finish.hidden = !next.hidden;
+        if (!previous.hidden) previous.href = steps[index - 1].dataset.guideUrl;
+        if (!next.hidden) next.href = steps[index + 1].dataset.guideUrl;
+
+        remember();
+        show('steps');
+        setHighlight(secondary ? step.dataset.guideSecondaryTarget : step.dataset.guideTarget);
+        step.querySelector('h3').focus({ preventScroll: true });
+        return true;
+    }
+
+    function openTopics() {
+        remember();
+        clearStepUrl();
+        setHighlight(null);
+        show('topics');
+        guide.querySelector('[data-guide-view="topics"] h3').focus({ preventScroll: true });
+        guide.scrollIntoView({ block: 'nearest' });
+    }
+
+    function samePage(target) {
+        const current = new URL(location.href);
+        if (target.origin !== current.origin || target.pathname !== current.pathname) return false;
+
+        const search = (url) => {
+            const params = new URLSearchParams(url.search);
+            params.delete('panduan');
+            params.sort();
+            return params.toString();
+        };
+        return search(target) === search(current);
+    }
+
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+            event.shiftKey || event.altKey) return;
+        const guideLink = event.target.closest('[data-guide-link]');
+        if (guideLink) {
+            event.preventDefault();
+            guideLink.closest('[popover]')?.hidePopover?.();
+            openTopics();
+            return;
+        }
+        const link = event.target.closest('a[data-guide-jump][href]');
+        if (!link) return;
+        remember();
+        if (intro?.open) intro.close();
+
+        const destination = new URL(link.href);
+        if (!samePage(destination)) return;
+        event.preventDefault();
+        if (destination.href !== location.href) history.pushState(history.state, '', destination);
+        showCurrentStep();
+    });
+
+    guide.addEventListener('click', (event) => {
+        switch (event.target.closest('[data-guide-action]')?.dataset.guideAction) {
+            case 'close':
+            case 'finish': clearStepUrl(); close(); break;
+            case 'topics': openTopics(); break;
+            case 'archive':
+                if (!archive.disabled) {
+                    const toggle = exampleCard.querySelector('[data-swipe-toggle][aria-expanded="true"]');
+                    toggle?.click();
+                    archived = true;
+                    updateExercise();
+                    reset.focus({ preventScroll: true });
+                }
+                break;
+            case 'reset':
+                status.value = 'todo';
+                archived = false;
+                updateExercise();
+                status.focus({ preventScroll: true });
+                break;
+        }
+    });
+    status.addEventListener('change', updateExercise);
+    intro?.addEventListener('close', remember);
+    window.addEventListener('popstate', showCurrentStep);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) showCurrentStep();
+    });
+
+    if (!showCurrentStep() && intro?.showModal) {
+        let seen = false;
+        try { seen = localStorage.getItem(key) === 'seen'; } catch {}
+        if (!seen) intro.showModal();
+    }
 })();

@@ -51,6 +51,10 @@ function settings_help(): void
     ?>
     <details class="settings-help"><summary class="settings-row"><?= icon("info") ?><span><?= e(tr("Bantuan")) ?></span><?= icon("chevron", "size-4") ?></summary>
         <div class="help-links">
+            <a class="settings-row" data-guide-link href="<?= e(url('', ['page' => 'bantuan', 'topik' => 'panduan'])) ?>">
+                <?= icon('list-checks') ?><span><?= e(tr('Panduan singkat')) ?></span>
+                <i class="row-chevron" aria-hidden="true"><?= icon('chevron', 'size-4') ?></i>
+            </a>
             <?php foreach (["pusat" => ["book", "Pusat Bantuan"], "privasi" => ["user", "Kebijakan Privasi"], "ketentuan" => ["tasks", "Ketentuan Layanan"]] as $key => [$icon, $label]) {
                 settings_row([$icon, $label, url("", ["page" => "bantuan", "topik" => $key])], "", $key !== "pusat");
             }
