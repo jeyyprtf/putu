@@ -63,7 +63,7 @@ $tabClass = 'filter-tab aria-[current=page]:border-[#7CCF00] aria-[current=page]
     . ' dark:aria-[current=page]:border-lime-500 dark:aria-[current=page]:bg-lime-500/15 dark:aria-[current=page]:text-lime-300';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -73,18 +73,18 @@ $tabClass = 'filter-tab aria-[current=page]:border-[#7CCF00] aria-[current=page]
         <?php require __DIR__ . '/../components/navbar.php'; ?>
        <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 [color-scheme:light] dark:[color-scheme:dark]">
             <h1 class="mb-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Arsip<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                <?= e(tr('Arsip')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
             </h1>
-            <nav aria-label="Jenis arsip" class="mb-4 flex flex-wrap gap-2">
+            <nav aria-label="<?= e(tr('Jenis arsip')) ?>" class="mb-4 flex flex-wrap gap-2">
                 <a href="<?= e(url('arsip', ['tab' => 'tugas'])) ?>" class="<?= e($tabClass) ?>"
-                   <?= $arsipTugas ? 'aria-current="page"' : '' ?>>Tugas</a>
+                   <?= $arsipTugas ? 'aria-current="page"' : '' ?>><?= e(tr('Tugas')) ?></a>
                 <a href="<?= e(url('arsip', ['tab' => 'pengumuman'])) ?>" class="<?= e($tabClass) ?>"
-                   <?= !$arsipTugas ? 'aria-current="page"' : '' ?>>Pengumuman</a>
+                   <?= !$arsipTugas ? 'aria-current="page"' : '' ?>><?= e(tr('Pengumuman')) ?></a>
             </nav>
 
             <?php if (!is_post() && ($_GET['ok'] ?? '') === 'pulih'): ?>
                 <p role="status" class="mb-4 rounded-2xl bg-[#ECFCCB] px-4 py-3 text-sm text-[#166534] dark:bg-lime-300/10 dark:text-lime-200">
-                    <?= $arsipTugas ? 'Tugas dikembalikan ke Tugas Saya.' : 'Pengumuman dikembalikan ke daftar kelas.' ?>
+                    <?= $arsipTugas ? tr('Tugas dikembalikan ke Tugas Saya.') : tr('Pengumuman dikembalikan ke daftar kelas.') ?>
                 </p>
             <?php endif; ?>
             <?php foreach ([$error, $galatMuat] as $pesan): ?>
@@ -97,10 +97,10 @@ $tabClass = 'filter-tab aria-[current=page]:border-[#7CCF00] aria-[current=page]
 
             <?php if ($items === [] && $galatMuat === ''): ?>
                 <p class="panel px-5 py-10 text-center text-sm text-[#57534E] dark:text-stone-400">
-                    <?= $arsipTugas ? 'Belum ada tugas yang diarsipkan.' : 'Belum ada pengumuman yang diarsipkan.' ?>
+                    <?= $arsipTugas ? tr('Belum ada tugas yang diarsipkan.') : tr('Belum ada pengumuman yang diarsipkan.') ?>
                 </p>
             <?php endif; ?>
-            <section aria-label="<?= $arsipTugas ? 'Arsip tugas' : 'Arsip pengumuman' ?>" class="grid gap-3 sm:gap-4">
+            <section aria-label="<?= $arsipTugas ? tr('Arsip tugas') : tr('Arsip pengumuman') ?>" class="grid gap-3 sm:gap-4">
                 <?php foreach ($items as $item): ?>
                     <?php require __DIR__ . '/../components/archive-card.php'; ?>
                 <?php endforeach; ?>

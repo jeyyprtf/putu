@@ -44,13 +44,13 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                     <h2 class="min-w-0 break-words text-lg font-semibold leading-7 tracking-tight">
                         <?= e($task['title']) ?>
                     </h2>
-                    <span class="block text-xs leading-5 text-[#57534E] group-open/task-detail:hidden dark:text-stone-400">liat detail...</span>
-                    <span class="hidden text-xs leading-5 text-[#57534E] group-open/task-detail:block dark:text-stone-400">tutup detail</span>
+                    <span class="block text-xs leading-5 text-[#57534E] group-open/task-detail:hidden dark:text-stone-400"><?= e(tr('liat detail...')) ?></span>
+                    <span class="hidden text-xs leading-5 text-[#57534E] group-open/task-detail:block dark:text-stone-400"><?= e(tr('tutup detail')) ?></span>
                 </summary>
                 <p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#57534E] dark:text-stone-400"><?= e($task['description'] ?? '-') ?></p>
                 <?php if (!$tugasPribadi): ?>
                     <p class="mt-2 text-xs leading-5 text-[#57534E] dark:text-stone-400">
-                        Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.
+                        <?= e(tr('Menandai selesai mencatat progres pribadi. Pengumpulan tetap melalui LMS.')) ?>
                     </p>
                 <?php endif; ?>
             </details>
@@ -80,7 +80,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                 <input type="hidden" name="sumber" value="<?= e($task['sumber']) ?>">
 
                 <label for="status-<?= e($controlId) ?>" class="sr-only">
-                    Status tugas <?= e($task['title']) ?>
+                    <?= e(tr('Status tugas')) ?> <?= e($task['title']) ?>
                 </label>
                 <div class="relative min-w-0 max-w-full flex-1 lg:flex-none">
                     <select
@@ -92,13 +92,13 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                         class="block min-h-11 w-full appearance-none rounded-4xl border border-[#D6D3D1] bg-white py-2 pl-3 pr-9 text-xs lg:w-auto text-[#1C1917] dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
                     >
                         <option value="todo" <?= $task['status'] === 'todo' ? 'selected' : '' ?>>
-                            Belum dikerjakan
+                            <?= e(tr('Belum dikerjakan')) ?>
                         </option>
                         <option value="doing" <?= $task['status'] === 'doing' ? 'selected' : '' ?>>
-                            Sedang dikerjakan
+                            <?= e(tr('Sedang dikerjakan')) ?>
                         </option>
                         <option value="done" <?= $task['status'] === 'done' ? 'selected' : '' ?>>
-                            Selesai
+                            <?= e(tr('Selesai')) ?>
                         </option>
                     </select>
                     <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#57534E] dark:text-stone-400">
@@ -107,7 +107,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                 </div>
 
                 <button type="submit" data-task-save <?= $bisaUbahTugas ? '' : 'disabled' ?> class="inline-flex min-h-11 items-center justify-center rounded-4xl bg-[#EEECE9] px-4 text-xs font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
-                    Simpan
+                    <?= e(tr('Simpan')) ?>
                 </button>
                 <span id="task-save-<?= e($controlId) ?>" data-task-save-feedback hidden
                       class="text-xs text-[#57534E] data-[state=error]:text-[#B91C1C] dark:text-stone-400 dark:data-[state=error]:text-red-300"></span>
@@ -123,7 +123,7 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
             ? 'Hapus tugas pribadi ini secara permanen?'
             : 'Yakin ingin menonaktifkan tugas ini? Tugas akan disembunyikan dari daftar.';
         ?>
-        <div id="task-actions-<?= e($controlId) ?>" data-swipe-panel role="group" aria-label="Aksi tugas">
+        <div id="task-actions-<?= e($controlId) ?>" data-swipe-panel role="group" aria-label="<?= e(tr('Aksi tugas')) ?>">
             <div data-swipe-panel-body class="flex flex-col justify-center gap-1 rounded-3xl border border-[#D6D3D1] bg-white p-1 text-xs font-medium dark:border-stone-800 dark:bg-stone-900">
                 <form action="<?= e(url('tugas')) ?>" method="POST" data-task-archive-form
                       <?= $task['status'] !== 'done' ? 'hidden' : '' ?>>
@@ -134,12 +134,12 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                     <button type="submit"
                             class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
                         <?= icon('archive', 'size-4 shrink-0') ?>
-                        <span>Arsipkan</span>
+                        <span><?= e(tr('Arsipkan')) ?></span>
                     </button>
                 </form>
                 <?php require __DIR__ . '/swipe-pin.php'; ?>
                 <?php if ($bisaKelolaTugas): ?>
-                    <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="Edit tugas"
+                    <a href="<?= e(url($editPage, ['edit' => $task['id']])) ?>" aria-label="<?= e(tr('Edit tugas')) ?>"
                        class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#57534E] hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
                         <?= icon('edit', 'size-4 shrink-0') ?>
                         <span>Edit</span>
@@ -152,10 +152,10 @@ $controlId = $tugasPribadi ? 'pribadi-' . $task['id'] : (string) $task['id'];
                             <input type="hidden" name="sumber" value="pribadi">
                         <?php endif; ?>
                         <input type="hidden" name="id_tugas" value="<?= e($task['id']) ?>">
-                        <button type="submit" aria-label="Hapus tugas"
+                        <button type="submit" aria-label="<?= e(tr('Hapus tugas')) ?>"
                                 class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
                             <?= icon('trash', 'size-4 shrink-0') ?>
-                            <span>Hapus</span>
+                            <span><?= e(tr('Hapus')) ?></span>
                         </button>
                     </form>
                 <?php endif; ?>

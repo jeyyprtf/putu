@@ -100,39 +100,39 @@ if (is_post() && $recovery !== null) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
 <body class="min-h-dvh bg-stone-950 font-sans text-stone-100 antialiased">
     <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
         <?php if ($complete): ?>
-            <h1 class="text-3xl font-semibold tracking-tight">Password berhasil diperbarui</h1>
-            <p role="status" class="mt-3 text-sm leading-7 text-stone-400">Gunakan password baru saat masuk ke PUTU.</p>
-            <a href="<?= e(url('login')) ?>" class="button mt-6 w-full">Masuk ke PUTU</a>
+            <h1 class="text-3xl font-semibold tracking-tight"><?= e(tr('Password berhasil diperbarui')) ?></h1>
+            <p role="status" class="mt-3 text-sm leading-7 text-stone-400"><?= e(tr('Gunakan password baru saat masuk ke PUTU.')) ?></p>
+            <a href="<?= e(url('login')) ?>" class="button mt-6 w-full"><?= e(tr('Masuk ke PUTU')) ?></a>
         <?php elseif ($recovery === null): ?>
             <h1 class="text-3xl font-semibold tracking-tight">Reset password</h1>
-            <p class="mt-3 text-sm leading-7 text-stone-400"><?= e($invalidLink) ?></p>
-            <a href="<?= e(url('lupa-password')) ?>" class="button mt-6 w-full">Minta tautan baru</a>
+            <p class="mt-3 text-sm leading-7 text-stone-400"><?= e(tr($invalidLink)) ?></p>
+            <a href="<?= e(url('lupa-password')) ?>" class="button mt-6 w-full"><?= e(tr('Minta tautan baru')) ?></a>
         <?php else: ?>
-            <h1 class="text-3xl font-semibold tracking-tight">Buat password baru</h1>
+            <h1 class="text-3xl font-semibold tracking-tight"><?= e(tr('Buat password baru')) ?></h1>
             <form action="<?= e($resetUrl) ?>" method="post" class="mt-6 space-y-4">
                 <?= csrf_field() ?>
                 <input type="hidden" name="recovery_id" value="<?= e($recovery['id']) ?>">
                 <div>
-                    <label for="password" class="mb-2 block text-xs font-semibold">Password baru</label>
+                    <label for="password" class="mb-2 block text-xs font-semibold"><?= e(tr('Password baru')) ?></label>
                     <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required class="field">
                 </div>
                 <div>
-                    <label for="password-confirmation" class="mb-2 block text-xs font-semibold">Ulangi password baru</label>
+                    <label for="password-confirmation" class="mb-2 block text-xs font-semibold"><?= e(tr('Ulangi password baru')) ?></label>
                     <input id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="72" required class="field">
                 </div>
                 <?php if ($error !== ''): ?>
-                    <p role="alert" class="text-sm text-red-300"><?= e($error) ?></p>
+                    <p role="alert" class="text-sm text-red-300"><?= e(tr($error)) ?></p>
                 <?php endif; ?>
-                <button type="submit" class="button w-full">Simpan password baru</button>
+                <button type="submit" class="button w-full"><?= e(tr('Simpan password baru')) ?></button>
             </form>
-            <a href="<?= e(url('lupa-password')) ?>" class="mt-5 text-center text-sm text-lime-300 hover:text-lime-200">Minta tautan baru</a>
+            <a href="<?= e(url('lupa-password')) ?>" class="mt-5 text-center text-sm text-lime-300 hover:text-lime-200"><?= e(tr('Minta tautan baru')) ?></a>
         <?php endif; ?>
     </main>
 </body>

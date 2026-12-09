@@ -79,7 +79,7 @@ $announcementField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#
     . ' dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../../components/head.php'; ?>
 </head>
@@ -89,7 +89,7 @@ $announcementField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#
         <?php require __DIR__ . '/../../components/navbar.php'; ?>
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <h1 class="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">
-                <?= e($title) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                <?= e(tr($title)) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
             </h1>
 
             <form action="<?= e($formUrl) ?>" method="POST"
@@ -97,15 +97,15 @@ $announcementField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#
                 <?= csrf_field() ?>
 
                 <div>
-                    <label for="p-judul" class="mb-2 block text-xs font-semibold">Judul</label>
+                    <label for="p-judul" class="mb-2 block text-xs font-semibold"><?= e(tr('Judul')) ?></label>
                     <input id="p-judul" name="judul" type="text" required minlength="3" maxlength="200"
                            value="<?= e($form['judul']) ?>"
-                           placeholder="Contoh: Perubahan ruang kelas Basis Data"
+                           placeholder="<?= e(tr('Contoh: Perubahan ruang kelas Basis Data')) ?>"
                            class="<?= e($announcementField) ?>">
                 </div>
 
                 <div>
-                    <label for="p-isi" class="mb-2 block text-xs font-semibold">Isi pengumuman</label>
+                    <label for="p-isi" class="mb-2 block text-xs font-semibold"><?= e(tr('Isi pengumuman')) ?></label>
                     <textarea id="p-isi" name="isi" rows="6" required maxlength="5000"
                               class="<?= e($announcementField) ?> resize-y"><?= e($form['isi']) ?></textarea>
                 </div>
@@ -113,21 +113,21 @@ $announcementField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#
                 <label class="flex min-h-11 items-center gap-3 text-sm text-[#57534E] dark:text-stone-300">
                     <input type="checkbox" name="is_penting" value="1"
                            <?= $form['penting'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
-                    Tandai sebagai penting
+                    <?= e(tr('Tandai sebagai penting')) ?>
                 </label>
 
                 <?php if ($error !== ''): ?>
-                    <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e($error) ?></p>
+                    <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e(tr($error)) ?></p>
                 <?php endif; ?>
 
                 <div class="flex flex-wrap gap-2">
                     <button type="submit"
                             class="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451] dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300">
-                        <?= icon('check', 'size-4') ?> <?= $edit ? 'Simpan perubahan' : 'Terbitkan' ?>
+                        <?= icon('check', 'size-4') ?> <?= $edit ? tr('Simpan perubahan') : tr('Terbitkan') ?>
                     </button>
                     <a href="<?= e(url('pengumuman')) ?>"
                        class="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
-                        Batal
+                        <?= e(tr('Batal')) ?>
                     </a>
                 </div>
             </form>

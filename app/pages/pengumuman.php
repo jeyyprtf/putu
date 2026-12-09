@@ -73,7 +73,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
     . ' dark:aria-[pressed=true]:border-lime-500 dark:aria-[pressed=true]:bg-lime-500 dark:aria-[pressed=true]:text-lime-950';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -84,19 +84,19 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Kabar kelas<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                    <?= e(tr('Kabar kelas')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
                 <?php if ($isAdmin): ?>
-                    <a href="<?= e(url('admin/pengumuman')) ?>" class="button page-add" aria-label="Tambah pengumuman">
+                    <a href="<?= e(url('admin/pengumuman')) ?>" class="button page-add" aria-label="<?= e(tr('Tambah pengumuman')) ?>">
                         <?= icon('plus', 'page-add-icon') ?>
-                        <span class="page-add-label">Tambah pengumuman</span>
+                        <span class="page-add-label"><?= e(tr('Tambah pengumuman')) ?></span>
                     </a>
                 <?php endif; ?>
             </header>
 
             <?php if ($ok !== ''): ?>
                 <p role="status" class="mb-4 rounded-2xl border border-[#4F8A00]/30 bg-[#ECFCCB] px-4 py-3 text-sm text-[#166534] dark:border-lime-300/30 dark:bg-lime-300/10 dark:text-lime-200">
-                    <?= e($ok) ?>
+                    <?= e(tr($ok)) ?>
                 </p>
             <?php endif; ?>
 
@@ -110,14 +110,14 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
 
             <div class="mb-3 flex items-center justify-between gap-3">
                 <p id="news-result" role="status" aria-live="polite" class="text-base font-semibold text-[#57534E] md:text-lg dark:text-stone-400">
-                    <span class="text-[#365314] dark:text-lime-400"><?= count($pengumuman) ?></span> pengumuman
+                    <span class="text-[#365314] dark:text-lime-400"><?= count($pengumuman) ?></span> <?= e(tr('pengumuman')) ?>
                 </p>
-                <div class="flex gap-2" role="group" aria-label="Kategori pengumuman">
+                <div class="flex gap-2" role="group" aria-label="<?= e(tr('Kategori pengumuman')) ?>">
                     <button type="button" data-news-filter="Semua" aria-pressed="true" class="<?= e($newsFilter) ?>">
-                        Semua
+                        <?= e(tr('Semua')) ?>
                     </button>
                     <button type="button" data-news-filter="Penting" aria-pressed="false" class="<?= e($newsFilter) ?>">
-                        Penting
+                        <?= e(tr('Penting')) ?>
                     </button>
                 </div>
             </div>
@@ -128,9 +128,9 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                         <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
                             <?= icon('bell') ?>
                         </span>
-                        <h2 class="mt-4 text-lg font-semibold">Belum ada pengumuman.</h2>
+                        <h2 class="mt-4 text-lg font-semibold"><?= e(tr('Belum ada pengumuman.')) ?></h2>
                         <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                            <?= $isAdmin ? 'Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.' : 'Kabar dari admin kelas akan muncul di sini.' ?>
+                            <?= $isAdmin ? tr('Pilih Tambah pengumuman untuk menulis kabar pertama kelasmu.') : tr('Kabar dari admin kelas akan muncul di sini.') ?>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -149,12 +149,12 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                         <div class="<?= e($newsPanel) ?> min-w-0 flex-1 break-words p-4 sm:p-7">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <p class="text-xs text-[#57534E] md:text-sm dark:text-stone-400">
-                                    Oleh <?= e($item['penulis']) ?>
+                                    <?= e(tr('Oleh')) ?> <?= e($item['penulis']) ?>
                                 </p>
                                 <div class="ml-auto flex items-center gap-2">
                                     <?php if ($penting): ?>
                                         <span class="tag bg-[#FFFBEB] text-[#A16207] dark:bg-amber-300/10 dark:text-amber-200">
-                                            <?= icon('bell', 'size-3') ?> Penting
+                                            <?= icon('bell', 'size-3') ?> <?= e(tr('Penting')) ?>
                                         </span>
                                     <?php endif; ?>
                                     <?php if ($isAdmin): ?>
@@ -172,7 +172,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                             <?php if ($adaDetail): ?>
                                 <details class="mt-2" <?= $bukaId === (string) $id ? 'open' : '' ?>>
                                     <summary class="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-xs font-semibold text-[#365314] md:text-sm dark:text-lime-300">
-                                        Baca selengkapnya <?= icon('chevron', 'size-3') ?>
+                                        <?= e(tr('Baca selengkapnya')) ?> <?= icon('chevron', 'size-3') ?>
                                     </summary>
                                     <div class="whitespace-pre-line text-sm leading-7 text-[#57534E] dark:text-stone-300"><?= e($isi) ?></div>
                                 </details>
@@ -187,7 +187,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                         </div>
 
                         <?php if ($isAdmin): ?>
-                            <div id="news-actions-<?= e($id) ?>" data-swipe-panel role="group" aria-label="Aksi pengumuman">
+                            <div id="news-actions-<?= e($id) ?>" data-swipe-panel role="group" aria-label="<?= e(tr('Aksi pengumuman')) ?>">
                                 <div data-swipe-panel-body class="<?= e($newsPanel) ?> flex flex-col justify-center gap-1 p-1 text-xs font-medium">
                                     <form action="<?= e(url('pengumuman')) ?>" method="POST">
                                         <?= csrf_field() ?>
@@ -196,7 +196,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                         <button type="submit"
                                                 class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
                                             <?= icon('archive', 'size-4 shrink-0') ?>
-                                            <span>Arsipkan</span>
+                                            <span><?= e(tr('Arsipkan')) ?></span>
                                         </button>
                                     </form>
                                     <?php require __DIR__ . '/../components/swipe-pin.php'; ?>
@@ -212,7 +212,7 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                                         <input type="hidden" name="id_pengumuman" value="<?= e($id) ?>">
                                         <button type="submit"
                                                 class="flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10">
-                                            <?= icon('trash', 'size-4 shrink-0') ?> <span>Hapus</span>
+                                            <?= icon('trash', 'size-4 shrink-0') ?> <span><?= e(tr('Hapus')) ?></span>
                                         </button>
                                     </form>
                                 </div>
@@ -224,10 +224,10 @@ $newsFilter = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace
                 <div id="news-empty" hidden
                      data-has-news="<?= $pengumuman !== [] && $galatMuat === '' ? 'true' : 'false' ?>"
                      class="<?= e($newsPanel) ?> px-6 py-14 text-center">
-                    <h2 class="text-lg font-semibold">Belum ada pengumuman untuk filter ini.</h2>
+                    <h2 class="text-lg font-semibold"><?= e(tr('Belum ada pengumuman untuk filter ini.')) ?></h2>
                     <button type="button" data-news-reset
                             class="mt-5 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
-                        Lihat semua
+                        <?= e(tr('Lihat semua')) ?>
                     </button>
                 </div>
             </div>

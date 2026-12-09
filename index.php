@@ -6,7 +6,7 @@ if (explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0] === '/webhooks/midtrans/sa
 }
 
 // URL lama tetap didukung. File di app/pages/ juga bisa dibuka langsung.
-$pages = ['', 'home', 'dashboard', 'tugas', 'tugas-pribadi', 'jadwal', 'pengumuman', 'arsip', 'anggota', 'pengaturan', 'login', 'register', 'lupa-password', 'reset-password', 'gabung', 'not-found'];
+$pages = ['', 'home', 'bantuan', 'dashboard', 'tugas', 'tugas-pribadi', 'jadwal', 'pengumuman', 'arsip', 'anggota', 'pengaturan', 'login', 'register', 'lupa-password', 'reset-password', 'gabung', 'not-found'];
 $page = $_GET['page'] ?? '';
 
 if (!is_string($page) || !in_array($page, $pages, true)) {

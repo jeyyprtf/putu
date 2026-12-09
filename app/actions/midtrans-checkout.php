@@ -4,7 +4,7 @@ header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
 if (!$sandboxCheckout || !csrf_verify()) {
     http_response_code(403);
-    echo json_encode(["message" => "Pembayaran Sandbox tidak tersedia untuk sesi ini."]);
+    echo json_encode(["message" => tr("Pembayaran Sandbox tidak tersedia untuk sesi ini.")]);
     return;
 }
 session_write_close();
@@ -19,7 +19,7 @@ try {
         $order = preg_match("/^PUTU-SB-[a-f0-9]{32}$/D", $id) ? payment_find($id, $class) : null;
         if ($order === null) {
             http_response_code(404);
-            echo json_encode(["message" => "Transaksi tidak ditemukan."]);
+            echo json_encode(["message" => tr("Transaksi tidak ditemukan.")]);
             return;
         }
         if (post_str("aksi") === "midtrans_cancel" && in_array($order["status"], ["creating", "pending"], true)) {
@@ -32,17 +32,17 @@ try {
     echo json_encode([
         "id" => $order["order_id"],
         "status" => $order["status"],
-        "label" => payment_label($order["status"]),
+        "label" => tr(payment_label($order["status"])),
         "token" => $order["snap_token"],
-        "deadline_label" => $order["provider_id"] === null ? "Pilih metode sebelum" : "Bayar sebelum",
+        "deadline_label" => $order["provider_id"] === null ? tr("Pilih metode sebelum") : tr("Bayar sebelum"),
         "deadline" => $deadline ? $deadline->format("d/m/Y H:i") . " WIB" : null,
         "months" => (int) $order["months"],
     ], JSON_THROW_ON_ERROR);
 } catch (DomainException $e) {
     http_response_code(409);
-    echo json_encode(["message" => $e->getMessage()]);
+    echo json_encode(["message" => tr($e->getMessage())]);
 } catch (Throwable) {
     http_response_code(503);
     error_log("[midtrans] Sandbox checkout or status unavailable.");
-    echo json_encode(["message" => "Pembayaran belum bisa diproses. Cek status di detail paket sebelum mencoba lagi."]);
+    echo json_encode(["message" => tr("Pembayaran belum bisa diproses. Cek status di detail paket sebelum mencoba lagi.")]);
 }

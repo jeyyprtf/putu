@@ -62,8 +62,7 @@ if (is_post()) {
         );
 
         if ($remaining > 0) {
-            $error = "Tunggu {$remaining} detik "
-                . 'sebelum mengirim ulang.';
+            $error = sprintf(tr('Tunggu %d detik sebelum mengirim ulang.'), $remaining);
 
         } else {
             try {
@@ -143,7 +142,7 @@ if ($emailValid) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -152,7 +151,7 @@ if ($emailValid) {
         <div class="w-full max-w-md">
             <div class="mb-6 flex items-center justify-between gap-3">
                 <a href="<?= e(url('login')) ?>" class="inline-flex min-h-11 items-center gap-2 text-sm text-[#57534E] transition hover:text-[#365314] dark:text-stone-400 dark:hover:text-stone-100">
-                    <?= icon('back', 'size-5') ?>Kembali ke masuk
+                    <?= icon('back', 'size-5') ?><?= e(tr('Kembali ke masuk')) ?>
                 </a>
                 <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
             </div>
@@ -160,17 +159,17 @@ if ($emailValid) {
                 PUTU / Academic Workspace
             </p>
             <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Cek email kamu.
+                <?= e(tr('Cek email kamu.')) ?>
             </h1>
 
             <?php if ($emailValid): ?>
                 <p class="mt-4 text-sm leading-6 text-[#57534E] sm:text-base dark:text-stone-400">
-                    Periksa kotak masuk email berikut untuk menemukan tautan verifikasi akun PUTU:
+                    <?= e(tr('Periksa kotak masuk email berikut untuk menemukan tautan verifikasi akun PUTU:')) ?>
                 </p>
                 <p class="mt-3 break-all text-base font-semibold"><?= e($email) ?></p>
             <?php else: ?>
                 <p class="mt-4 text-sm leading-6 text-[#57534E] sm:text-base dark:text-stone-400">
-                    Alamat email belum tersedia. Kembali ke halaman masuk untuk meminta ulang email verifikasi.
+                    <?= e(tr('Alamat email belum tersedia. Kembali ke halaman masuk untuk meminta ulang email verifikasi.')) ?>
                 </p>
             <?php endif; ?>
 
@@ -182,7 +181,7 @@ if ($emailValid) {
                     <div id="gmail-shortcut"<?= $tampilkanGmail ? '' : ' hidden' ?>>
                         <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"
                             class="flex min-h-12 items-center justify-center gap-3 rounded-full bg-[#7CCF00] px-5 text-sm font-semibold text-[#1E240E] transition hover:bg-[#BBF451] sm:min-h-14 sm:text-base dark:bg-[#84CC00] dark:text-stone-950 dark:hover:bg-lime-400">
-                            <?= icon('gmail', 'size-5 shrink-0') ?>Buka Gmail
+                            <?= icon('gmail', 'size-5 shrink-0') ?><?= e(tr('Buka Gmail')) ?>
                         </a>
                     </div>
                     <button type="submit" id="resend-button"
@@ -190,21 +189,21 @@ if ($emailValid) {
                         data-email-valid="<?= $emailValid ? '1' : '0' ?>"
                         class="min-h-12 rounded-full border border-[#D6D3D1] bg-white px-5 text-sm font-semibold transition enabled:hover:border-[#4F8A00] enabled:hover:bg-[#ECFCCB] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-14 sm:text-base dark:border-stone-800 dark:bg-transparent dark:enabled:hover:border-stone-600 dark:enabled:hover:bg-stone-900"
                         <?= !$emailValid ? 'disabled' : '' ?>>
-                        Kirim ulang email verifikasi
+                        <?= e(tr('Kirim ulang email verifikasi')) ?>
                     </button>
                 </div>
 
                 <p id="cooldown-message" class="sr-only" aria-live="polite">
-                    Kamu dapat meminta email ulang dengan jeda minimal 60 detik.
+                    <?= e(tr('Kamu dapat meminta email ulang dengan jeda minimal 60 detik.')) ?>
                 </p>
                 <?php if ($success !== ''): ?>
                     <p role="status" class="mt-4 rounded-xl border border-[#4F8A00]/30 bg-[#ECFCCB] px-4 py-3 text-sm leading-6 text-[#166534] dark:border-lime-500/30 dark:bg-lime-500/10 dark:text-lime-300">
-                        <?= e($success) ?>
+                        <?= e(tr($success)) ?>
                     </p>
                 <?php endif; ?>
                 <?php if ($error !== ''): ?>
                     <p role="alert" class="mt-4 rounded-xl border border-[#B91C1C]/25 bg-white px-4 py-3 text-sm leading-6 text-[#B91C1C] dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                        <?= e($error) ?>
+                        <?= e(tr($error)) ?>
                     </p>
                 <?php endif; ?>
             </form>
@@ -212,7 +211,7 @@ if ($emailValid) {
             <p class="mt-6 flex items-start gap-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
                 <?= icon('info', 'mt-0.5 size-5 shrink-0 text-[#57534E] dark:text-stone-300') ?>
                 <span>
-                    Belum menemukan emailnya? Periksa juga folder <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong> di kotak masukmu.
+                    <?= e(tr('Belum menemukan emailnya? Periksa juga folder')) ?> <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong> <?= e(tr('di kotak masukmu.')) ?>
                 </span>
             </p>
         </div>
@@ -233,18 +232,18 @@ if ($emailValid) {
         function updateButton() {
             if (!emailValid) {
                 button.disabled = true;
-                button.textContent = 'Kirim ulang email verifikasi';
+                button.textContent = putuText('Kirim ulang email verifikasi', "Resend verification email");
                 return;
             }
 
             if (remaining > 0) {
                 button.disabled = true;
-                button.textContent = `Kirim ulang dalam ${remaining} detik`;
-                message.textContent = 'Silakan tunggu sebelum meminta email ulang.';
+                button.textContent = putuText(`Kirim ulang dalam ${remaining} detik`, `Resend in ${remaining} seconds`);
+                message.textContent = putuText('Silakan tunggu sebelum meminta email ulang.', "Please wait before requesting another email.");
             } else {
                 button.disabled = false;
-                button.textContent = 'Kirim ulang email verifikasi';
-                message.textContent = 'Kamu dapat meminta email ulang dengan jeda minimal 60 detik.';
+                button.textContent = putuText('Kirim ulang email verifikasi', "Resend verification email");
+                message.textContent = putuText('Kamu dapat meminta email ulang dengan jeda minimal 60 detik.', "Wait at least 60 seconds before requesting another email.");
             }
         }
 
@@ -268,7 +267,7 @@ if ($emailValid) {
             }
 
             button.disabled = true;
-            button.textContent = 'Memproses permintaan...';
+            button.textContent = putuText('Memproses permintaan...', "Processing request...");
         });
     })();
     </script>

@@ -3,14 +3,14 @@ const pushButton = pushForm.querySelector('button');
 const pushStatus = pushForm.querySelector('[role="status"]');
 
 if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    pushStatus.textContent = 'Notifikasi membutuhkan HTTPS atau localhost dan browser yang mendukung Web Push.';
+    pushStatus.textContent = putuText('Notifikasi membutuhkan HTTPS atau localhost dan browser yang mendukung Web Push.', "Notifications need HTTPS or localhost and a browser that supports Web Push.");
 } else {
     pushButton.disabled = false;
     pushButton.addEventListener('click', async () => {
         pushButton.disabled = true;
         try {
             if (await Notification.requestPermission() !== 'granted') {
-                pushStatus.textContent = 'Izin notifikasi belum diberikan. Cek pengaturan situs di browser.';
+                pushStatus.textContent = putuText('Izin notifikasi belum diberikan. Cek pengaturan situs di browser.', "Notification permission is missing. Check this site's browser settings.");
                 return;
             }
             await navigator.serviceWorker.register(pushForm.dataset.worker);
@@ -21,7 +21,7 @@ if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager
             const oldKey = new Uint8Array(subscription?.options.applicationServerKey ?? []);
             if (subscription && (oldKey.length !== key.length || oldKey.some((value, index) => value !== key[index]))) {
                 if (pushForm.dataset.test === '1') {
-                    pushStatus.textContent = 'Browser memakai kunci lama. Hubungkan ulang dari Pengaturan PUTU.';
+                    pushStatus.textContent = putuText('Browser memakai kunci lama. Hubungkan ulang dari Pengaturan PUTU.', "Your browser uses an old key. Reconnect it in PUTU Settings.");
                     return;
                 }
                 await subscription.unsubscribe();
@@ -31,7 +31,7 @@ if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager
             pushForm.elements.subscription.value = JSON.stringify(subscription);
             pushForm.requestSubmit();
         } catch {
-            pushStatus.textContent = 'Browser belum bisa dihubungkan. Cek izin lalu coba lagi.';
+            pushStatus.textContent = putuText('Browser belum bisa dihubungkan. Cek izin lalu coba lagi.', "Could not connect this browser. Check permissions and retry.");
         } finally {
             pushButton.disabled = false;
         }

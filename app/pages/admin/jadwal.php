@@ -130,7 +130,7 @@ if (form_dialog_request()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head><?php require $components . '/head.php'; ?></head>
 <body data-academic-theme class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
     <?php require $components . '/sidebar.php'; ?>

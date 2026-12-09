@@ -26,7 +26,7 @@ $notifications = array_values(array_filter(
 <?php if ($notifications !== []): ?>
     <div
         class="pointer-events-none fixed inset-x-4 top-4 z-[100] flex flex-col gap-3 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-full sm:max-w-md"
-        aria-label="Notifikasi"
+        aria-label="<?= e(tr('Notifikasi')) ?>"
     >
         <?php foreach ($notifications as $notification): ?>
             <?php
@@ -64,17 +64,17 @@ $notifications = array_values(array_filter(
 
                 <div class="min-w-0 flex-1 pt-0.5">
                     <p class="text-base font-semibold text-stone-100">
-                        <?= e($notificationTitle) ?>
+                        <?= e(tr($notificationTitle)) ?>
                     </p>
                     <p class="mt-1 whitespace-pre-line break-words text-sm leading-6 text-stone-400">
-                        <?= e($notification['message']) ?>
+                        <?= e(tr($notification['message'])) ?>
                     </p>
                 </div>
 
                 <button
                     type="button"
                     data-notification-close
-                    aria-label="Tutup notifikasi"
+                    aria-label="<?= e(tr('Tutup notifikasi')) ?>"
                     class="-m-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-800 hover:text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-300"
                 >
                     <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">

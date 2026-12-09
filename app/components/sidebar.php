@@ -11,10 +11,6 @@ if ($sidebarIdUser > 0 && $sidebarIdKelas > 0) {
     }
 }
 
-$sidebarIsAdmin = ($user['role'] ?? '') === 'admin';
-$sidebarAdminAktif = $sidebarIsAdmin && ($page === 'admin' || str_starts_with($page, 'admin/'));
-$sidebarLainnyaAktif = in_array($page, ['anggota', 'pengaturan', 'arsip'], true) || $sidebarAdminAktif;
-
 $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-sm text-[#57534E] hover:bg-[#EEECE9] hover:text-[#1C1917]'
     . ' aria-[current=page]:bg-[#ECFCCB] aria-[current=page]:font-semibold aria-[current=page]:text-[#1E240E]'
     . ' dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100'
@@ -24,79 +20,65 @@ $sidebarLinkClass = 'flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 text-
     <?php require_once __DIR__ . '/plan-badge.php'; ?>
 
     <div class="flex min-w-0 items-center justify-between gap-2 px-2 py-2">
-        <a href="<?= e(url()) ?>" class="shrink-0" aria-label="PUTU beranda">
+        <a href="<?= e(url()) ?>" class="shrink-0" aria-label="<?= e(tr('PUTU beranda')) ?>">
             <span class="text-3xl font-extrabold tracking-tighter">
                 putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
             </span>
         </a>
 
-        <?php plan_badge($user ?? $currentUser ?? [], 'sidebar'); ?>
+        <?php plan_badge($user ?? $currentUser ?? []); ?>
     </div>
 
     <div class="mt-6 flex items-center gap-3 rounded-3xl border border-[#D6D3D1] bg-[#F5F5F4] p-3 dark:border-stone-800 dark:bg-stone-950/50">
         <span class="text-[#4F8A00] dark:text-lime-300"><?= icon('book') ?></span>
         <div>
             <p class="text-xs font-semibold leading-5"><?= e($profile['kelas']) ?></p>
-            <p class="text-xs text-[#57534E] dark:text-stone-400"><?= e($profile['role']) ?></p>
+            <p class="text-xs text-[#57534E] dark:text-stone-400"><?= e(tr($profile['role'])) ?></p>
         </div>
     </div>
     <p class="mt-7 mb-3 px-3 text-[10px] font-semibold uppercase tracking-widest text-[#57534E] dark:text-stone-500">
         Workspace
     </p>
-    <nav aria-label="Navigasi utama" class="space-y-2">
+    <nav aria-label="<?= e(tr('Navigasi utama')) ?>" class="space-y-2">
         <a href="<?= e(url('dashboard')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'dashboard' ? 'aria-current="page"' : '' ?>>
-            <?= icon('grid') ?><span>Ringkasan</span>
+            <?= icon('grid') ?><span><?= e(tr('Ringkasan')) ?></span>
         </a>
         <a href="<?= e(url('tugas')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'tugas' ? 'aria-current="page"' : '' ?>>
-            <?= icon('tasks') ?><span>Daftar Tugas</span>
+            <?= icon('tasks') ?><span><?= e(tr('Daftar Tugas')) ?></span>
             <?php if ($sidebarJumlahTugas !== null): ?>
                 <span data-sidebar-task-count class="ml-auto text-xs"><?= (int) $sidebarJumlahTugas ?></span>
             <?php endif; ?>
         </a>
         <a href="<?= e(url('jadwal')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'jadwal' ? 'aria-current="page"' : '' ?>>
-            <?= icon('calendar') ?><span>Jadwal</span>
+            <?= icon('calendar') ?><span><?= e(tr('Jadwal')) ?></span>
         </a>
-        <a href="<?= e(url('pengumuman')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'pengumuman' ? 'aria-current="page"' : '' ?>>
-            <?= icon('bell') ?><span>Pengumuman</span>
+        <a href="<?= e(url('pengaturan')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
+            <?= icon('settings') ?><span><?= e(tr('Pengaturan')) ?></span>
         </a>
-        <details <?= $sidebarLainnyaAktif ? 'open' : '' ?>>
-            <summary class="<?= e($sidebarLinkClass) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                <span aria-hidden="true" class="inline-flex size-5 items-center justify-center text-xl leading-none">⋮</span>
-                <span>Lainnya</span>
-            </summary>
-            <div class="mt-2 space-y-1 rounded-2xl bg-[#EEECE9] p-2 dark:bg-stone-950/80">
-                <a href="<?= e(url('arsip')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'arsip' ? 'aria-current="page"' : '' ?>>
-                    <?= icon('archive') ?><span>Arsip</span>
-                </a>
-                <a href="<?= e(url('anggota')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'anggota' ? 'aria-current="page"' : '' ?>>
-                    <?= icon('users') ?><span>Anggota kelas</span>
-                </a>
-                <a href="<?= e(url('pengaturan')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'pengaturan' ? 'aria-current="page"' : '' ?>>
-                    <?= icon('user') ?><span>Profil &amp; pengaturan</span>
-                </a>
-                <?php if ($sidebarIsAdmin): ?>
-                    <a href="<?= e(url('admin/admin')) ?>" class="<?= e($sidebarLinkClass) ?>" <?= $page === 'admin' ? 'aria-current="page"' : '' ?>>
-                        <?= icon('grid') ?><span>Halaman admin</span>
-                    </a>
-                <?php endif; ?>
-            </div>
-        </details>
     </nav>
-    <div class="mt-auto space-y-3 pt-8">
-        <details class="rounded-3xl border border-[#D6D3D1] p-3 text-xs text-[#57534E] dark:border-stone-800 dark:text-stone-400">
-            <summary class="flex min-h-6 items-center gap-2 text-[#1C1917] dark:text-stone-300">
-                <?= icon('info', 'size-4') ?>Panduan singkat
-            </summary>
-            <p class="mt-3 leading-6">
-                Pilih tugas untuk melihat detail dan ubah statusnya. Sebagian data masih contoh sementara fitur database dikerjakan bertahap.
-            </p>
-        </details>
-        <form action="<?= e(url('logout')) ?>" method="POST" data-logout-confirm>
-            <?= csrf_field() ?>
-            <button type="submit" class="<?= e($sidebarLinkClass) ?> w-full text-[#B91C1C]! dark:text-red-400!">
-                <?= icon('logout') ?>Keluar
-            </button>
-        </form>
+    <?php require_once __DIR__ . '/settings-menu.php'; ?>
+    <div class="mt-auto pt-6">
+        <button type="button" popovertarget="workspace-more" class="settings-row more-trigger">
+            <?= icon('more') ?><span><?= e(tr('Lainnya')) ?></span><?= icon('chevron', 'size-4') ?>
+        </button>
+        <div popover="auto" id="workspace-more" class="workspace-more">
+            <a href="<?= e(settings_url('akun')) ?>" class="settings-row">
+                <b class="settings-avatar"><?= e($profile['initial']) ?></b>
+                <span><strong><?= e($profile['name']) ?></strong><small><?= empty($user['plus_until']) ? 'Trial' : 'putu. Plus' ?></small></span>
+                <?= icon('chevron', 'size-4') ?>
+            </a>
+            <div class="menu-group">
+                <?php settings_row(settings_plan_link($user));
+                settings_row(['sparkles','Personalisasi Putu AI',settings_url('pai')]);
+                settings_row(['user','Profil',settings_url('akun')]);
+                settings_row(['settings','Pengaturan',url('pengaturan')]); ?>
+            </div>
+            <div class="menu-group">
+                <p class="menu-caption"><?= e(tr('Kelas')) ?></p>
+                <?php foreach (settings_groups($user)['Kelas'] as $item) settings_row($item); ?>
+            </div>
+            <div class="menu-group"><?php settings_help(); ?></div>
+        </div>
     </div>
 </aside>
 <?php require_once __DIR__ . '/logout-confirm.php'; ?>

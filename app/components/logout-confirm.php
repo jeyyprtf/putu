@@ -22,12 +22,11 @@
         </div>
 
         <h2 id="logout-confirm-title" class="text-2xl font-bold tracking-tight sm:text-3xl">
-            Keluar dari PUTU?
+            <?= e(tr('Keluar dari PUTU?')) ?>
         </h2>
 
         <p id="logout-confirm-description" class="mt-4 text-sm leading-relaxed text-[#57534E] sm:text-base dark:text-stone-400">
-            Kamu akan kembali ke halaman masuk dan perlu login
-            kembali untuk mengakses kelasmu.
+            <?= e(tr('Kamu akan kembali ke halaman masuk dan perlu login kembali untuk mengakses kelasmu.')) ?>
         </p>
 
         <div class="mt-8 grid grid-cols-2 gap-3">
@@ -35,14 +34,14 @@
                     class="flex min-h-12 items-center justify-center rounded-full border border-[#D6D3D1]
                            px-4 font-semibold text-[#1C1917] transition hover:bg-[#EEECE9]
                            dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800">
-                Batal
+                <?= e(tr('Batal')) ?>
             </button>
 
             <button type="button" data-logout-accept
                     class="flex min-h-12 items-center justify-center rounded-full border border-[#B91C1C]
                            px-4 font-semibold text-[#B91C1C] transition hover:bg-red-50
                            dark:border-red-400 dark:text-red-400 dark:hover:bg-red-400/10">
-                Keluar
+                <?= e(tr('Keluar')) ?>
             </button>
         </div>
     </div>

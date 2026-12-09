@@ -38,7 +38,7 @@ def csrf(html):
     return re.search(r'name="_csrf" value="([a-f0-9]+)"', html)[1]
 
 
-settings = '/app/pages/pengaturan.php'
+settings = '/app/pages/pengaturan.php?panel=notifikasi'
 anonymous = client()
 assert 'Masuk' in request(anonymous, settings)[1]
 browser = client()
@@ -93,10 +93,27 @@ request(second, '/app/pages/gabung.php?mode=create', {'_csrf': csrf(other), 'nam
 _, other, _ = request(second, settings)
 assert re.search(r'name="reminder_hours"[^>]*value="24"', other)
 
+# Panel entry points and redirects use the same class and permission checks as POST.
+settings_root = settings.split('?')[0]
+account = request(browser, settings_root + '?panel=akun')[1]
+assert 'id="profile-form"' in account and 'id="reminder-hours"' not in account
+assert 'id="reminder-hours"' in html and 'id="profile-form"' not in html
+assert 'id="pai-preset"' not in request(browser, settings_root + '?panel=pai')[1]
+general = request(browser, settings_root + '?panel=umum')[1]
+assert 'data-theme-choice' in general and 'id="profile-form"' not in general
+wrong = request(browser, settings_root, {'aksi': 'bahasa', 'language': 'en'})[1]
+assert '<html lang="id">' in wrong and 'Formulir tidak berlaku.' in wrong
+english = request(browser, settings_root, {'_csrf': csrf(general), 'aksi': 'bahasa', 'language': 'en'})[1]
+assert '<html lang="en">' in english and 'App language' in english
+assert '<html lang="id">' in request(second, settings_root)[1]
+request(browser, settings_root, {'_csrf': csrf(english), 'aksi': 'bahasa', 'language': 'id'})
 _, upgraded, _ = request(browser, settings, {
     '_csrf': csrf(html), 'aksi': 'plus_demo', 'months': '1', 'nonce': uuid.uuid4().hex
 })
 assert 'Plus aktif untuk seluruh kelas' in upgraded
+assert 'id="pai-preset"' in request(browser, settings_root + '?panel=pai')[1]
+assert 'id="pai-credits"' in request(browser, settings_root + '?panel=usage')[1]
+assert 'id="pai-credits"' not in request(second, settings_root + '?panel=usage')[1]
 status, _, headers = request(browser, settings, {'_csrf': csrf(upgraded), 'aksi': 'telegram_connect'})
 assert status == 302
 assert re.fullmatch(r'https://t.me/putu_pbl_bot\?start=[a-f0-9]{48}', headers['Location'])

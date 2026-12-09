@@ -132,16 +132,16 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
         style="width: min(28rem, calc(100% - 2rem))"
     >
         <h2 id="judul-keluar-kelas" class="text-2xl font-semibold tracking-tight">
-            Keluar dari kelas?
+            <?= e(tr('Keluar dari kelas?')) ?>
         </h2>
 
         <p id="deskripsi-keluar-kelas" class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
             <?php if ($alone): ?>
-                Kelas ini akan ditutup karena kamu satu-satunya anggota. Akunmu tetap aktif.
+                <?= e(tr('Kelas ini akan ditutup karena kamu satu-satunya anggota. Akunmu tetap aktif.')) ?>
             <?php elseif ($isOwner): ?>
-                Pindahkan kepemilikan di <a class="underline" href="<?= e(url('anggota')) ?>">halaman Anggota</a> sebelum keluar.
+                <?= e(tr('Pindahkan kepemilikan di')) ?> <a class="underline" href="<?= e(url('anggota')) ?>"><?= e(tr('halaman Anggota')) ?></a> <?= e(tr('sebelum keluar.')) ?>
             <?php else: ?>
-                Kamu tidak lagi dapat mengakses tugas, jadwal, dan pengumuman dari kelas ini.
+                <?= e(tr('Kamu tidak lagi dapat mengakses tugas, jadwal, dan pengumuman dari kelas ini.')) ?>
             <?php endif; ?>
         </p>
 
@@ -154,8 +154,8 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
                 <?= icon('key', 'size-5') ?>
             </span>
             <div class="min-w-0 sm:flex sm:flex-wrap sm:gap-x-2">
-                <p class="font-medium">Akun PUTU tetap aktif.</p>
-                <p>Ini bukan keluar akun.</p>
+                <p class="font-medium"><?= e(tr('Akun PUTU tetap aktif.')) ?></p>
+                <p><?= e(tr('Ini bukan keluar akun.')) ?></p>
             </div>
         </div>
 
@@ -168,7 +168,7 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
                        transition hover:bg-[#D6D3D1]
                        dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
-                Tetap di kelas
+                <?= e(tr('Tetap di kelas')) ?>
             </button>
 
             <form action="<?= e(url('pengaturan')) ?>" method="POST">
@@ -184,7 +184,7 @@ function keluar_kelas_dialog(array $user, string $namaKelas): void
                            text-[#B91C1C] transition hover:bg-red-50
                            dark:border-red-400 dark:text-red-300 dark:hover:bg-red-400/10"
                 >
-                    Keluar kelas
+                    <?= e(tr('Keluar kelas')) ?>
                 </button>
             </form>
         </div>

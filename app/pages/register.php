@@ -54,7 +54,7 @@ if (is_post()) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -71,10 +71,10 @@ if (is_post()) {
         <div class="relative flex min-h-dvh flex-col px-6 py-6 sm:px-10 lg:px-12">
             <div class="flex items-center justify-between gap-3">
                 <a href="<?= e(url()) ?>" class="flex min-h-11 items-center gap-2 text-xs text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
-                    <?= icon('back', 'size-4') ?>Kembali ke beranda
+                    <?= icon('back', 'size-4') ?><?= e(tr('Kembali ke beranda')) ?>
                 </a>
                 <div class="flex items-center gap-2">
-                    <a href="<?= e(url()) ?>" class="text-2xl font-extrabold tracking-tighter lg:hidden" aria-label="PUTU beranda">
+                    <a href="<?= e(url()) ?>" class="text-2xl font-extrabold tracking-tighter lg:hidden" aria-label="<?= e(tr('PUTU beranda')) ?>">
                         putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
                     </a>
                     <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
@@ -85,17 +85,17 @@ if (is_post()) {
                     Putu / Academic workspace
                 </p>
                 <h1 class="mt-4 text-3xl font-semibold tracking-tighter sm:text-4xl">
-                    Mulai perjalananmu.
+                    <?= e(tr('Mulai perjalananmu.')) ?>
                 </h1>
                 <p class="mt-3 text-sm leading-7 text-[#57534E] dark:text-stone-400">
-                    Satu ruang untuk hari kuliah yang lebih teratur. Mulai dari sini.
+                    <?= e(tr('Satu ruang untuk hari kuliah yang lebih teratur. Mulai dari sini.')) ?>
                 </p>
                 <form action="<?= e(url('register')) ?>" method="POST" class="mt-8 space-y-5">
                     <?= csrf_field() ?>
                     <div>
-                        <label for="nama" class="mb-2 block text-xs font-semibold">Nama lengkap</label>
+                        <label for="nama" class="mb-2 block text-xs font-semibold"><?= e(tr('Nama lengkap')) ?></label>
                         <input id="nama" name="nama" type="text" autocomplete="name" required maxlength="100"
-                            placeholder="Siapa nama kamu?" value="<?= e($old['nama']) ?>" class="<?= e($registerField) ?>">
+                            placeholder="<?= e(tr('Siapa nama kamu?')) ?>" value="<?= e($old['nama']) ?>" class="<?= e($registerField) ?>">
                     </div>
                     <div>
                         <label for="email" class="mb-2 block text-xs font-semibold">Email</label>
@@ -107,27 +107,27 @@ if (is_post()) {
                         <div class="relative">
                             <input id="password" name="password" type="password" autocomplete="new-password"
                                 minlength="8" maxlength="72" aria-describedby="password-help" required
-                                placeholder="Minimal 8 karakter" class="<?= e($registerField) ?> pr-14!">
-                            <button type="button" data-password-toggle aria-label="Tampilkan password" aria-controls="password"
+                                placeholder="<?= e(tr('Minimal 8 karakter')) ?>" class="<?= e($registerField) ?> pr-14!">
+                            <button type="button" data-password-toggle aria-label="<?= e(tr('Tampilkan password')) ?>" aria-controls="password"
                                 aria-pressed="false" class="absolute top-0 right-1 flex size-12 items-center justify-center rounded-xl text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
                                 <?= icon('eye', 'size-4') ?>
                             </button>
                         </div>
                         <p id="password-help" class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
-                            Gunakan minimal 8 karakter.
+                            <?= e(tr('Gunakan minimal 8 karakter.')) ?>
                         </p>
                     </div>
                     <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition-colors hover:bg-[#BBF451] dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300">
-                        Buat akun PUTU <?= icon('arrow', 'size-4') ?>
+                        <?= e(tr('Buat akun PUTU')) ?> <?= icon('arrow', 'size-4') ?>
                     </button>
                     <p id="auth-feedback" role="alert" aria-live="polite" class="text-xs leading-6 text-[#B91C1C] dark:text-red-300" <?= $error === '' ? 'hidden' : '' ?>>
-                        <?= e($error) ?>
+                        <?= e(tr($error)) ?>
                     </p>
                 </form>
                 <p class="mt-6 text-center text-xs leading-6 text-[#57534E] dark:text-stone-400">
-                    Sudah punya akun?
+                    <?= e(tr('Sudah punya akun?')) ?>
                     <a href="<?= e(url('login')) ?>" class="font-semibold text-[#365314] hover:text-[#1E240E] dark:text-lime-300 dark:hover:text-lime-200">
-                        Masuk sekarang
+                        <?= e(tr('Masuk sekarang')) ?>
                     </a>
                 </p>
             </main>

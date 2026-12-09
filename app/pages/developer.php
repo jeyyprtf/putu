@@ -118,7 +118,7 @@ if ($access) {
 }
 ?>
 <!doctype html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -144,11 +144,11 @@ if ($access) {
 <body>
 <main>
     <header>
-        <h1><?= $access ? 'Notifikasi PUTU' : 'Masuk Developer' ?></h1>
+        <h1><?= $access ? tr('Notifikasi PUTU') : tr('Masuk Developer') ?></h1>
         <?php if ($access): ?>
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
-                <button class="secondary" name="aksi" value="logout">Keluar</button>
+                <button class="secondary" name="aksi" value="logout"><?= e(tr('Keluar')) ?></button>
             </form>
         <?php endif; ?>
     </header>
@@ -160,54 +160,54 @@ if ($access) {
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="aksi" value="login">
-                <label for="developer-code">Kode akses</label>
+                <label for="developer-code"><?= e(tr('Kode akses')) ?></label>
                 <input type="password" id="developer-code" name="kode" maxlength="32" minlength="32" required autocomplete="current-password">
-                <button type="submit">Masuk</button>
+                <button type="submit"><?= e(tr('Masuk')) ?></button>
             </form>
         </section>
     <?php else: ?>
-        <p>Worker pengingat <?= $workerSeen !== false && time() - $workerSeen < 90 ? 'terdeteksi berjalan.' : 'belum terdeteksi. Periksa proses pengingat di server.' ?></p>
+        <p><?= e(tr('Worker pengingat')) ?> <?= $workerSeen !== false && time() - $workerSeen < 90 ? 'terdeteksi berjalan.' : 'belum terdeteksi. Periksa proses pengingat di server.' ?></p>
         <section aria-labelledby="telegram-title">
             <h2 id="telegram-title">Telegram</h2>
-            <p><?= $telegram !== null ? 'Bot terpasang: @' . e($telegram) : 'Bot belum dikonfigurasi.' ?></p>
+            <p><?= $telegram !== null ? tr('Bot terpasang: @') . e($telegram) : tr('Bot belum dikonfigurasi.') ?></p>
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
-                <label for="bot-token">Token bot dari BotFather</label>
+                <label for="bot-token"><?= e(tr('Token bot dari BotFather')) ?></label>
                 <input type="password" id="bot-token" name="bot_token" maxlength="128" autocomplete="off" spellcheck="false">
                 <div class="actions">
-                    <button name="aksi" value="telegram_save">Verifikasi dan simpan</button>
-                    <button class="secondary" name="aksi" value="telegram_check" <?= $telegram === null ? 'disabled' : '' ?>>Cek koneksi bot</button>
+                    <button name="aksi" value="telegram_save"><?= e(tr('Verifikasi dan simpan')) ?></button>
+                    <button class="secondary" name="aksi" value="telegram_check" <?= $telegram === null ? 'disabled' : '' ?>><?= e(tr('Cek koneksi bot')) ?></button>
                 </div>
             </form>
         </section>
         <section aria-labelledby="whatsapp-title">
             <h2 id="whatsapp-title">WhatsApp</h2>
             <p id="wa-state" role="status"><?= e($wa['label']) ?></p>
-            <p id="wa-sender" <?= $wa['sender'] !== '' ? '' : 'hidden' ?>>Nomor pengirim <span><?= e($wa['sender']) ?></span></p>
+            <p id="wa-sender" <?= $wa['sender'] !== '' ? '' : 'hidden' ?>><?= e(tr('Nomor pengirim')) ?> <span><?= e($wa['sender']) ?></span></p>
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
-                <button id="wa-reconnect" name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>>Hubungkan WhatsApp</button>
+                <button id="wa-reconnect" name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>><?= e(tr('Hubungkan WhatsApp')) ?></button>
             </form>
             <div id="wa-pair" <?= $wa['image'] ? '' : 'hidden' ?>>
-                <p>Di HP nomor pengirim, buka <strong>WhatsApp → Perangkat tertaut → Tautkan perangkat</strong>, lalu scan QR.</p>
-                <img id="wa-qr" width="280" height="280" alt="QR pairing WhatsApp PUTU" <?php if ($wa['image']): ?>src="<?= e($wa['image']) ?>"<?php endif; ?>>
+                <p><?= e(tr('Di HP nomor pengirim, buka')) ?> <strong><?= e(tr('WhatsApp → Perangkat tertaut → Tautkan perangkat')) ?></strong><?= e(tr(', lalu scan QR.')) ?></p>
+                <img id="wa-qr" width="280" height="280" alt="<?= e(tr('QR pairing WhatsApp PUTU')) ?>" <?php if ($wa['image']): ?>src="<?= e($wa['image']) ?>"<?php endif; ?>>
             </div>
         </section>
         <section aria-labelledby="push-title">
             <h2 id="push-title">Web Push</h2>
             <?php if (!empty($gateway['publicKey'])): ?>
-                <p>Gateway siap. Tes akan muncul di browser ini.</p>
+                <p><?= e(tr('Gateway siap. Tes akan muncul di browser ini.')) ?></p>
                 <form id="web-push-form" method="post" action="<?= e($url) ?>" data-test="1"
                       data-key="<?= e($gateway['publicKey']) ?>" data-worker="<?= e(asset('notification-sw.js')) ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="aksi" value="web_test">
                     <input type="hidden" name="subscription">
-                    <button type="button" disabled>Tes notifikasi browser</button>
+                    <button type="button" disabled><?= e(tr('Tes notifikasi browser')) ?></button>
                     <p role="status"></p>
                 </form>
                 <script nonce="<?= e($nonce) ?>" src="<?= e(asset('public/assets/js/web-push.js') . '?mode=developer') ?>" defer></script>
             <?php else: ?>
-                <p>Gateway Web Push belum dapat dihubungi.</p>
+                <p><?= e(tr('Gateway Web Push belum dapat dihubungi.')) ?></p>
             <?php endif; ?>
         </section>
         <script nonce="<?= e($nonce) ?>">

@@ -6,6 +6,12 @@
 
 PUTU adalah ruang kerja akademik untuk mencatat tugas, melihat jadwal kuliah, dan mengikuti pengumuman kelas. Mahasiswa bisa membuat atau bergabung ke kelas, mencatat progres tugas pribadi, dan memperbarui profil. Admin mengelola anggota, mata kuliah, dosen, ruangan, jadwal, tugas, dan pengumuman kelasnya. Pengingat browser tersedia saat kelas aktif. putu. Plus menyediakan pengingat Telegram, WhatsApp, dan PAI.
 
+### Navigasi dan pengaturan
+
+Lainnya membuka menu akun di desktop dan Pengaturan layar penuh di ponsel. Di Umum, pilih bahasa Indonesia atau Inggris dan tampilan Terang, Gelap, atau Ikuti sistem. Bahasa disimpan di cookie dan tampilan disimpan di browser. Penggunaan AI menampilkan kuota bersama kelas. Owner mengelola pembayaran melalui paket kelas.
+
+Halaman pengaturan memakai endpoint lama dengan parameter `panel`. Pusat Bantuan, Kebijakan Privasi, dan Ketentuan Layanan memakai `/index.php?page=bantuan` dengan parameter `topik`. Konfigurasi Nginx yang sudah meneruskan `/index.php` beserta query string tidak memerlukan rute tambahan. Tinjau isi kebijakan dan alamat tujuan laporan bug sebelum deployment.
+
 ### Jalankan di komputer lokal
 
 **Prasyarat.** Git, PHP 8.3+ dengan ekstensi `pdo_pgsql`, `curl`, dan `mbstring`, klien `psql`, serta satu proyek Supabase baru. Tampilan memakai Tailwind Browser v4 dan Google Fonts melalui internet. Node.js 22.12+ dipakai gateway notifikasi dan PAI. npm diperlukan untuk dependensi gateway.
@@ -107,6 +113,8 @@ Mulai kontribusi dari issue atau pull request yang fokus. Jelaskan perubahan dan
 Kode dan dokumentasi asli PUTU tersedia dengan [lisensi MIT](LICENSE). Foto perpustakaan karya Austin mengikuti Unsplash License. Lihat [sumber dan kredit foto](public/assets/images/SOURCES.md).
 
 ## English
+
+More opens the desktop account menu or full-screen mobile settings. Choose Indonesian or English and system, light or dark appearance in General. AI usage shows the shared class allowance. Help and policies use the existing front controller at `/index.php?page=bantuan`. Review the policy copy and bug report address before deployment.
 
 PUTU is an academic workspace for tracking assignments, class schedules, and announcements. Students can create or join a class, track their own assignment progress, and update their profile. Class admins manage members, courses, lecturers, rooms, schedules, assignments, and announcements. Active classes can use browser reminders. putu. Plus adds Telegram and WhatsApp reminders and PAI.
 

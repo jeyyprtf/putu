@@ -95,7 +95,7 @@ if (is_post()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
@@ -122,7 +122,7 @@ if (is_post()) {
                     class="flex min-h-11 items-center gap-2 text-xs text-stone-600 transition hover:text-lime-800 dark:text-stone-400 dark:hover:text-lime-200"
                 >
                     <?= icon('back', 'size-4') ?>
-                    Kembali ke beranda
+                    <?= e(tr('Kembali ke beranda')) ?>
                 </a>
 
                 <div class="flex items-center gap-2">
@@ -138,14 +138,14 @@ if (is_post()) {
                             class="inline-flex min-h-11 items-center gap-2 px-2 text-xs font-medium text-red-700 transition hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                         >
                             <?= icon('logout', 'size-4') ?>
-                            Keluar
+                            <?= e(tr('Keluar')) ?>
                         </button>
                     </form>
 
                     <a
                         href="<?= e(url()) ?>"
                         class="text-2xl font-extrabold tracking-tighter lg:hidden"
-                        aria-label="PUTU - Beranda"
+                        aria-label="<?= e(tr('PUTU - Beranda')) ?>"
                     >
                         putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
                     </a>
@@ -162,24 +162,22 @@ if (is_post()) {
                 <section class="mb-7">
 
                     <p class="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">
-                        Selamat datang, <?= e($userName) ?>
+                        <?= e(tr('Selamat datang,')) ?> <?= e($userName) ?>
                     </p>
 
                     <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-                        Mulai dari kelasmu<span class="text-lime-600 dark:text-lime-300">.</span>
+                        <?= e(tr('Mulai dari kelasmu')) ?><span class="text-lime-600 dark:text-lime-300">.</span>
                     </h1>
 
                     <p class="mt-3 text-sm leading-7 text-stone-600 dark:text-stone-400">
-                        Gabung bersama temanmu atau buat ruang kelas baru.
-                        Tugas, jadwal, dan pengumuman akan muncul setelah
-                        kamu memiliki kelas.
+                        <?= e(tr('Gabung bersama temanmu atau buat ruang kelas baru. Tugas, jadwal, dan pengumuman akan muncul setelah kamu memiliki kelas.')) ?>
                     </p>
 
                 </section>
 
                 <!-- TAB PILIHAN -->
                 <nav
-                    aria-label="Pilih cara memulai kelas"
+                    aria-label="<?= e(tr('Pilih cara memulai kelas')) ?>"
                     class="mb-5 flex flex-wrap items-center gap-2"
                 >
 
@@ -192,7 +190,7 @@ if (is_post()) {
                                 ? 'border-lime-500/50 bg-lime-100 text-lime-900 dark:border-lime-300/50 dark:bg-lime-300/10 dark:text-lime-100'
                                 : 'border-stone-300 bg-white text-stone-600 hover:border-lime-600 hover:text-lime-800 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:border-stone-600 dark:hover:text-stone-100' ?>"
                     >
-                        Gabung kelas
+                        <?= e(tr('Gabung kelas')) ?>
                     </a>
 
                     <!-- TAB BUAT -->
@@ -204,7 +202,7 @@ if (is_post()) {
                                 ? 'border-lime-500/50 bg-lime-100 text-lime-900 dark:border-lime-300/50 dark:bg-lime-300/10 dark:text-lime-100'
                                 : 'border-stone-300 bg-white text-stone-600 hover:border-lime-600 hover:text-lime-800 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400 dark:hover:border-stone-600 dark:hover:text-stone-100' ?>"
                     >
-                        Buat kelas
+                        <?= e(tr('Buat kelas')) ?>
                     </a>
 
                 </nav>
@@ -218,7 +216,7 @@ if (is_post()) {
                                 ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-300/30 dark:bg-red-300/10 dark:text-red-300'
                                 : 'border-lime-300 bg-lime-50 text-lime-900 dark:border-lime-300/30 dark:bg-lime-300/10 dark:text-lime-200' ?>"
                     >
-                        <?= e($notice) ?>
+                        <?= e(tr($notice)) ?>
                     </div>
                 <?php endif; ?>
 
@@ -237,7 +235,7 @@ if (is_post()) {
                                 id="join-title"
                                 class="text-xl font-semibold tracking-tight"
                             >
-                                Gabung dengan kode undangan
+                                <?= e(tr('Gabung dengan kode undangan')) ?>
                             </h2>
 
                             <div
@@ -250,7 +248,7 @@ if (is_post()) {
                         </div>
 
                         <p class="mb-5 text-sm leading-6 text-stone-600 dark:text-stone-400">
-                            Minta kode kelas dari admin atau teman sekelasmu.
+                            <?= e(tr('Minta kode kelas dari admin atau teman sekelasmu.')) ?>
                         </p>
 
                         <form
@@ -267,7 +265,7 @@ if (is_post()) {
                                     for="class-code"
                                     class="mb-2 block text-xs font-semibold"
                                 >
-                                    Kode undangan kelas
+                                    <?= e(tr('Kode undangan kelas')) ?>
                                 </label>
 
                                 <input
@@ -276,7 +274,7 @@ if (is_post()) {
                                     type="text"
                                     required
                                     maxlength="16"
-                                    placeholder="Masukkan kode dari admin"
+                                    placeholder="<?= e(tr('Masukkan kode dari admin')) ?>"
                                     autocomplete="off"
                                     autocapitalize="characters"
                                     spellcheck="false"
@@ -290,7 +288,7 @@ if (is_post()) {
                                 type="submit"
                                 class="button w-full justify-center"
                             >
-                                Gabung kelas
+                                <?= e(tr('Gabung kelas')) ?>
                             </button>
 
                         </form>
@@ -301,8 +299,7 @@ if (is_post()) {
                     <aside class="mt-5 rounded-2xl bg-stone-100 px-4 py-4 dark:bg-stone-900">
 
                         <p class="text-xs leading-6 text-stone-600 dark:text-stone-400">
-                            Sudah bergabung? Kelasmu akan menampilkan
-                            tugas, jadwal, dan pengumuman yang tersedia.
+                            <?= e(tr('Sudah bergabung? Kelasmu akan menampilkan tugas, jadwal, dan pengumuman yang tersedia.')) ?>
                         </p>
 
                     </aside>
@@ -321,7 +318,7 @@ if (is_post()) {
                                 id="create-title"
                                 class="text-xl font-semibold tracking-tight"
                             >
-                                Ruang baru untuk kelasmu
+                                <?= e(tr('Ruang baru untuk kelasmu')) ?>
                             </h2>
 
                             <div
@@ -348,7 +345,7 @@ if (is_post()) {
                                     for="class-name"
                                     class="mb-2 block text-xs font-semibold"
                                 >
-                                    Nama kelas
+                                    <?= e(tr('Nama kelas')) ?>
                                 </label>
 
                                 <input
@@ -358,7 +355,7 @@ if (is_post()) {
                                     required
                                     minlength="3"
                                     maxlength="100"
-                                    placeholder="Contoh: SIB · 2B"
+                                    placeholder="<?= e(tr('Contoh: SIB · 2B')) ?>"
                                     autocomplete="off"
                                     value="<?= e($className) ?>"
                                     class="min-h-12 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-lime-600 focus:outline-2 focus:outline-lime-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300"
@@ -368,9 +365,7 @@ if (is_post()) {
 
                             <!-- PENJELASAN -->
                             <p class="text-xs leading-6 text-stone-600 dark:text-stone-400">
-                                Kamu akan menjadi admin kelas dan
-                                dapat membagikan kode undangan setelah
-                                kelas berhasil dibuat.
+                                <?= e(tr('Kamu akan menjadi admin kelas dan dapat membagikan kode undangan setelah kelas berhasil dibuat.')) ?>
                             </p>
 
                             <!-- SUBMIT -->
@@ -378,7 +373,7 @@ if (is_post()) {
                                 type="submit"
                                 class="button w-full justify-center"
                             >
-                                Buat kelas
+                                <?= e(tr('Buat kelas')) ?>
                             </button>
 
                         </form>

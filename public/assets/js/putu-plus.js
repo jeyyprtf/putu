@@ -37,6 +37,12 @@
             dialog.querySelector('#plus-title').focus();
         });
 
+        const entry = new URL(location.href);
+        if (entry.searchParams.get('upgrade') === '1') {
+            entry.searchParams.delete('upgrade');
+            window.history.replaceState(window.history.state, '', entry);
+            opener.click();
+        }
         dialog.addEventListener('cancel', event => {
             event.preventDefault();
             closeDialog();
@@ -57,7 +63,7 @@
             if (!selected) return;
             confirm.elements.months.value = selected.value;
             const total = confirm.querySelector('#plus-total');
-            total.textContent = selected.dataset.amount + ' untuk ' + selected.value + ' bulan';
+            total.textContent = selected.dataset.amount + putuText(' untuk ', ' for ') + selected.value + putuText(' bulan', ' months');
             options.hidden = true;
             confirm.hidden = false;
             total.focus();
@@ -83,7 +89,7 @@
         const response = await fetch(statusForm.action, { method: 'POST', body: data });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.id) {
-            throw new Error(result.message || 'Sesi pembayaran tidak tersedia. Muat ulang halaman.');
+            throw new Error(result.message || putuText('Sesi pembayaran tidak tersedia. Muat ulang halaman.', "Payment session unavailable. Reload this page."));
         }
         return result;
     }
@@ -131,7 +137,7 @@
                 if (cancelling) return;
                 if (order.status === 'paid') {
                     currentActions.hidden = true;
-                    message.textContent = 'Pembayaran terverifikasi. Memuat masa aktif Plus…';
+                    message.textContent = putuText('Pembayaran terverifikasi. Memuat masa aktif Plus…', "Payment verified. Loading your Plus subscription…");
                     refreshPage(history.dataset.success);
                     return;
                 }
@@ -143,12 +149,12 @@
                 }
                 const expiry = order.deadline
                     ? `${order.deadline_label} ${order.deadline}.`
-                    : 'Lihat batas waktu di Snap.';
+                    : putuText('Lihat batas waktu di Snap.', "View the deadline in Snap.");
                 const rowDeadline = history.querySelector(`[data-deadline-order="${id}"]`);
                 if (rowDeadline) rowDeadline.textContent = expiry;
                 currentActions.hidden = pendingOrder === id;
                 currentCancel.hidden = currentSwitch.hidden = order.status === 'creating';
-                message.textContent = rowDeadline ? 'Menunggu konfirmasi Midtrans.' : `Menunggu konfirmasi Midtrans. ${expiry}`;
+                message.textContent = rowDeadline ? putuText('Menunggu konfirmasi Midtrans.', "Awaiting confirmation from Midtrans.") : putuText('Menunggu konfirmasi Midtrans.', 'Awaiting confirmation from Midtrans.') + ' ' + expiry;
             }
         } finally {
             inFlightOrder = undefined;
@@ -162,7 +168,7 @@
     }
 
     function pay(order) {
-        if (!window.snap?.pay) throw new Error('Snap belum dimuat. Muat ulang halaman.');
+        if (!window.snap?.pay) throw new Error(putuText('Snap belum dimuat. Muat ulang halaman.', "Snap has not loaded. Reload the page."));
         if (!order.token) throw new Error(order.label);
         if (dialog?.open) dialog.close();
         let handled = false;
@@ -174,10 +180,10 @@
             reconcile(order.id, true);
         };
         window.snap.pay(order.token, {
-            onSuccess: () => done('Memverifikasi pembayaran…'),
-            onPending: () => done('Memeriksa pembayaran…'),
-            onError: () => done('Pembayaran belum selesai. Memeriksa status…'),
-            onClose: () => done('Popup ditutup. Memeriksa status…'),
+            onSuccess: () => done(putuText('Memverifikasi pembayaran…', "Verifying payment…")),
+            onPending: () => done(putuText('Memeriksa pembayaran…', "Checking payment…")),
+            onError: () => done(putuText('Pembayaran belum selesai. Memeriksa status…', "Payment incomplete. Checking status…")),
+            onClose: () => done(putuText('Popup ditutup. Memeriksa status…', "Popup closed. Checking status…")),
         });
     }
 
@@ -187,7 +193,7 @@
         if (button.disabled) return;
         button.disabled = true;
         checkoutMessage.hidden = false;
-        checkoutMessage.textContent = 'Menyiapkan pembayaran…';
+        checkoutMessage.textContent = putuText('Menyiapkan pembayaran…', "Preparing payment…");
         try {
             const order = await request(new FormData(confirm));
             if (order.status === 'paid') refreshPage(history.dataset.success);
@@ -207,12 +213,12 @@
         if (cancelId) {
             const switchMethod = Boolean(button.dataset.switchOrder);
             const prompt = switchMethod
-                ? 'Batalkan pembayaran ini dan pilih metode lain?'
-                : 'Batalkan transaksi ini? Kode pembayaran lama tidak dapat digunakan lagi.';
+                ? putuText('Batalkan pembayaran ini dan pilih metode lain?', "Cancel this payment and choose another method?")
+                : putuText('Batalkan transaksi ini? Kode pembayaran lama tidak dapat digunakan lagi.', "Cancel this transaction? The existing payment code will stop working.");
             if (!window.confirm(prompt)) return;
             cancelling = true;
             button.disabled = true;
-            message.textContent = 'Membatalkan transaksi…';
+            message.textContent = putuText('Membatalkan transaksi…', "Canceling transaction…");
             try {
                 const order = await orderAction(cancelId, 'midtrans_cancel');
                 if (order.status === 'paid') {
@@ -234,7 +240,7 @@
             return;
         }
         button.disabled = true;
-        message.textContent = 'Memeriksa pembayaran…';
+        message.textContent = putuText('Memeriksa pembayaran…', "Checking payment…");
         try {
             if (button.dataset.payOrder) {
                 const order = await orderAction(button.dataset.payOrder);
@@ -259,7 +265,7 @@
         options.querySelector(`[name="plus-period"][value="${restartMonths}"]`).checked = true;
     }
     if (/^PUTU-SB-[a-f0-9]{32}$/.test(returnOrder)) {
-        message.textContent = 'Memverifikasi pembayaran…';
+        message.textContent = putuText('Memverifikasi pembayaran…', "Verifying payment…");
         reconcile(returnOrder, true);
     } else if (pendingOrder) {
         reconcile(pendingOrder);

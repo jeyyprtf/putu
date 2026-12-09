@@ -41,7 +41,7 @@ if (is_post()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -50,13 +50,13 @@ if (is_post()) {
         <section class="w-full rounded-2xl border border-[#D6D3D1] bg-white p-5 sm:p-8 dark:border-stone-800 dark:bg-stone-950">
             <div class="flex items-center justify-between gap-3">
                 <a href="<?= e(url('login')) ?>" class="inline-flex min-h-11 items-center gap-2 text-sm text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
-                    <?= icon('back', 'size-4') ?> Kembali ke login
+                    <?= icon('back', 'size-4') ?> <?= e(tr('Kembali ke login')) ?>
                 </a>
                 <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
             </div>
 
             <h1 class="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Lupa password?
+                <?= e(tr('Lupa password?')) ?>
             </h1>
 
             <?php if ($sent): ?>
@@ -69,10 +69,10 @@ if (is_post()) {
                     </span>
                     <div>
                         <p class="text-xs font-bold uppercase tracking-widest text-[#365314] dark:text-lime-400">
-                            Permintaan diterima
+                            <?= e(tr('Permintaan diterima')) ?>
                         </p>
                         <p class="mt-1 text-sm text-[#57534E] dark:text-stone-400">
-                            <?= $showGmail ? 'Periksa kotak masuk Gmail kamu' : 'Periksa kotak masuk email kamu' ?>
+                            <?= $showGmail ? tr('Periksa kotak masuk Gmail kamu') : tr('Periksa kotak masuk email kamu') ?>
                         </p>
                     </div>
                 </div>
@@ -81,7 +81,7 @@ if (is_post()) {
                     <?php if ($showGmail): ?>
                         <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"
                            class="flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#7CCF00] px-4 text-sm font-semibold text-[#1E240E] hover:bg-[#BBF451] dark:bg-lime-400 dark:text-stone-950 dark:hover:bg-lime-300">
-                            Buka Gmail <?= icon('arrow', 'size-4') ?>
+                            <?= e(tr('Buka Gmail')) ?> <?= icon('arrow', 'size-4') ?>
                         </a>
                     <?php endif; ?>
 
@@ -90,23 +90,23 @@ if (is_post()) {
                             <?= csrf_field() ?>
                             <input type="hidden" name="email" value="<?= e($requestedEmail) ?>">
                             <button type="submit" class="min-h-11 w-full rounded-full border border-[#D6D3D1] bg-[#ECFCCB] px-4 text-sm font-semibold text-[#365314] hover:bg-[#D9F99D] dark:border-stone-800 dark:bg-lime-400/10 dark:text-stone-100 dark:hover:bg-lime-400/20">
-                                Kirim ulang
+                                <?= e(tr('Kirim ulang')) ?>
                             </button>
                         </form>
                     <?php else: ?>
                         <a href="<?= e(url('lupa-password')) ?>" class="flex min-h-11 items-center justify-center rounded-full border border-[#D6D3D1] bg-[#ECFCCB] px-4 text-sm font-semibold text-[#365314] hover:bg-[#D9F99D] dark:border-stone-800 dark:bg-lime-400/10 dark:text-stone-100 dark:hover:bg-lime-400/20">
-                            Minta tautan baru
+                            <?= e(tr('Minta tautan baru')) ?>
                         </a>
                     <?php endif; ?>
                 </div>
 
                 <p class="mt-4 flex items-start gap-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
                     <?= icon('info', 'mt-0.5 size-5 shrink-0 text-[#57534E] dark:text-stone-300') ?>
-                    <span>Belum menemukan emailnya? Periksa folder <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong>.</span>
+                    <span><?= e(tr('Belum menemukan emailnya? Periksa folder')) ?> <strong class="font-semibold text-[#1C1917] dark:text-stone-300">Spam</strong>.</span>
                 </p>
             <?php else: ?>
                 <p class="mt-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
-                    Masukkan email yang kamu gunakan untuk masuk ke PUTU.
+                    <?= e(tr('Masukkan email yang kamu gunakan untuk masuk ke PUTU.')) ?>
                 </p>
 
                 <form action="<?= e(url('lupa-password')) ?>" method="post" class="mt-5 space-y-4">
@@ -119,11 +119,11 @@ if (is_post()) {
                     </div>
 
                     <?php if ($error !== ''): ?>
-                        <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e($error) ?></p>
+                        <p role="alert" class="text-sm text-[#B91C1C] dark:text-red-300"><?= e(tr($error)) ?></p>
                     <?php endif; ?>
 
                     <button type="submit" class="min-h-11 w-full rounded-full bg-[#7CCF00] px-4 text-sm font-semibold text-[#1E240E] hover:bg-[#BBF451] dark:bg-lime-400 dark:text-stone-950 dark:hover:bg-lime-300">
-                        Kirim tautan reset
+                        <?= e(tr('Kirim tautan reset')) ?>
                     </button>
                 </form>
             <?php endif; ?>

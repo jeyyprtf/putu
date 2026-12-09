@@ -21,7 +21,7 @@ $archiveMeta = $arsipTugas ? ($item['course'] ?? '-') : date_id($item['tanggal']
                 <?php endif; ?>
                 <button type="submit"
                         class="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-[#365314] hover:bg-[#ECFCCB] dark:text-lime-300 dark:hover:bg-lime-400/10">
-                    Pulihkan
+                    <?= e(tr('Pulihkan')) ?>
                 </button>
             </form>
         <?php endif; ?>

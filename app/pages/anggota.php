@@ -97,7 +97,7 @@ $memberFilter = 'inline-flex min-h-11 shrink-0 items-center justify-center white
     . ' dark:aria-[pressed=true]:border-lime-500 dark:aria-[pressed=true]:bg-lime-500 dark:aria-[pressed=true]:text-lime-950';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -108,10 +108,10 @@ $memberFilter = 'inline-flex min-h-11 shrink-0 items-center justify-center white
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
             <section class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
                 <h1 class="mt-1 text-3xl font-semibold tracking-tight sm:mt-0 sm:text-4xl">
-                    Anggota kelas<span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                    <?= e(tr('Anggota kelas')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
                 <p class="shrink-0 text-sm text-[#57534E] dark:text-stone-400">
-                    <?php if ($labelKelas !== ''): ?><?= e($labelKelas) ?> · <?php endif; ?><?= $totalAnggota ?> anggota
+                    <?php if ($labelKelas !== ''): ?><?= e($labelKelas) ?> · <?php endif; ?><?= $totalAnggota ?> <?= e(tr('anggota')) ?>
                 </p>
             </section>
 
@@ -135,29 +135,29 @@ $memberFilter = 'inline-flex min-h-11 shrink-0 items-center justify-center white
 
             <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div class="min-w-0 flex-1">
-                    <label for="member-search" class="sr-only">Cari nama anggota</label>
-                    <input id="member-search" type="search" autocomplete="off" placeholder="Cari nama anggota"
+                    <label for="member-search" class="sr-only"><?= e(tr('Cari nama anggota')) ?></label>
+                    <input id="member-search" type="search" autocomplete="off" placeholder="<?= e(tr('Cari nama anggota')) ?>"
                            class="block min-h-12 w-full rounded-2xl border border-[#D6D3D1] bg-white px-4 py-3 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#4F8A00] focus:outline-2 focus:outline-offset-2 focus:outline-[#4F8A00] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300">
                 </div>
-                <div class="flex shrink-0 gap-2 overflow-x-auto" role="group" aria-label="Filter jabatan">
-                    <button type="button" data-member-filter="Semua" aria-pressed="true" class="<?= e($memberFilter) ?>">Semua</button>
-                    <button type="button" data-member-filter="Admin kelas" aria-pressed="false" class="<?= e($memberFilter) ?>">Admin kelas</button>
-                    <button type="button" data-member-filter="Mahasiswa" aria-pressed="false" class="<?= e($memberFilter) ?>">Mahasiswa</button>
+                <div class="flex shrink-0 gap-2 overflow-x-auto" role="group" aria-label="<?= e(tr('Filter jabatan')) ?>">
+                    <button type="button" data-member-filter="Semua" aria-pressed="true" class="<?= e($memberFilter) ?>"><?= e(tr('Semua')) ?></button>
+                    <button type="button" data-member-filter="Admin kelas" aria-pressed="false" class="<?= e($memberFilter) ?>"><?= e(tr('Admin kelas')) ?></button>
+                    <button type="button" data-member-filter="Mahasiswa" aria-pressed="false" class="<?= e($memberFilter) ?>"><?= e(tr('Mahasiswa')) ?></button>
                 </div>
             </div>
 
-            <p id="member-result" role="status" aria-live="polite" class="sr-only"><?= $totalAnggota ?> anggota</p>
+            <p id="member-result" role="status" aria-live="polite" class="sr-only"><?= $totalAnggota ?> <?= e(tr('anggota')) ?></p>
 
             <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-                <section id="member-list" aria-label="Daftar anggota" class="flex flex-col gap-3">
+                <section id="member-list" aria-label="<?= e(tr('Daftar anggota')) ?>" class="flex flex-col gap-3">
                     <?php if ($anggota === [] && $galatMuat === ''): ?>
                         <div class="<?= e($memberPanel) ?> px-6 py-14 text-center">
                             <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
                                 <?= icon('users') ?>
                             </span>
-                            <h2 class="mt-4 text-lg font-semibold">Belum ada anggota lain.</h2>
+                            <h2 class="mt-4 text-lg font-semibold"><?= e(tr('Belum ada anggota lain.')) ?></h2>
                             <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">
-                                Anggota kelas akan muncul di sini setelah bergabung.
+                                <?= e(tr('Anggota kelas akan muncul di sini setelah bergabung.')) ?>
                             </p>
                         </div>
                     <?php endif; ?>
@@ -170,20 +170,20 @@ $memberFilter = 'inline-flex min-h-11 shrink-0 items-center justify-center white
                         <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/10 dark:text-lime-300">
                             <?= icon('users') ?>
                         </span>
-                        <h2 class="mt-4 text-lg font-semibold">Tidak ada anggota yang cocok.</h2>
-                        <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">Coba kata kunci atau filter lainnya.</p>
+                        <h2 class="mt-4 text-lg font-semibold"><?= e(tr('Tidak ada anggota yang cocok.')) ?></h2>
+                        <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400"><?= e(tr('Coba kata kunci atau filter lainnya.')) ?></p>
                         <button type="button" data-member-reset
                                 class="mt-5 inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
-                            Reset filter
+                            <?= e(tr('Reset filter')) ?>
                         </button>
                     </div>
                 </section>
 
                 <aside class="<?= e($memberPanel) ?> p-5 xl:sticky xl:top-24">
-                    <h2 class="text-lg font-semibold">Tentang kelas</h2>
+                    <h2 class="text-lg font-semibold"><?= e(tr('Tentang kelas')) ?></h2>
                     <dl class="mt-2 divide-y divide-[#D6D3D1] text-sm dark:divide-stone-800">
                         <div class="flex items-center justify-between gap-3 py-3">
-                            <dt class="text-[#57534E] dark:text-stone-400">Kelas</dt>
+                            <dt class="text-[#57534E] dark:text-stone-400"><?= e(tr('Kelas')) ?></dt>
                             <dd class="text-right font-medium"><?= e($labelKelas !== '' ? $labelKelas : '—') ?></dd>
                         </div>
                         <div class="flex items-center justify-between gap-3 py-3">
@@ -191,11 +191,11 @@ $memberFilter = 'inline-flex min-h-11 shrink-0 items-center justify-center white
                             <dd class="text-right font-medium"><?= e($semester !== '' ? $semester : '—') ?></dd>
                         </div>
                         <div class="flex items-center justify-between gap-3 py-3">
-                            <dt class="text-[#57534E] dark:text-stone-400">Anggota</dt>
+                            <dt class="text-[#57534E] dark:text-stone-400"><?= e(tr('Anggota')) ?></dt>
                             <dd class="text-right font-medium"><?= $totalAnggota ?></dd>
                         </div>
                         <div class="flex items-center justify-between gap-3 py-3">
-                            <dt class="text-[#57534E] dark:text-stone-400">Admin kelas</dt>
+                            <dt class="text-[#57534E] dark:text-stone-400"><?= e(tr('Admin kelas')) ?></dt>
                             <dd class="text-right font-medium"><?= $totalAdmin ?></dd>
                         </div>
                     </dl>

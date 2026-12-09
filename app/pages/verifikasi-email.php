@@ -55,7 +55,7 @@ if (is_post()) {
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <script>
     (function () {
@@ -88,8 +88,8 @@ header('Content-Type: text/html; charset=utf-8');
 
             if (error) {
                 updateStatus(
-                    'Verifikasi gagal',
-                    'Link konfirmasi tidak valid atau sudah kedaluwarsa. Silakan meminta link verifikasi baru.',
+                    putuText('Verifikasi gagal', "Verification failed"),
+                    putuText('Link konfirmasi tidak valid atau sudah kedaluwarsa. Silakan meminta link verifikasi baru.', "This confirmation link is invalid or expired. Request a new verification link."),
                     '!'
                 );
                 return;
@@ -97,8 +97,8 @@ header('Content-Type: text/html; charset=utf-8');
 
             if (!accessToken) {
                 updateStatus(
-                    'Link verifikasi tidak ditemukan',
-                    'Silakan buka halaman ini melalui link konfirmasi yang dikirim ke email kamu.',
+                    putuText('Link verifikasi tidak ditemukan', "Verification link missing"),
+                    putuText('Silakan buka halaman ini melalui link konfirmasi yang dikirim ke email kamu.', "Open this page using the confirmation link in your email."),
                     '✉'
                 );
                 return;
@@ -122,12 +122,12 @@ header('Content-Type: text/html; charset=utf-8');
                 if (result.redirect) {
                     window.location.replace(result.redirect);
                 } else if (result.verified) {
-                    updateStatus('Email sudah terverifikasi', 'Masuk ke PUTU untuk melanjutkan.', '✓');
+                    updateStatus(putuText('Email sudah terverifikasi', "Email verified"), putuText('Masuk ke PUTU untuk melanjutkan.', "Sign in to PUTU to continue."), '✓');
                 }
             } catch (err) {
                 updateStatus(
-                    'Verifikasi belum dapat dipastikan',
-                    'Kami tidak dapat memeriksa hasil verifikasi. Silakan periksa status akun atau coba lagi nanti.',
+                    putuText('Verifikasi belum dapat dipastikan', "Could not verify email"),
+                    putuText('Kami tidak dapat memeriksa hasil verifikasi. Silakan periksa status akun atau coba lagi nanti.', "We could not confirm verification. Check your account status or try again later."),
                     '!'
                 );
             }
@@ -151,14 +151,14 @@ header('Content-Type: text/html; charset=utf-8');
             </div>
 
             <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-lime-400">
-                PUTU / Verifikasi Email
+                <?= e(tr('PUTU / Verifikasi Email')) ?>
             </p>
 
             <h1
                 id="verify-title"
                 class="text-3xl font-semibold tracking-tight"
             >
-                Memeriksa email<span class="text-lime-400">.</span>
+                <?= e(tr('Memeriksa email')) ?><span class="text-lime-400">.</span>
             </h1>
 
             <p
@@ -167,14 +167,14 @@ header('Content-Type: text/html; charset=utf-8');
                 aria-live="polite"
                 class="mt-5 text-sm leading-7 text-stone-400"
             >
-                Sedang memeriksa hasil konfirmasi email.
+                <?= e(tr('Sedang memeriksa hasil konfirmasi email.')) ?>
             </p>
 
             <a
                 href="<?= e(url('login')) ?>"
                 class="mt-8 inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-500 px-6 text-sm font-semibold text-stone-950 transition-colors hover:bg-lime-400"
             >
-                Masuk ke PUTU
+                <?= e(tr('Masuk ke PUTU')) ?>
             </a>
 
             <p class="mt-6 text-xs leading-6 text-stone-500">

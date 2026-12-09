@@ -36,7 +36,7 @@ $classesByDay = jadwal_per_hari($jadwal);
 $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -46,12 +46,12 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
         <?php require __DIR__ . '/../components/navbar.php'; ?>
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10">
             <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal kuliah<span class="text-[#4F8A00] dark:text-lime-300">.</span></h1>
+                <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl"><?= e(tr('Jadwal kuliah')) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span></h1>
                 <?php if ($canManageSchedule && $sementaraAktif): ?>
                     <a href="<?= e(url('admin/jadwal', ['mode' => 'sementara', 'tanggal' => $pilihan->format('Y-m-d')])) ?>"
-                       class="button page-add ml-auto" data-putu-dialog data-schedule-add aria-label="Tambah jadwal sementara">
+                       class="button page-add ml-auto" data-putu-dialog data-schedule-add aria-label="<?= e(tr('Tambah jadwal sementara')) ?>">
                         <?= icon('plus', 'page-add-icon') ?>
-                        <span class="page-add-label">Tambah jadwal sementara</span>
+                        <span class="page-add-label"><?= e(tr('Tambah jadwal sementara')) ?></span>
                     </a>
                 <?php endif; ?>
             </header>
@@ -63,17 +63,17 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                 <p role="alert" class="rounded-2xl border border-[#FECACA] dark:border-red-300/30 bg-[#FEF2F2] dark:bg-red-300/10 px-4 py-3 text-xs md:text-sm text-[#B91C1C] dark:text-red-300"><?= e($galatMuat) ?></p>
             <?php else: ?>
                 <div class="mb-3 flex items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold">Agenda kuliah</h2>
-                    <div role="group" aria-label="Tampilan jadwal" class="flex gap-2">
-                        <button type="button" data-schedule-view="daily" aria-pressed="false" class="filter-tab">Harian</button>
-                        <button type="button" data-schedule-view="weekly" aria-pressed="true" class="filter-tab">Mingguan</button>
+                    <h2 class="text-lg font-semibold"><?= e(tr('Agenda kuliah')) ?></h2>
+                    <div role="group" aria-label="<?= e(tr('Tampilan jadwal')) ?>" class="flex gap-2">
+                        <button type="button" data-schedule-view="daily" aria-pressed="false" class="filter-tab"><?= e(tr('Harian')) ?></button>
+                        <button type="button" data-schedule-view="weekly" aria-pressed="true" class="filter-tab"><?= e(tr('Mingguan')) ?></button>
                     </div>
                 </div>
-                <div id="day-picker" hidden role="group" aria-label="Pilih hari" class="mb-3 grid w-full grid-cols-7 gap-1.5 py-1 sm:gap-2">
+                <div id="day-picker" hidden role="group" aria-label="<?= e(tr('Pilih hari')) ?>" class="mb-3 grid w-full grid-cols-7 gap-1.5 py-1 sm:gap-2">
                     <?php foreach ($days as $index => $day): ?>
-                        <button type="button" data-day="<?= $index ?>" aria-label="<?= e($day) ?>"
+                        <button type="button" data-day="<?= $index ?>" aria-label="<?= e(tr($day)) ?>"
                                 aria-pressed="<?= $index === $todayIndex ? 'true' : 'false' ?>" class="filter-tab w-full min-w-0 px-1! text-xs md:text-sm sm:text-xs md:text-sm">
-                            <?= e(substr($day, 0, 3)) ?>
+                            <?= e(substr(tr($day), 0, 3)) ?>
                         </button>
                     <?php endforeach; ?>
                 </div>
@@ -92,16 +92,16 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                             <div class="panel min-w-0 flex-1 p-4 sm:p-6">
                                 <header class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E4] dark:border-stone-800 pb-4">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <h3 id="day-<?= $index ?>" class="font-semibold"><?= e($day) ?></h3>
+                                        <h3 id="day-<?= $index ?>" class="font-semibold"><?= e(tr($day)) ?></h3>
                                         <?php if ($tanggalHari === $hariIni->format('Y-m-d')): ?>
-                                            <span class="tag bg-[#ECFCCB] dark:bg-lime-300/10 text-[#365314] dark:text-lime-200">Hari ini</span>
+                                            <span class="tag bg-[#ECFCCB] dark:bg-lime-300/10 text-[#365314] dark:text-lime-200"><?= e(tr('Hari ini')) ?></span>
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex min-w-0 flex-wrap items-center gap-2">
-                                        <span class="shrink-0 text-xs md:text-sm text-[#57534E] dark:text-stone-400"><?= $jumlah ?> kelas aktif</span>
+                                        <span class="shrink-0 text-xs md:text-sm text-[#57534E] dark:text-stone-400"><?= $jumlah ?> <?= e(tr('kelas aktif')) ?></span>
                                         <?php if ($aksiHari): ?>
                                             <button type="button" data-swipe-toggle hidden aria-controls="<?= e($kontrolJadwal) ?>"
-                                                    aria-expanded="false" aria-label="<?= e('Opsi jadwal ' . $day) ?>"
+                                                    aria-expanded="false" aria-label="<?= e(tr('Opsi jadwal ') . $day) ?>"
                                                     class="icon-button">
                                                 <?= icon('chevron', 'size-4 rotate-180') ?>
                                             </button>
@@ -110,10 +110,10 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                                 </header>
                                 <?php if ($kelasHariIni === []): ?>
                                     <div class="grid justify-items-center gap-3 py-6 text-center">
-                                        <p class="text-sm text-[#57534E] dark:text-stone-400">Belum ada mata kuliah.</p>
+                                        <p class="text-sm text-[#57534E] dark:text-stone-400"><?= e(tr('Belum ada mata kuliah.')) ?></p>
                                         <?php if ($canManageSchedule): ?>
                                             <a href="<?= e(url('admin/jadwal', ['tanggal' => $tanggalHari])) ?>" data-putu-dialog
-                                               class="button button-secondary"><?= icon('plus', 'size-4') ?> Tambah jadwal rutin</a>
+                                               class="button button-secondary"><?= icon('plus', 'size-4') ?> <?= e(tr('Tambah jadwal rutin')) ?></a>
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
@@ -145,12 +145,12 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                                                             <?php $hariTujuan = (int) (new DateTimeImmutable($class['tujuan']))->format('N') - 1; ?>
                                                             <a class="mt-1 inline-block text-xs text-[#92400E] dark:text-amber-200 underline-offset-4 hover:underline"
                                                                href="<?= e(url('jadwal', ['tanggal' => $class['tujuan']])) ?>">
-                                                                Ke <?= e($days[$hariTujuan] . ' · ' . $class['mulai_tujuan']) ?> WIB
+                                                                <?= e(tr('Ke')) ?> <?= e($days[$hariTujuan] . ' · ' . $class['mulai_tujuan']) ?> WIB
                                                             </a>
                                                         <?php elseif (!empty($class['tanggal_asal'])): ?>
                                                             <?php $hariAsal = (int) (new DateTimeImmutable($class['tanggal_asal']))->format('N') - 1; ?>
                                                             <a class="mt-1 inline-block text-xs text-[#57534E] dark:text-stone-400 underline-offset-4 hover:underline"
-                                                               href="<?= e(url('jadwal', ['tanggal' => $class['tanggal_asal']])) ?>">Dari <?= e($days[$hariAsal]) ?></a>
+                                                               href="<?= e(url('jadwal', ['tanggal' => $class['tanggal_asal']])) ?>"><?= e(tr('Dari')) ?> <?= e(tr($days[$hariAsal])) ?></a>
                                                         <?php endif; ?>
                                                         <p class="mt-1 text-xs text-[#4D7C0F] dark:text-lime-200/80 md:text-sm">
                                                             <?= e($class['type']) ?>
@@ -163,7 +163,7 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                                                             </p>
                                                         <?php elseif ($class['link'] !== null && empty($class['asal'])): ?>
                                                             <a href="<?= e($class['link']) ?>" target="_blank" rel="noopener noreferrer"
-                                                               class="mt-2 inline-block text-xs text-[#4F8A00] dark:text-lime-300 underline underline-offset-4">Buka tautan pertemuan</a>
+                                                               class="mt-2 inline-block text-xs text-[#4F8A00] dark:text-lime-300 underline underline-offset-4"><?= e(tr('Buka tautan pertemuan')) ?></a>
                                                         <?php endif; ?>
 
                                                         <p class="mt-1 break-words text-xs leading-5 text-[#57534E] dark:text-stone-400 md:text-sm">
@@ -181,7 +181,7 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                             </div>
 
                             <?php if ($aksiHari): ?>
-                                <div id="<?= e($kontrolJadwal) ?>" data-swipe-panel role="group" aria-label="<?= e('Aksi jadwal ' . $day) ?>">
+                                <div id="<?= e($kontrolJadwal) ?>" data-swipe-panel role="group" aria-label="<?= e(tr('Aksi jadwal ') . $day) ?>">
                                     <div data-swipe-panel-body class="panel flex flex-col divide-y divide-[#E7E5E4] p-1 text-xs sm:p-2 sm:text-sm dark:divide-stone-800">
                                         <?php foreach ($kelasHariIni as $class): ?>
                                             <?php
@@ -199,16 +199,16 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
                                                 <?php endif; ?>
                                                 <a href="<?= e(url('admin/jadwal', $ubah)) ?>" data-putu-dialog class="flex min-h-11 items-center gap-1.5 rounded-xl px-1.5 py-1 sm:px-2 hover:bg-[#EEECE9] dark:hover:bg-stone-800">
                                                     <?= icon('cycle', 'size-3.5 shrink-0 sm:size-4') ?>
-                                                    <span class="min-w-0 break-words">Pindah jadwal</span>
+                                                    <span class="min-w-0 break-words"><?= e(tr('Pindah jadwal')) ?></span>
                                                 </a>
                                                 <?php if ($class['id'] > 0): ?>
                                                     <a href="<?= e(url('admin/jadwal', $ubah + ['jenis' => 'ditiadakan'])) ?>" data-putu-dialog class="flex min-h-11 items-center gap-1.5 rounded-xl px-1.5 py-1 sm:px-2 hover:bg-[#EEECE9] dark:hover:bg-stone-800">
                                                         <?= icon('close', 'size-3.5 shrink-0 sm:size-4') ?>
-                                                        <span class="min-w-0 break-words">Tiadakan pertemuan</span>
+                                                        <span class="min-w-0 break-words"><?= e(tr('Tiadakan pertemuan')) ?></span>
                                                     </a>
                                                     <a href="<?= e(url('admin/jadwal', ['id' => $class['id'], 'tanggal' => $tanggalHari])) ?>" data-putu-dialog class="flex min-h-11 items-center gap-1.5 rounded-xl px-1.5 py-1 sm:px-2 hover:bg-[#EEECE9] dark:hover:bg-stone-800">
                                                         <?= icon('edit', 'size-3.5 shrink-0 sm:size-4') ?>
-                                                        <span class="min-w-0 break-words">Edit jadwal rutin</span>
+                                                        <span class="min-w-0 break-words"><?= e(tr('Edit jadwal rutin')) ?></span>
                                                     </a>
                                                 <?php endif; ?>
                                             </div>
@@ -229,17 +229,17 @@ $bisaGeserJadwal = $canManageSchedule && $sementaraAktif;
         <?php if ($popup): ?>
             <dialog class="putu-dialog relative text-center" aria-labelledby="jadwal-added-title" data-auto-dialog>
                 <form method="dialog">
-                    <button type="submit" class="icon-button absolute top-3 right-3" aria-label="Tutup popup"><?= icon('close') ?></button>
+                    <button type="submit" class="icon-button absolute top-3 right-3" aria-label="<?= e(tr('Tutup popup')) ?>"><?= icon('close') ?></button>
                 </form>
                 <div class="p-6">
                     <div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-[#ECFCCB] dark:bg-lime-300/15 text-[#4F8A00] dark:text-lime-300"><?= icon('check', 'size-7') ?></div>
-                    <h2 id="jadwal-added-title" class="text-xl font-semibold">Jadwal berhasil ditambahkan.</h2>
-                    <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400">Untuk menambah jadwal rutin lagi, buka halaman admin.</p>
+                    <h2 id="jadwal-added-title" class="text-xl font-semibold"><?= e(tr('Jadwal berhasil ditambahkan.')) ?></h2>
+                    <p class="mt-2 text-sm text-[#57534E] dark:text-stone-400"><?= e(tr('Untuk menambah jadwal rutin lagi, buka halaman admin.')) ?></p>
                     <a href="<?= e(url('admin/admin', ['tab' => 'jadwal', 'buka' => 'tambah', 'tanggal' => $pilihan->format('Y-m-d')])) ?>"
-                       class="button mt-5">Tambahkan jadwal lagi</a>
+                       class="button mt-5"><?= e(tr('Tambahkan jadwal lagi')) ?></a>
                 </div>
             </dialog>
-            <noscript><p role="status" class="p-4">Jadwal berhasil ditambahkan.</p></noscript>
+            <noscript><p role="status" class="p-4"><?= e(tr('Jadwal berhasil ditambahkan.')) ?></p></noscript>
         <?php endif; ?>
     <?php endif; ?>
 </body>

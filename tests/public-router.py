@@ -41,6 +41,13 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
     assert f'rel="manifest" href="{manifest_link}"'.encode() in body, path
     assert b'rel="apple-touch-icon" sizes="180x180" href="/public/assets/icons/putu-180.png"' in body, path
 
+for topic, heading in (("pusat", "Help center"), ("privasi", "Privacy policy"), ("ketentuan", "Terms of service")):
+    req = Request(base + "/index.php?page=bantuan&topik=" + topic, headers={"Cookie": "putu-lang=en"})
+    with client.open(req) as response:
+        body = response.read().decode()
+        assert response.status == 200 and '<html lang="en">' in body and heading in body
+assert request("/index.php?page=bantuan&topik=invalid")[0] == 404
+
 for path in ("/index.php?page=dashboard", "/app/pages/dashboard.php", "/app/pages/anggota.php", "/app/pages/arsip.php",
              "/app/pages/admin/jadwal.php", "/app/pages/admin/tugas.php"):
     code, headers, _ = request(path)

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/locale.php';
+
 date_default_timezone_set('Asia/Jakarta');
 
 function e(string|int $value): string
@@ -106,6 +108,7 @@ function date_id(string $date, bool $year = false): string
 {
     $months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $day = new DateTimeImmutable($date);
+    if (app_lang() === 'en') return $day->format($year ? 'j M Y' : 'j M');
     return $day->format('j') . ' ' . $months[(int) $day->format('n')] . ($year ? ' ' . $day->format('Y') : '');
 }
 
@@ -151,6 +154,7 @@ function icon(string $name, string $class = 'size-5'): string
     $paths = [
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
         'users' => '<circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2"/><path d="M16.4 4.3a4 4 0 0 1 0 7.4"/><path d="M22 21v-1.5a6 6 0 0 0-4.5-5.8"/>',
+        'settings' => '<path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h2m4 0h12"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>',
         'grid' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
         'archive' => '<path d="M4 9v11h16V9M10 13h4"/><rect x="3" y="4" width="18" height="5" rx="1"/>',
         'tasks' => '<path d="M21 12v.8a9 9 0 1 1-5.3-8.2"/><path d="m9 11 3 3L22 4"/>',

@@ -169,7 +169,7 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
     . ' dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:border-lime-300 dark:focus:outline-lime-300';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../../components/head.php'; ?>
 </head>
@@ -181,7 +181,7 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
 
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:px-10 lg:py-10 lg:pt-10">
             <a href="<?= e(url('tugas')) ?>" class="mb-8 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#57534E] transition hover:text-[#365314] dark:text-stone-400 dark:hover:text-stone-100">
-                <span aria-hidden="true">←</span> Daftar tugas
+                <span aria-hidden="true">←</span> <?= e(tr('Daftar tugas')) ?>
             </a>
 
             <section class="mb-8">
@@ -189,10 +189,10 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
                     Administrator
                 </p>
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    <?= $isEdit ? 'Edit tugas' : 'Tambah tugas' ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                    <?= $isEdit ? tr('Edit tugas') : tr('Tambah tugas') ?><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
                 <p class="mt-3 text-sm text-[#57534E] dark:text-stone-400">
-                    Berikan petunjuk yang jelas untuk kelas <?= e($labelKelas !== '' ? $labelKelas : 'Anda') ?>.
+                    <?= e(tr('Berikan petunjuk yang jelas untuk kelas')) ?> <?= e($labelKelas !== '' ? $labelKelas : 'Anda') ?>.
                 </p>
             </section>
 
@@ -212,23 +212,23 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
                 <input type="hidden" name="aksi" value="simpan">
 
                 <section class="<?= e($adminTaskPanel) ?> p-5 sm:p-7">
-                    <h2 class="mb-6 text-xl font-semibold">Informasi tugas</h2>
+                    <h2 class="mb-6 text-xl font-semibold"><?= e(tr('Informasi tugas')) ?></h2>
                     <div class="space-y-6">
                         <div>
                             <label for="judul" class="mb-2 block text-sm font-medium">
-                                Judul <span class="text-[#B91C1C] dark:text-red-400">*</span>
+                                <?= e(tr('Judul')) ?> <span class="text-[#B91C1C] dark:text-red-400">*</span>
                             </label>
                             <input id="judul" name="judul" type="text" required maxlength="200"
-                                   value="<?= e($judul) ?>" placeholder="Masukkan judul tugas"
+                                   value="<?= e($judul) ?>" placeholder="<?= e(tr('Masukkan judul tugas')) ?>"
                                    class="<?= e($adminTaskField) ?>">
                         </div>
 
                         <div>
                             <label for="id_matkul" class="mb-2 block text-sm font-medium">
-                                Mata kuliah <span class="text-[#B91C1C] dark:text-red-400">*</span>
+                                <?= e(tr('Mata kuliah')) ?> <span class="text-[#B91C1C] dark:text-red-400">*</span>
                             </label>
                             <select id="id_matkul" name="id_matkul" required class="<?= e($adminTaskField) ?>">
-                                <option value="">Pilih mata kuliah</option>
+                                <option value=""><?= e(tr('Pilih mata kuliah')) ?></option>
                                 <?php foreach ($matkul as $m): ?>
                                     <option value="<?= (int) $m['id_matkul'] ?>" <?= $matkulId === (int) $m['id_matkul'] ? 'selected' : '' ?>>
                                         <?= e($m['nama_matkul']) ?>
@@ -239,10 +239,10 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
 
                         <div>
                             <label for="deskripsi" class="mb-2 block text-sm font-medium">
-                                Petunjuk pengerjaan <span class="text-[#B91C1C] dark:text-red-400">*</span>
+                                <?= e(tr('Petunjuk pengerjaan')) ?> <span class="text-[#B91C1C] dark:text-red-400">*</span>
                             </label>
                             <textarea id="deskripsi" name="deskripsi" rows="10" required
-                                      placeholder="Tuliskan petunjuk pengerjaan tugas..."
+                                      placeholder="<?= e(tr('Tuliskan petunjuk pengerjaan tugas...')) ?>"
                                       class="<?= e($adminTaskField) ?> resize-y leading-relaxed"><?= e($deskripsi) ?></textarea>
                         </div>
                     </div>
@@ -250,39 +250,39 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
 
                 <div class="min-w-0 space-y-5">
                     <section class="<?= e($adminTaskPanel) ?> p-5 sm:p-6">
-                        <h2 class="mb-6 text-xl font-semibold">Tenggat dan jenis</h2>
+                        <h2 class="mb-6 text-xl font-semibold"><?= e(tr('Tenggat dan jenis')) ?></h2>
                         <div class="space-y-6">
                             <div>
                                 <label for="deadline" class="mb-2 block text-sm font-medium">
-                                    Deadline · tanggal &amp; waktu <span class="text-[#B91C1C] dark:text-red-400">*</span>
+                                    <?= e(tr('Deadline · tanggal')) ?> &amp; <?= e(tr('waktu')) ?> <span class="text-[#B91C1C] dark:text-red-400">*</span>
                                 </label>
                                 <input id="deadline" name="deadline" type="datetime-local" required
                                        value="<?= e($deadline) ?>" class="<?= e($adminTaskField) ?>">
                                 <p class="mt-3 text-xs leading-relaxed text-[#57534E] dark:text-stone-500">
-                                    Zona waktu WIB · tentukan tenggat sebelum diterbitkan.
+                                    <?= e(tr('Zona waktu WIB · tentukan tenggat sebelum diterbitkan.')) ?>
                                 </p>
                             </div>
 
                             <div>
                                 <label for="jenis" class="mb-2 block text-sm font-medium">
-                                    Jenis tugas <span class="text-[#B91C1C] dark:text-red-400">*</span>
+                                    <?= e(tr('Jenis tugas')) ?> <span class="text-[#B91C1C] dark:text-red-400">*</span>
                                 </label>
                                 <select id="jenis" name="jenis" required class="<?= e($adminTaskField) ?>">
                                     <?php foreach ($jenisPilihan as $pilihan): ?>
                                         <option value="<?= e($pilihan) ?>" <?= $jenis === $pilihan ? 'selected' : '' ?>>
-                                            <?= e(ucfirst($pilihan)) ?>
+                                            <?= e(tr(ucfirst($pilihan))) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
 
-                                <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Pilih jenis tugas">
+                                <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="<?= e(tr('Pilih jenis tugas')) ?>">
                                     <?php foreach ($jenisPilihan as $pilihan): ?>
                                         <button type="button" data-jenis="<?= e($pilihan) ?>" aria-pressed="false"
                                                 class="rounded-xl border border-[#D6D3D1] px-3 py-2 text-xs font-medium text-[#57534E] transition hover:border-[#4F8A00] hover:text-[#365314]
                                                        aria-[pressed=true]:border-[#4F8A00] aria-[pressed=true]:bg-[#ECFCCB] aria-[pressed=true]:text-[#365314]
                                                        dark:border-stone-700 dark:text-stone-400 dark:hover:border-stone-500 dark:hover:text-white
                                                        dark:aria-[pressed=true]:border-lime-300 dark:aria-[pressed=true]:bg-lime-300/10 dark:aria-[pressed=true]:text-lime-200">
-                                            <?= e(ucfirst($pilihan)) ?>
+                                            <?= e(tr(ucfirst($pilihan))) ?>
                                         </button>
                                     <?php endforeach; ?>
                                 </div>
@@ -291,18 +291,18 @@ $adminTaskField = 'block min-h-12 w-full min-w-0 rounded-2xl border border-[#D6D
                     </section>
 
                     <section class="<?= e($adminTaskPanel) ?> p-5 sm:p-6">
-                        <h2 class="mb-4 text-xl font-semibold">Terbitkan ke kelas</h2>
+                        <h2 class="mb-4 text-xl font-semibold"><?= e(tr('Terbitkan ke kelas')) ?></h2>
                         <p class="mb-5 text-xs leading-relaxed text-[#57534E] dark:text-stone-400">
-                            <span class="text-[#B91C1C] dark:text-red-400">*</span> Wajib diisi. Tugas yang diterbitkan akan muncul di daftar tugas mahasiswa.
+                            <span class="text-[#B91C1C] dark:text-red-400">*</span> <?= e(tr('Wajib diisi. Tugas yang diterbitkan akan muncul di daftar tugas mahasiswa.')) ?>
                         </p>
                         <div class="space-y-3">
                             <button type="submit" <?= $galatMuat !== '' || $matkul === [] ? 'disabled' : '' ?>
                                     class="inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-400">
-                                Simpan
+                                <?= e(tr('Simpan')) ?>
                             </button>
                             <a href="<?= e(url('tugas')) ?>"
                                class="inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1] dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700">
-                                Batal
+                                <?= e(tr('Batal')) ?>
                             </a>
                         </div>
                     </section>

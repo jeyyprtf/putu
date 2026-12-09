@@ -39,14 +39,14 @@ $inisial = strtoupper($huruf[0] ?? '?');
             <div class="min-w-0 max-w-full sm:flex-1">
                 <h2 class="font-semibold [overflow-wrap:anywhere]"><?= e($nama) ?></h2>
                 <p class="text-xs text-[#57534E] [overflow-wrap:anywhere] md:text-sm dark:text-stone-400">
-                    <?= e($sub) ?><?= $isSelf ? ' · Kamu' : '' ?>
+                    <?= e($sub) ?><?= $isSelf ? tr(' · Kamu') : '' ?>
                 </p>
             </div>
 
             <span class="tag shrink-0 <?= $isAdmin
                 ? 'bg-[#ECFCCB] text-[#365314] dark:bg-lime-300/15 dark:text-lime-200'
                 : 'bg-[#EEECE9] text-[#57534E] dark:bg-white/5 dark:text-stone-300' ?>">
-                <?= e($isOwnerCard ? 'Pemilik kelas' : $labelRole) ?>
+                <?= e(tr($isOwnerCard ? 'Pemilik kelas' : $labelRole)) ?>
             </span>
         </div>
 
@@ -62,7 +62,7 @@ $inisial = strtoupper($huruf[0] ?? '?');
                 data-id="<?= $idAnggota ?>"
                 data-nama="<?= e($nama) ?>"
                 data-role="<?= $isAdmin ? 'admin' : 'mahasiswa' ?>"
-                aria-label="<?= e('Kelola ' . $nama) ?>"
+                aria-label="<?= e(tr('Kelola ') . $nama) ?>"
                 aria-haspopup="dialog"
                 aria-controls="anggota-dialog"
             ></button>

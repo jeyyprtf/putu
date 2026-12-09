@@ -20,7 +20,7 @@ function plan_brand(string $id, bool $trial, bool $compact = false): void
             <span aria-hidden="true" class="absolute right-[-29px] top-[13px] w-28 rotate-45 bg-stone-700 py-1 text-center text-[10px] font-bold tracking-widest">TRIAL</span>
         <?php endif; ?>
         <?php if (!$compact): ?>
-            <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.16em] text-lime-200">Paket kelas</p>
+            <p class="mb-2 text-[10px] font-semibold uppercase tracking-[.16em] text-lime-200"><?= e(tr('Paket kelas')) ?></p>
         <?php endif; ?>
         <h3 id="<?= e($id) ?>" class="<?= $compact ? 'text-[28px] leading-9 md:text-[32px]' : 'text-3xl' ?> font-bold tracking-tight">
             putu<span class="text-lime-300">.</span>

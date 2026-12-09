@@ -7,11 +7,12 @@ $versionedAsset = static fn (string $path): string =>
 <meta name="theme-color" content="#0c0a09">
 <link rel="manifest" href="<?= e($versionedAsset('manifest.webmanifest')) ?>">
 <link rel="apple-touch-icon" sizes="180x180" href="<?= e(asset('public/assets/icons/putu-180.png')) ?>">
-<title>PUTU | <?= e($title) ?></title>
+<title>PUTU | <?= e(tr($title)) ?></title>
 <style type="text/tailwindcss">
 <?php readfile(__DIR__ . '/../../resources/css/tailwind-theme.css'); ?>
 </style>
 <script>
+    window.putuText = (indonesian, english) => document.documentElement.lang === 'en' ? english : indonesian;
     (() => {
         const root = document.documentElement;
         const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -30,6 +31,19 @@ $versionedAsset = static fn (string $path): string =>
         }
 
         applyTheme();
+        document.addEventListener('DOMContentLoaded', () => {
+            const select = document.querySelector('[data-theme-choice]');
+            if (!select) return;
+            select.value = preference || 'system';
+            select.addEventListener('change', () => {
+                preference = select.value === 'system' ? null : select.value;
+                applyTheme();
+                try {
+                    if (preference) localStorage.setItem('putu-theme', preference);
+                    else localStorage.removeItem('putu-theme');
+                } catch {}
+            });
+        });
 
         systemTheme.addEventListener('change', () => {
             if (preference === null) applyTheme();

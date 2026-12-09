@@ -95,7 +95,7 @@ $dashboardPanel = 'rounded-3xl border border-[#D6D3D1] bg-white dark:border-ston
 $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-lime-300 dark:hover:text-lime-200';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -113,21 +113,21 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
         >
             <section class="mb-5">
                 <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Halo, <span class="break-words"><?= e($profile['name']) ?></span><span class="text-[#4F8A00] dark:text-lime-300">.</span>
+                    <?= e(tr('Halo,')) ?> <span class="break-words"><?= e($profile['name']) ?></span><span class="text-[#4F8A00] dark:text-lime-300">.</span>
                 </h1>
             </section>
 
             <section
-                aria-label="Progres tugas"
+                aria-label="<?= e(tr('Progres tugas')) ?>"
                 class="<?= e($dashboardPanel) ?> mb-4 px-4 py-4 sm:px-5"
             >
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs sm:text-sm">
                     <h2 class="font-medium text-[#57534E] dark:text-stone-300">
-                        Progres tugas
+                        <?= e(tr('Progres tugas')) ?>
                     </h2>
 
                     <p class="text-[#57534E] dark:text-stone-400">
-                        <span data-count="done"><?= $taskCounts['done'] ?></span>/<?= $taskCounts['all'] ?> selesai
+                        <span data-count="done"><?= $taskCounts['done'] ?></span>/<?= $taskCounts['all'] ?> <?= e(tr('selesai')) ?>
 
                         <span
                             data-progress-percent
@@ -142,18 +142,18 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     data-progress
                     value="<?= $taskCounts['done'] ?>"
                     max="<?= max(1, $taskCounts['all']) ?>"
-                    aria-label="Progres tugas selesai"
+                    aria-label="<?= e(tr('Progres tugas selesai')) ?>"
                     class="mt-3 block h-1.5 w-full overflow-hidden rounded-full accent-lime-400"
                 ><?= $percent ?>%</progress>
             </section>
 
             <div class="mb-4 grid grid-cols-2 gap-3 sm:gap-4">
                 <section
-                    aria-label="Ringkasan tugas"
+                    aria-label="<?= e(tr('Ringkasan tugas')) ?>"
                     class="<?= e($dashboardPanel) ?> flex flex-col p-4 sm:p-5"
                 >
                     <h2 class="text-xs font-medium text-[#57534E] sm:text-sm dark:text-stone-300">
-                        Total tugas
+                        <?= e(tr('Total tugas')) ?>
                     </h2>
 
                     <p class="mt-3 flex items-baseline gap-1.5">
@@ -165,12 +165,12 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                         </span>
 
                         <span class="text-xs text-[#57534E] sm:text-sm dark:text-stone-400">
-                            aktif
+                            <?= e(tr('aktif')) ?>
                         </span>
                     </p>
 
                     <div class="mt-4 grid grid-cols-2 divide-x divide-[#D6D3D1] border-t border-[#D6D3D1] pt-3 text-center dark:divide-stone-800 dark:border-stone-800">
-                        <div title="Deadline dalam 2 hari atau sudah lewat" class="px-1">
+                        <div title="<?= e(tr('Deadline dalam 2 hari atau sudah lewat')) ?>" class="px-1">
                             <p
                                 data-count="priority"
                                 class="text-xl font-semibold text-[#A16207] sm:text-2xl dark:text-amber-300"
@@ -179,11 +179,11 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                             </p>
 
                             <p class="mt-1 text-[10px] text-[#57534E] sm:text-xs dark:text-stone-400">
-                                Mendesak
+                                <?= e(tr('Mendesak')) ?>
                             </p>
                         </div>
 
-                        <div title="Deadline lebih dari 2 hari lagi" class="px-1">
+                        <div title="<?= e(tr('Deadline lebih dari 2 hari lagi')) ?>" class="px-1">
                             <p
                                 data-count="calm"
                                 class="text-xl font-semibold text-[#365314] sm:text-2xl dark:text-lime-300"
@@ -192,18 +192,18 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                             </p>
 
                             <p class="mt-1 text-[10px] text-[#57534E] sm:text-xs dark:text-stone-400">
-                                Santai
+                                <?= e(tr('Santai')) ?>
                             </p>
                         </div>
                     </div>
                 </section>
 
                 <section
-                    aria-label="Jumlah jadwal hari ini"
+                    aria-label="<?= e(tr('Jumlah jadwal hari ini')) ?>"
                     class="<?= e($dashboardPanel) ?> flex flex-col p-4 sm:p-5"
                 >
                     <h2 class="text-xs font-medium text-[#57534E] sm:text-sm dark:text-stone-300">
-                        Jadwal hari ini
+                        <?= e(tr('Jadwal hari ini')) ?>
                     </h2>
 
                     <p
@@ -214,7 +214,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     </p>
 
                     <p class="mt-2 text-xs text-[#57534E] sm:text-sm dark:text-stone-400">
-                        kelas terjadwal
+                        <?= e(tr('kelas terjadwal')) ?>
                     </p>
 
                     <div class="mt-auto border-t border-[#D6D3D1] pt-3 dark:border-stone-800">
@@ -222,7 +222,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                             href="<?= e(url('jadwal')) ?>"
                             class="<?= e($dashboardLink) ?> inline-flex min-h-9 items-center gap-1.5 text-xs sm:text-sm"
                         >
-                            Lihat jadwal <?= icon('arrow', 'size-3') ?>
+                            <?= e(tr('Lihat jadwal')) ?> <?= icon('arrow', 'size-3') ?>
                         </a>
                     </div>
                 </section>
@@ -236,19 +236,19 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 id="pai-credit-title" class="text-base font-semibold">
-                                Kredit Putu AI
+                                <?= e(tr('Kredit Putu AI')) ?>
                             </h2>
 
                             <p class="mt-1 text-xs text-[#57534E] sm:text-sm dark:text-stone-400">
-                                Kredit bersama kelas
+                                <?= e(tr('Kredit bersama kelas')) ?>
                             </p>
                         </div>
 
                         <a
-                            href="<?= e(url('pengaturan')) ?>#paket"
+                            href="<?= e(url('pengaturan', ['panel'=>'paket'])) ?>#paket"
                             class="<?= e($dashboardLink) ?> inline-flex min-h-11 shrink-0 items-center gap-1 text-xs sm:text-sm"
                         >
-                            Lihat detail <?= icon('arrow', 'size-3') ?>
+                            <?= e(tr('Lihat detail')) ?> <?= icon('arrow', 'size-3') ?>
                         </a>
                     </div>
 
@@ -257,7 +257,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                             <?= e(pai_credits($paiMonthly)) ?>
                         </strong>
 
-                        dari <?= e(pai_credits($paiLimit)) ?> kredit bulanan tersisa
+                        <?= e(tr('dari')) ?> <?= e(pai_credits($paiLimit)) ?> <?= e(tr('kredit bulanan tersisa')) ?>
                     </p>
 
                     <meter
@@ -266,12 +266,12 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                         min="0"
                         max="<?= $paiLimit ?>"
                         value="<?= $paiMonthly ?>"
-                        aria-label="Sisa kredit AI bulanan kelas"
+                        aria-label="<?= e(tr('Sisa kredit AI bulanan kelas')) ?>"
                     ></meter>
 
                     <?php if ($paiTopup > 0): ?>
                         <p class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
-                            +<?= e(pai_credits($paiTopup)) ?> kredit top-up
+                            +<?= e(pai_credits($paiTopup)) ?> <?= e(tr('kredit top-up')) ?>
                         </p>
                     <?php endif; ?>
                 </section>
@@ -285,11 +285,11 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <h2 id="today-agenda-title" class="text-base font-semibold">
-                                Agenda hari ini
+                                <?= e(tr('Agenda hari ini')) ?>
                             </h2>
 
                             <p class="mt-1 text-xs text-[#57534E] sm:text-sm dark:text-stone-400">
-                                <?= e($days[$todayIndex]) ?>, <?= e(date_id('today')) ?>
+                                <?= e(tr($days[$todayIndex])) ?>, <?= e(date_id('today')) ?>
                             </p>
                         </div>
 
@@ -297,7 +297,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                             href="<?= e(url('jadwal')) ?>"
                             class="<?= e($dashboardLink) ?> inline-flex min-h-11 shrink-0 items-center gap-1 text-xs"
                         >
-                            Jadwal <?= icon('arrow', 'size-3') ?>
+                            <?= e(tr('Jadwal')) ?> <?= icon('arrow', 'size-3') ?>
                         </a>
                     </div>
 
@@ -336,7 +336,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                                             rel="noopener noreferrer"
                                             class="mt-1 inline-block text-xs text-[#365314] underline underline-offset-4 dark:text-lime-300"
                                         >
-                                            Buka tautan pertemuan
+                                            <?= e(tr('Buka tautan pertemuan')) ?>
                                         </a>
                                     <?php endif; ?>
                                 </div>
@@ -345,7 +345,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
 
                         <?php if (!$todayClasses): ?>
                             <p class="py-3 text-sm text-[#57534E] dark:text-stone-400">
-                                Tidak ada kuliah hari ini.
+                                <?= e(tr('Tidak ada kuliah hari ini.')) ?>
                             </p>
                         <?php endif; ?>
                     </div>
@@ -357,14 +357,14 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                 >
                     <div class="flex items-center justify-between gap-3">
                         <h2 id="nearest-deadlines-title" class="text-base font-semibold">
-                            Deadline terdekat
+                            <?= e(tr('Deadline terdekat')) ?>
                         </h2>
 
                         <a
                             href="<?= e(url('tugas')) ?>"
                             class="<?= e($dashboardLink) ?> inline-flex min-h-11 shrink-0 items-center gap-1 text-xs"
                         >
-                            Semua <?= icon('arrow', 'size-3') ?>
+                            <?= e(tr('Semua')) ?> <?= icon('arrow', 'size-3') ?>
                         </a>
                     </div>
 
@@ -419,7 +419,7 @@ $dashboardLink = 'font-semibold text-[#365314] hover:text-[#1E240E] dark:text-li
                         <?= $taskCounts['active'] !== 0 ? 'hidden' : '' ?>
                         class="py-3 text-sm text-[#57534E] dark:text-stone-400"
                     >
-                        Semua tugas sudah selesai.
+                        <?= e(tr('Semua tugas sudah selesai.')) ?>
                     </p>
                 </section>
             </div>

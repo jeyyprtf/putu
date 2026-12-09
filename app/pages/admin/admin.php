@@ -122,9 +122,9 @@ if ($jadwalTab) {
 }
 $tagNama = $jadwalTab ? 'h3' : 'h2';
 
-$judul = $mode === 'daftar' ? $title : ucfirst($mode) . ' ' . $label;
+$judul = $mode === 'daftar' ? tr($title) : tr(ucfirst($mode)) . ' ' . tr($label);
 $judulHapus = $judul;
-$detailHapus = $mode === 'hapus' ? 'Hapus ' . $form[$meta['nama']] . ' dari data kelasmu?' : '';
+$detailHapus = $mode === 'hapus' ? sprintf(tr('Hapus %s dari data kelasmu?'), $form[$meta['nama']]) : '';
 $formComponent = $mode === 'hapus' ? '/hapus-dialog.php' : '/akademik-form-dialog.php';
 $components = __DIR__ . '/../../components';
 $tanggal = jadwal_tanggal($_GET['tanggal'] ?? null)?->format('Y-m-d');
@@ -139,7 +139,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head><?php require $components . '/head.php'; ?></head>
 <body data-academic-theme class="bg-[#F5F5F4] font-sans text-[#1C1917] antialiased [color-scheme:light] dark:bg-stone-950 dark:text-stone-100 dark:[color-scheme:dark]">
     <?php require $components . '/sidebar.php'; ?>
@@ -148,7 +148,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
         <main id="konten" class="workspace-content mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
             <?php if ($mode !== 'daftar'): ?>
                 <a href="<?= e($listUrl) ?>" class="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-[#57534E] dark:text-stone-400">
-                    <?= icon('back', 'size-4') ?> Daftar <?= e($label) ?>
+                    <?= icon('back', 'size-4') ?> <?= e(tr($meta['label'])) ?>
                 </a>
             <?php endif; ?>
 
@@ -159,34 +159,34 @@ if (form_dialog_request() && $mode !== 'daftar') {
                 <?php if ($mode === 'daftar' && $user['class_active']): ?>
                     <a href="<?= e($addUrl) ?>" data-putu-dialog
                        <?= $jadwalTab && ($_GET['buka'] ?? '') === 'tambah' ? 'data-dialog-auto-open' : '' ?>
-                       class="button page-add ml-auto" aria-label="<?= e('Tambah ' . $label) ?>">
+                       class="button page-add ml-auto" aria-label="<?= e(tr('Tambah ') . $label) ?>">
                         <?= icon('plus', 'page-add-icon') ?>
-                        <span class="page-add-label">Tambah <?= e($label) ?></span>
+                        <span class="page-add-label"><?= e(tr('Tambah')) ?> <?= e(tr($label)) ?></span>
                     </a>
                 <?php endif; ?>
             </header>
 
-            <nav aria-label="Jenis data akademik" class="mb-4 flex flex-wrap gap-2 sm:gap-4">
+            <nav aria-label="<?= e(tr('Jenis data akademik')) ?>" class="mb-4 flex flex-wrap gap-2 sm:gap-4">
                 <?php foreach ($tabs as $key => $item): ?>
                     <a href="<?= e(url($route, ['tab' => $key])) ?>"
                        <?= $tab === $key ? 'aria-current="page"' : '' ?>
                        class="filter-tab rounded-xl! px-2! sm:px-4!">
-                        <?= e($item['label']) ?>
+                        <?= e(tr($item['label'])) ?>
                     </a>
                 <?php endforeach; ?>
             </nav>
 
             <div class="mb-6 flex flex-wrap items-baseline justify-between gap-x-3 text-sm leading-6 text-[#57534E] dark:text-stone-400">
-                <p><?= $jadwalTab ? 'Jadwal rutin mingguan kelasmu.' : 'Data akademik kelasmu.' ?></p>
+                <p><?= $jadwalTab ? tr('Jadwal rutin mingguan kelasmu.') : tr('Data akademik kelasmu.') ?></p>
                 <?php if ($mode === 'daftar' && !$jadwalTab && $error === ''): ?>
-                    <p><?= count($rows) ?> <?= e($label) ?> </p>
+                    <p><?= count($rows) ?> <?= e(tr($label)) ?> </p>
                 <?php endif; ?>
             </div>
             <?php if ($error !== ''): ?>
-                <p role="alert" class="mb-4 rounded-xl bg-[#FEF2F2] dark:bg-red-300/10 p-3 text-sm text-[#B91C1C] dark:text-red-300"><?= e($error) ?></p>
+                <p role="alert" class="mb-4 rounded-xl bg-[#FEF2F2] dark:bg-red-300/10 p-3 text-sm text-[#B91C1C] dark:text-red-300"><?= e(tr($error)) ?></p>
             <?php endif; ?>
             <?php if ($ok !== ''): ?>
-                <p role="status" class="mb-4 rounded-xl bg-[#ECFCCB] dark:bg-lime-300/10 p-3 text-sm text-[#365314] dark:text-lime-200"><?= e($ok) ?></p>
+                <p role="status" class="mb-4 rounded-xl bg-[#ECFCCB] dark:bg-lime-300/10 p-3 text-sm text-[#365314] dark:text-lime-200"><?= e(tr($ok)) ?></p>
             <?php endif; ?>
 
             <?php if ($mode !== 'daftar'): ?>
@@ -194,7 +194,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
             <?php else: ?>
                 <section aria-label="<?= e('Daftar ' . $label) ?>" class="grid <?= $jadwalTab ? 'gap-5' : 'gap-3' ?>">
                     <?php if ($rows === [] && $error === ''): ?>
-                        <p class="panel p-5 text-sm text-[#57534E] dark:text-stone-400">Belum ada data <?= e($label) ?>.</p>
+                        <p class="panel p-5 text-sm text-[#57534E] dark:text-stone-400"><?= e(tr('Belum ada data')) ?> <?= e(tr($label)) ?>.</p>
                     <?php endif; ?>
 
                     <?php foreach ($kelompokDaftar as $hari => $daftar): ?>
@@ -202,7 +202,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
                             <?php if ($jadwalTab): ?>
                                 <div class="flex items-baseline justify-between gap-3">
                                     <h2 class="text-sm font-semibold sm:text-base"><?= e($namaHari[$hari]) ?></h2>
-                                    <p class="text-sm text-[#57534E] dark:text-stone-400"><?= count($daftar) ?> pertemuan</p>
+                                    <p class="text-sm text-[#57534E] dark:text-stone-400"><?= count($daftar) ?> <?= e(tr('pertemuan')) ?></p>
                                 </div>
                             <?php endif; ?>
                             <?php foreach ($daftar as $row): ?>
@@ -211,19 +211,19 @@ if (form_dialog_request() && $mode !== 'daftar') {
                                         <<?= $tagNama ?> class="break-words font-semibold"><?= e($row[$meta['nama']]) ?></<?= $tagNama ?>>
                                         <?php if ($tab === 'matkul'): ?>
                                             <p class="mt-1 text-sm text-[#57534E] dark:text-stone-400">
-                                                <?= (int) $row['sks'] ?> SKS · Semester <?= (int) $row['semester'] ?>
-                                                · <?= e($row['nama_dosen'] ?? 'Pengampu belum ditentukan') ?>
+                                                <?= (int) $row['sks'] ?> <?= e(tr('SKS · Semester')) ?> <?= (int) $row['semester'] ?>
+                                                · <?= e($row['nama_dosen'] ?? tr('Pengampu belum ditentukan')) ?>
                                             </p>
                                         <?php elseif ($jadwalTab): ?>
                                             <p class="mt-1 break-words text-sm text-[#57534E] dark:text-stone-400">
                                                 <?= e($row['mulai'] . '–' . $row['selesai'] . ' WIB') ?>
-                                                · <?= e($row['nama_dosen'] ?? 'Pengampu belum ditentukan') ?> · <?= e(ucfirst($row['mode_pertemuan'])) ?>
+                                                · <?= e($row['nama_dosen'] ?? tr('Pengampu belum ditentukan')) ?> · <?= e(ucfirst($row['mode_pertemuan'])) ?>
                                                 <?php if ($row['nama_ruangan'] !== null): ?> · <?= e($row['nama_ruangan']) ?><?php endif; ?>
                                             </p>
                                         <?php elseif ($tab === 'ruang'): ?>
                                             <p class="mt-1 break-words text-sm text-[#57534E] dark:text-stone-400">
                                                 <?= e($row['gedung']) ?>
-                                                <?php if ($row['kapasitas'] !== null): ?> · <?= (int) $row['kapasitas'] ?> orang<?php endif; ?>
+                                                <?php if ($row['kapasitas'] !== null): ?> · <?= (int) $row['kapasitas'] ?> <?= e(tr('orang')) ?><?php endif; ?>
                                             </p>
                                         <?php endif; ?>
                                     </div>
@@ -240,7 +240,7 @@ if (form_dialog_request() && $mode !== 'daftar') {
                                                 : url($route, ['tab' => $tab, 'mode' => 'hapus', 'id' => $row[$meta['id']]]); ?>
                                             <a href="<?= e($hapusUrl) ?>" data-putu-dialog
                                                class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#FCA5A5] dark:border-red-400/40 px-2 text-xs font-semibold text-[#B91C1C] dark:text-red-400 hover:bg-[#FEF2F2] dark:hover:bg-red-400/10 sm:px-3">
-                                                <?= icon('trash', 'size-4') ?> Hapus
+                                                <?= icon('trash', 'size-4') ?> <?= e(tr('Hapus')) ?>
                                             </a>
                                         </div>
                                     <?php endif; ?>

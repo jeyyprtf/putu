@@ -149,7 +149,7 @@ function require_login(bool $needsClass = true, bool $allowExpiredWrites = false
     }
     if ($needsClass && !$allowExpiredWrites && is_post() && !$user['class_active']) {
         require_once __DIR__ . '/components/form-dialog.php';
-        form_dialog_redirect(url('pengaturan') . '#paket');
+        form_dialog_redirect(url('pengaturan', ['panel' => 'paket']) . '#paket');
     }
 
     return $user;

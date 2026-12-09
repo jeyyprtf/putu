@@ -8,7 +8,7 @@
            dark:[color-scheme:dark] dark:backdrop:bg-black/70"
     style="width: min(28rem, calc(100% - 2rem))"
 >
-    <h2 id="anggota-dialog-title" class="text-lg font-semibold">Kelola anggota</h2>
+    <h2 id="anggota-dialog-title" class="text-lg font-semibold"><?= e(tr('Kelola anggota')) ?></h2>
     <p id="anggota-dialog-nama" class="mt-1 break-words text-sm text-[#57534E] dark:text-stone-400"></p>
 
     <form method="post" id="anggota-form" class="mt-5">
@@ -17,7 +17,7 @@
         <input type="hidden" name="id_target" id="anggota-target">
 
         <div id="anggota-edit">
-            <label for="anggota-role" class="mb-2 block text-sm font-medium">Jabatan</label>
+            <label for="anggota-role" class="mb-2 block text-sm font-medium"><?= e(tr('Jabatan')) ?></label>
             <select
                 id="anggota-role"
                 name="role"
@@ -26,8 +26,8 @@
                        dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100
                        dark:focus:border-lime-300 dark:focus:outline-lime-300"
             >
-                <option value="mahasiswa">Mahasiswa</option>
-                <option value="admin">Admin kelas</option>
+                <option value="mahasiswa"><?= e(tr('Mahasiswa')) ?></option>
+                <option value="admin"><?= e(tr('Admin kelas')) ?></option>
             </select>
 
             <button
@@ -38,7 +38,7 @@
                        bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition hover:bg-[#BBF451]
                        dark:bg-lime-300 dark:text-stone-950 dark:hover:bg-lime-400"
             >
-                Simpan jabatan
+                <?= e(tr('Simpan jabatan')) ?>
             </button>
 
             <button
@@ -48,22 +48,22 @@
                        bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#B91C1C] transition hover:bg-[#D6D3D1]
                        dark:bg-stone-800 dark:text-red-300 dark:hover:bg-stone-700"
             >
-                Keluarkan dari kelas
+                <?= e(tr('Keluarkan dari kelas')) ?>
             </button>
 
             <?php if ((int) $user['owner_id'] === $idUser): ?>
                 <details id="anggota-transfer" class="mt-3 text-sm">
-                    <summary class="cursor-pointer">Pindahkan kepemilikan</summary>
-                    <p class="mt-2">Anggota ini akan menjadi admin dan pemilik kelas serta mengelola paket Plus.</p>
-                    <button type="submit" name="aksi" value="transfer_owner" class="button button-secondary mt-2">Konfirmasi pemindahan</button>
+                    <summary class="cursor-pointer"><?= e(tr('Pindahkan kepemilikan')) ?></summary>
+                    <p class="mt-2"><?= e(tr('Anggota ini akan menjadi admin dan pemilik kelas serta mengelola paket Plus.')) ?></p>
+                    <button type="submit" name="aksi" value="transfer_owner" class="button button-secondary mt-2"><?= e(tr('Konfirmasi pemindahan')) ?></button>
                 </details>
             <?php endif; ?>
         </div>
 
         <div id="anggota-konfirmasi" hidden>
             <p class="text-sm leading-6 text-[#57534E] dark:text-stone-300">
-                Keluarkan <strong id="anggota-konfirmasi-nama" class="break-words"></strong>
-                dari kelas ini? Akunnya tetap tersimpan.
+                <?= e(tr('Keluarkan')) ?> <strong id="anggota-konfirmasi-nama" class="break-words"></strong>
+                <?= e(tr('dari kelas ini? Akunnya tetap tersimpan.')) ?>
             </p>
 
             <button
@@ -74,7 +74,7 @@
                        bg-[#B91C1C] px-5 py-3 text-sm font-bold text-white transition hover:bg-red-800
                        dark:bg-red-300 dark:text-stone-950 dark:hover:bg-red-400"
             >
-                Ya, keluarkan
+                <?= e(tr('Ya, keluarkan')) ?>
             </button>
         </div>
 
@@ -85,7 +85,7 @@
                    bg-[#EEECE9] px-5 py-3 text-sm font-bold text-[#1C1917] transition hover:bg-[#D6D3D1]
                    dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
         >
-            Batal
+            <?= e(tr('Batal')) ?>
         </button>
     </form>
 </dialog>

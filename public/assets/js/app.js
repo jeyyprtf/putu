@@ -93,7 +93,7 @@ const horizontalSwipeDirection = (dx, dy) => {
         const visible = input.type === 'password';
         input.type = visible ? 'text' : 'password';
         button.setAttribute('aria-pressed', String(visible));
-        button.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
+        button.setAttribute('aria-label', visible ? putuText('Sembunyikan password', "Hide password") : putuText('Tampilkan password', "Show password"));
     });
     one('[data-forgot-password]')?.addEventListener('click', () => {
         authFeedback('Pemulihan password belum tersedia. Hubungi admin kelas kamu.');
@@ -114,10 +114,10 @@ const horizontalSwipeDirection = (dx, dy) => {
         const deadline = deadlineTime(item);
         const hasDeadline = Number.isFinite(deadline);
         const late = !done && hasDeadline && now > deadline;
-        const calendarLabel = ['Hari ini', 'Besok'][days] ?? `${days} hari lagi`;
+        const calendarLabel = [putuText('Hari ini', "Today"), putuText('Besok', "Tomorrow")][days] ?? putuText(`${days} hari lagi`, `in ${days} days`);
 
         badge.hidden = !done && !hasDeadline;
-        badge.textContent = done ? 'Selesai' : late ? 'Terlambat' : (hasDeadline ? calendarLabel : '-');
+        badge.textContent = done ? putuText('Selesai', "Done") : late ? putuText('Terlambat', "Overdue") : (hasDeadline ? calendarLabel : '-');
         badge.dataset.urgent = String(!done && hasDeadline && !late && days >= 0 && days <= 2);
         badge.dataset.late = String(late);
         badge.dataset.done = String(done);
@@ -128,8 +128,8 @@ const horizontalSwipeDirection = (dx, dy) => {
     const taskList = one('#task-list');
     if (taskList) {
         const statusModes = ['all', 'unfinished', 'done'];
-        const statusLabels = { all: 'Semua', unfinished: 'Belum', done: 'Selesai' };
-        const statusNames = { all: 'Semua', unfinished: 'Belum selesai', done: 'Selesai' };
+        const statusLabels = { all: putuText('Semua', 'All'), unfinished: putuText('Belum', "To do"), done: putuText('Selesai', "Done") };
+        const statusNames = { all: putuText('Semua', 'All'), unfinished: putuText('Belum selesai', "Unfinished"), done: putuText('Selesai', "Done") };
         let statusFilter = new URLSearchParams(location.search).get('status');
         if (statusFilter === 'todo' || statusFilter === 'doing') statusFilter = 'unfinished';
         if (!statusModes.includes(statusFilter)) statusFilter = 'all';
@@ -174,7 +174,7 @@ const horizontalSwipeDirection = (dx, dy) => {
                 button.dataset.status = statusFilter;
                 button.querySelector('[data-status-label]').textContent = statusLabels[statusFilter];
                 const next = statusModes[(statusModes.indexOf(statusFilter) + 1) % statusModes.length];
-                const label = `Status: ${statusNames[statusFilter]}. Ganti ke ${statusNames[next]}.`;
+                const label = putuText(`Status: ${statusNames[statusFilter]}. Ganti ke ${statusNames[next]}.`, `Status: ${statusNames[statusFilter]}. Switch to ${statusNames[next]}.`);
                 button.setAttribute('aria-label', label);
                 button.title = label;
             }
@@ -183,9 +183,9 @@ const horizontalSwipeDirection = (dx, dy) => {
 
             const coursePicker = one('#course-picker');
             if (coursePicker) {
-                coursePicker.querySelector('[data-course-label]').textContent = courseFilter || 'Matkul';
+                coursePicker.querySelector('[data-course-label]').textContent = courseFilter || putuText('Matkul', "Course");
                 coursePicker.dataset.active = String(courseFilter !== '');
-                const label = `Mata kuliah: ${courseFilter || 'Semua'}. Pilih mata kuliah.`;
+                const label = putuText(`Mata kuliah: ${courseFilter || 'Semua'}. Pilih mata kuliah.`, `Course: ${courseFilter || 'All'}. Choose course.`);
                 coursePicker.setAttribute('aria-label', label);
                 coursePicker.title = label;
             }
@@ -234,15 +234,15 @@ const horizontalSwipeDirection = (dx, dy) => {
                             headers: { Accept: 'application/json' },
                         });
                         if (!response.headers.get('Content-Type')?.includes('application/json')) {
-                            throw new Error('Sesi atau respons server tidak valid. Muat ulang halaman lalu coba lagi.');
+                            throw new Error(putuText('Sesi atau respons server tidak valid. Muat ulang halaman lalu coba lagi.', "Invalid session or response. Reload this page and try again."));
                         }
                         const result = await response.json();
                         if (!response.ok || result.ok !== true) {
-                            throw new Error(result.message || 'Status gagal disimpan. Coba lagi.');
+                            throw new Error(result.message || putuText('Status gagal disimpan. Coba lagi.', "Could not save status. Try again."));
                         }
                         if (result.status !== requested || result.id_tugas !== card.dataset.taskId
                             || (result.sumber ?? 'kelas') !== (card.dataset.taskScope ?? 'kelas')) {
-                            throw new Error('Respons status tidak sesuai. Muat ulang halaman untuk memeriksa progres.');
+                            throw new Error(putuText('Respons status tidak sesuai. Muat ulang halaman untuk memeriksa progres.', "Unexpected status response. Reload to check progress."));
                         }
                         card.dataset.status = result.status;
                         select.value = result.status;
@@ -268,7 +268,7 @@ const horizontalSwipeDirection = (dx, dy) => {
                         select.value = previous;
                         report(error instanceof TypeError
                             ? 'Koneksi bermasalah. Status belum terkonfirmasi; coba lagi atau muat ulang.'
-                            : (error.message || 'Status gagal disimpan. Coba lagi.'), 'error');
+                            : (error.message || putuText('Status gagal disimpan. Coba lagi.', "Could not save status. Try again.")), 'error');
                     } finally {
                         saving = false;
                         select.disabled = false;
@@ -317,7 +317,7 @@ const horizontalSwipeDirection = (dx, dy) => {
             one('#task-list')?.append(...cards);
             const button = one('#task-sort');
             if (button) {
-                button.querySelector('[data-sort-label]').textContent = latestFirst ? 'Terlama' : 'Terdekat';
+                button.querySelector('[data-sort-label]').textContent = latestFirst ? putuText('Terlama', "Latest") : putuText('Terdekat', "Earliest");
                 button.querySelector('svg').classList.toggle('rotate-180', latestFirst);
                 const label = `Urutan: Deadline ${latestFirst ? 'terlama' : 'terdekat'}. Ganti ke deadline ${latestFirst ? 'terdekat' : 'terlama'}.`;
                 button.setAttribute('aria-label', label);
@@ -407,7 +407,7 @@ const horizontalSwipeDirection = (dx, dy) => {
             for (const button of all('[data-day]')) button.setAttribute('aria-pressed', String(button.dataset.day === selectedDay));
             schedule.dataset.selectedDate = one(`[data-schedule-day="${selectedDay}"]`)?.dataset.scheduleDate || '';
             one('#day-picker').hidden = view !== 'daily';
-            one('#schedule-feedback').textContent = view === 'daily' ? `Jadwal ${one(`[data-day="${selectedDay}"]`).getAttribute('aria-label')}` : 'Jadwal satu minggu';
+            one('#schedule-feedback').textContent = view === 'daily' ? `Jadwal ${one(`[data-day="${selectedDay}"]`).getAttribute('aria-label')}` : putuText('Jadwal satu minggu', "Weekly schedule");
         };
         for (const button of all('[data-schedule-view]')) button.addEventListener('click', () => { view = button.dataset.scheduleView; updateSchedule(); });
         for (const button of all('[data-day]')) button.addEventListener('click', () => { selectedDay = button.dataset.day; updateSchedule(); });
@@ -431,7 +431,7 @@ const horizontalSwipeDirection = (dx, dy) => {
         if (empty) empty.hidden = empty.dataset.hasNews !== 'true' || visible !== 0;
 
         const result = one('#news-result');
-        if (result) result.textContent = `${visible} pengumuman`;
+        if (result) result.textContent = putuText(`${visible} pengumuman`, `${visible} announcements`);
     };
     for (const button of all('[data-news-filter]')) button.addEventListener('click', () => filterNews(button.dataset.newsFilter));
     one('[data-news-reset]')?.addEventListener('click', () => filterNews('Semua'));
@@ -633,7 +633,7 @@ update();
                     });
 
                     empty.classList.toggle('hidden', shown !== 0);
-                    result.textContent = shown + ' anggota';
+                    result.textContent = shown + putuText(' anggota', ' members');
                 };
 
                 search.addEventListener('input', apply);
@@ -676,13 +676,13 @@ const tombolSalinKode = document.getElementById('copy-kode-gabung');
     tombolSalinKode?.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(tombolSalinKode.dataset.kode);
-            statusSalinKode.textContent = 'Tersalin!';
+            statusSalinKode.textContent = putuText('Tersalin!', "Copied!");
 
             setTimeout(() => {
                 statusSalinKode.textContent = '';
             }, 3000);
         } catch (error) {
-            statusSalinKode.textContent = 'Gagal menyalin. Salin kode secara manual.';
+            statusSalinKode.textContent = putuText('Gagal menyalin. Salin kode secara manual.', "Copy failed. Copy the code manually.");
         }
     });
 
@@ -948,14 +948,14 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
     if (!dialog || typeof dialog.showModal !== 'function') return;
 
     const headers = { 'X-PUTU-Dialog': '1' };
-    const dateFormat = new Intl.DateTimeFormat('id-ID', {
+    const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang === 'en' ? 'en-GB' : 'id-ID', {
         weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
     });
     const showPickerValue = (input) => {
         const picker = input.closest('.putu-picker');
         if (!picker) return;
         picker.querySelector('.putu-picker-value').textContent = input.type === 'date'
-            ? (input.value ? dateFormat.format(new Date(input.value + 'T00:00:00Z')) : 'Pilih tanggal')
+            ? (input.value ? dateFormat.format(new Date(input.value + 'T00:00:00Z')) : putuText('Pilih tanggal', "Choose date"))
             : (input.value || '--:--');
         picker.setAttribute('data-ready', '');
     };
@@ -971,7 +971,7 @@ document.querySelectorAll('#hero-carousel, #feature-carousel').forEach((carousel
         }
         const content = new DOMParser().parseFromString(await response.text(), 'text/html');
         const fragment = content.querySelector('[data-dialog-fragment]');
-        if (!fragment) throw new Error('Form tidak tersedia');
+        if (!fragment) throw new Error(putuText('Form tidak tersedia', "Form unavailable"));
         dialog.replaceChildren(fragment);
         syncForm(dialog);
         dialog.querySelectorAll('.putu-picker input').forEach(showPickerValue);
@@ -1051,3 +1051,36 @@ if (autoOpenForm) {
     history.replaceState(history.state, '', url.href);
     autoOpenForm.click();
 }
+
+(() => {
+    const layout = document.querySelector(".settings-layout");
+    if (layout) {
+        const url = new URL(location.href);
+        const legacy = {"#paket":"paket", "#detail-paket":"paket", "#gaya-pai":"pai", "#telegram-title":"notifikasi"};
+        if (url.searchParams.size === 0 || (url.searchParams.size === 1 && url.searchParams.has("page"))) {
+            if (legacy[url.hash]) {
+                url.searchParams.set("panel", legacy[url.hash]);
+                location.replace(url);
+                return;
+            }
+        }
+        const close = layout.querySelector("[data-settings-close]");
+        try {
+            const previous = new URL(sessionStorage.getItem("putu-workspace"));
+            if (close && previous.origin === location.origin) close.href = previous.href;
+        } catch {}
+    } else if (document.querySelector(".more-trigger")) {
+        try { sessionStorage.setItem("putu-workspace", location.href); } catch {}
+    }
+    document.addEventListener("keydown", event => {
+        const help = document.querySelector(".settings-help[open]");
+        if (event.key !== "Escape" || !help) return;
+        event.preventDefault();
+        help.open = false;
+        help.querySelector("summary").focus();
+    });
+    const menu = document.getElementById("workspace-more");
+    menu?.addEventListener("toggle", event => {
+        if (event.newState === "closed") menu.querySelector(".settings-help").open = false;
+    });
+})();

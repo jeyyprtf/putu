@@ -5,7 +5,7 @@ require_once __DIR__ . '/../admin_tugas.php';
 
 $user = require_login();
 if (!$user['class_active']) {
-    redirect(url('pengaturan') . '#paket');
+    redirect(url('pengaturan', ['panel' => 'paket']) . '#paket');
 }
 if (!tugas_pribadi_tersedia()) {
     http_response_code(503);
@@ -69,7 +69,7 @@ $fieldClass = 'min-h-11 w-full rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] 
     . ' dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -78,27 +78,27 @@ $fieldClass = 'min-h-11 w-full rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] 
     <div class="lg:ml-68">
         <?php require __DIR__ . '/../components/navbar.php'; ?>
         <main id="konten" class="workspace-content mx-auto max-w-3xl px-5 py-8 pt-4 sm:px-8 sm:pt-8 lg:py-10">
-            <h1 class="mb-5 text-3xl font-semibold tracking-tight"><?= e($title) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span></h1>
+            <h1 class="mb-5 text-3xl font-semibold tracking-tight"><?= e(tr($title)) ?><span class="text-[#4F8A00] dark:text-lime-300">.</span></h1>
             <?php if ($error !== ''): ?>
-                <p role="alert" class="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-300/10 dark:text-red-300"><?= e($error) ?></p>
+                <p role="alert" class="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-300/10 dark:text-red-300"><?= e(tr($error)) ?></p>
             <?php endif; ?>
             <form action="<?= e($formUrl) ?>" method="POST" class="panel space-y-5 p-5 sm:p-7">
                 <?= csrf_field() ?>
                 <div>
-                    <label for="judul" class="mb-2 block text-sm font-medium">Judul</label>
+                    <label for="judul" class="mb-2 block text-sm font-medium"><?= e(tr('Judul')) ?></label>
                     <input id="judul" name="judul" type="text" required maxlength="200" value="<?= e($form['judul']) ?>" class="<?= e($fieldClass) ?>">
                 </div>
                 <div>
-                    <label for="id_matkul" class="mb-2 block text-sm font-medium">Mata kuliah</label>
+                    <label for="id_matkul" class="mb-2 block text-sm font-medium"><?= e(tr('Mata kuliah')) ?></label>
                     <select id="id_matkul" name="id_matkul" class="<?= e($fieldClass) ?>">
-                        <option value="">Pilih mata kuliah</option>
+                        <option value=""><?= e(tr('Pilih mata kuliah')) ?></option>
                         <?php foreach ($matkul as $m): ?>
                             <option value="<?= e($m['id_matkul']) ?>" <?= $form['id_matkul'] === (string) $m['id_matkul'] ? 'selected' : '' ?>><?= e($m['nama_matkul']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label for="deskripsi" class="mb-2 block text-sm font-medium">Petunjuk tugas</label>
+                    <label for="deskripsi" class="mb-2 block text-sm font-medium"><?= e(tr('Petunjuk tugas')) ?></label>
                     <textarea id="deskripsi" name="deskripsi" rows="4" class="<?= e($fieldClass) ?> resize-y"><?= e($form['deskripsi']) ?></textarea>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2">
@@ -107,9 +107,9 @@ $fieldClass = 'min-h-11 w-full rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] 
                         <input id="deadline" name="deadline" type="datetime-local" value="<?= e($form['deadline']) ?>" class="<?= e($fieldClass) ?>">
                     </div>
                     <div>
-                        <label for="jenis" class="mb-2 block text-sm font-medium">Jenis tugas</label>
+                        <label for="jenis" class="mb-2 block text-sm font-medium"><?= e(tr('Jenis tugas')) ?></label>
                         <select id="jenis" name="jenis" class="<?= e($fieldClass) ?>">
-                            <option value="">Pilih jenis tugas</option>
+                            <option value=""><?= e(tr('Pilih jenis tugas')) ?></option>
                             <?php foreach (['tugas', 'praktikum', 'proyek'] as $jenis): ?>
                                 <option value="<?= e($jenis) ?>" <?= $form['jenis'] === $jenis ? 'selected' : '' ?>><?= e(tugas_label_jenis($jenis)) ?></option>
                             <?php endforeach; ?>
@@ -117,8 +117,8 @@ $fieldClass = 'min-h-11 w-full rounded-2xl border border-[#D6D3D1] bg-[#F5F5F4] 
                     </div>
                 </div>
                 <div class="flex flex-wrap justify-end gap-2">
-                    <a href="<?= e(url('tugas')) ?>" class="button button-secondary">Batal</a>
-                    <button type="submit" class="button" <?= $galatMuat ? 'disabled' : '' ?>>Simpan</button>
+                    <a href="<?= e(url('tugas')) ?>" class="button button-secondary"><?= e(tr('Batal')) ?></a>
+                    <button type="submit" class="button" <?= $galatMuat ? 'disabled' : '' ?>><?= e(tr('Simpan')) ?></button>
                 </div>
             </form>
         </main>

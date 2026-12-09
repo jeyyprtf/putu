@@ -117,7 +117,7 @@ if (is_post()) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= app_lang() ?>">
 <head>
     <?php require __DIR__ . '/../components/head.php'; ?>
 </head>
@@ -135,10 +135,10 @@ if (is_post()) {
         <div class="relative flex min-h-dvh flex-col px-6 py-6 sm:px-10 lg:px-12">
             <div class="flex items-center justify-between gap-3">
                 <a href="<?= e(url()) ?>" class="flex min-h-11 items-center gap-2 text-xs text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
-                    <?= icon('back', 'size-4') ?>Kembali ke beranda
+                    <?= icon('back', 'size-4') ?><?= e(tr('Kembali ke beranda')) ?>
                 </a>
                 <div class="flex items-center gap-2">
-                    <a href="<?= e(url()) ?>" class="text-2xl font-extrabold tracking-tighter lg:hidden" aria-label="PUTU beranda">
+                    <a href="<?= e(url()) ?>" class="text-2xl font-extrabold tracking-tighter lg:hidden" aria-label="<?= e(tr('PUTU beranda')) ?>">
                         putu<span class="text-[#7CCF00] dark:text-lime-500">.</span>
                     </a>
                     <?php require __DIR__ . '/../components/theme-toggle.php'; ?>
@@ -149,10 +149,10 @@ if (is_post()) {
                     Putu / Academic workspace
                 </p>
                 <h1 class="mt-4 text-3xl font-semibold tracking-tighter sm:text-4xl">
-                    Senang kamu kembali.
+                    <?= e(tr('Senang kamu kembali.')) ?>
                 </h1>
                 <p class="mt-3 text-sm leading-7 text-[#57534E] dark:text-stone-400">
-                    Masuk dan lihat apa yang perlu kamu fokuskan hari ini.
+                    <?= e(tr('Masuk dan lihat apa yang perlu kamu fokuskan hari ini.')) ?>
                 </p>
                 <form action="<?= e(url('login')) ?>" method="POST" class="mt-8 space-y-5">
                     <?= csrf_field() ?>
@@ -165,8 +165,8 @@ if (is_post()) {
                         <label for="password" class="mb-2 block text-xs font-semibold">Password</label>
                         <div class="relative">
                             <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="72"
-                                placeholder="Masukkan password kamu" class="<?= e($loginField) ?> pr-14!">
-                            <button type="button" data-password-toggle aria-label="Tampilkan password" aria-controls="password"
+                                placeholder="<?= e(tr('Masukkan password kamu')) ?>" class="<?= e($loginField) ?> pr-14!">
+                            <button type="button" data-password-toggle aria-label="<?= e(tr('Tampilkan password')) ?>" aria-controls="password"
                                 aria-pressed="false" class="absolute top-0 right-1 flex size-12 items-center justify-center rounded-xl text-[#57534E] hover:text-[#365314] dark:text-stone-400 dark:hover:text-lime-200">
                                 <?= icon('eye', 'size-4') ?>
                             </button>
@@ -174,19 +174,19 @@ if (is_post()) {
                     </div>
                     <div class="text-right">
                         <a href="<?= e(url('lupa-password')) ?>" class="inline-flex min-h-11 items-center text-xs <?= e($loginLink) ?>">
-                            Lupa password?
+                            <?= e(tr('Lupa password?')) ?>
                         </a>
                     </div>
                     <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition-colors hover:bg-[#BBF451] dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300">
-                        Masuk ke PUTU <?= icon('arrow', 'size-4') ?>
+                        <?= e(tr('Masuk ke PUTU')) ?> <?= icon('arrow', 'size-4') ?>
                     </button>
                     <p id="auth-feedback" role="alert" aria-live="polite" class="text-xs leading-6 text-[#B91C1C] dark:text-red-300" <?= $error === '' ? 'hidden' : '' ?>>
-                        <?= e($error) ?>
+                        <?= e(tr($error)) ?>
                     </p>
                 </form>
                 <p class="mt-6 text-center text-xs leading-6 text-[#57534E] dark:text-stone-400">
-                    Belum punya akun?
-                    <a href="<?= e(url('register')) ?>" class="font-semibold <?= e($loginLink) ?>">Daftar sekarang</a>
+                    <?= e(tr('Belum punya akun?')) ?>
+                    <a href="<?= e(url('register')) ?>" class="font-semibold <?= e($loginLink) ?>"><?= e(tr('Daftar sekarang')) ?></a>
                 </p>
             </main>
             <footer class="text-center text-[10px] leading-5 text-[#57534E] dark:text-stone-500">

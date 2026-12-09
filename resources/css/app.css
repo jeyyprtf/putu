@@ -676,3 +676,75 @@ html:not(.dark) [data-academic-theme] .putu-dialog::backdrop { background: rgb(0
     color: light-dark(#991B1B, #FECACA);
 }
 [data-academic-theme] .button-danger:hover { background: light-dark(#FECACA, rgb(248 113 113 / .25)); }
+
+/* Workspace menu and account settings */
+:root {
+    --settings-bg: #f5f5f4; --settings-card: #fff; --settings-line: #dedbd6;
+    --settings-ink: #211f1c; --settings-muted: #625f59; --settings-hover: #efede8;
+}
+.dark {
+    --settings-bg: #131210; --settings-card: #22211e; --settings-line: #3b3933;
+    --settings-ink: #fafaf8; --settings-muted: #b5b2a9; --settings-hover: #32312c;
+}
+.plan-pill { display: inline-flex; align-items: center; gap: .2rem; padding: .22rem .72rem; border-radius: 2rem; color: #fff; background: linear-gradient(120deg,#35322e,#59554b); font-weight: 650; font-size: .85rem; }
+.plan-pill.is-plus { padding-left: .35rem; color: #e5ffad; background: radial-gradient(ellipse at 20% 55%,#61792d,#2a351b 48%,#20231a); border: 1px solid #596c31; font-style: italic; }
+.settings-row { display:flex; align-items:center; gap:.75rem; width:100%; min-height:46px; padding:.65rem .85rem; color:var(--settings-ink); text-decoration:none; text-align:start; border-radius:.7rem; font-size:.94rem; }
+.settings-row > svg, .settings-row i { flex:none }
+.settings-row > span, .settings-row strong { min-width:0; overflow-wrap:anywhere; }
+.settings-row > span:first-of-type, .identity strong { flex:1; }
+.settings-row small { display:block; color:var(--settings-muted); }
+.settings-row:is(a,button,summary):hover, .settings-row[aria-current=page] { background:var(--settings-hover); }
+.settings-row:focus-visible,.settings-back:focus-visible,.plan-pill:focus-visible { outline:2px solid #709d24; outline-offset:2px; }
+.settings-row i { margin-inline-start:auto; color:var(--settings-muted); }
+.settings-avatar { display:grid; place-items:center; width:2.4rem; height:2.4rem; flex:none; border-radius:50%; background:#344321; color:#dcf6ae; }
+.workspace-more { position:fixed; inset:auto auto 5.25rem 1.2rem; width:18rem; max-height:calc(100dvh - 6rem); overflow-y:auto; margin:0; padding:.6rem; background:var(--settings-card); color:var(--settings-ink); border:1px solid var(--settings-line); border-radius:1.25rem; box-shadow:0 12px 48px #0004; }
+.workspace-more .row-chevron { visibility:hidden; }
+.menu-group { border-top:1px solid var(--settings-line); margin-top:.35rem; padding-top:.35rem; }
+.menu-caption { color:var(--settings-muted); font-size:.8rem; font-weight:600; margin:.6rem .9rem .3rem; }
+.settings-help summary { cursor:pointer; list-style:none; }
+.settings-help summary::-webkit-details-marker { display:none; }
+.help-links { background:var(--settings-card); padding:.4rem; }
+.help-links a:first-child { border-bottom:1px solid var(--settings-line); }
+.logout-row { color:#b63227; } .dark .logout-row { color:#ff887c; }
+@media(hover:hover) {
+    .external-mark { opacity:0; }
+    a:hover .external-mark,a:focus-visible .external-mark { opacity:1; }
+}
+@media(min-width:1024px) {
+    .workspace-more .help-links { position:fixed; left:19.55rem; bottom:5.25rem; width:15.3rem; max-height:calc(100dvh - 6rem); overflow:auto; border:1px solid var(--settings-line); border-radius:1.1rem; box-shadow:0 12px 40px #0003; }
+}
+.settings-layout { min-height:100dvh; background:var(--settings-bg); color:var(--settings-ink); }
+.settings-header { position:sticky; top:0; z-index:10; padding:max(.7rem,env(safe-area-inset-top)) 1rem .7rem; display:grid; grid-template-columns:44px 1fr 44px; align-items:center; gap:.5rem; border-bottom:1px solid var(--settings-line); background:var(--settings-bg); }
+.settings-header h1 { font-weight:650; text-align:center; font-size:1.12rem; }
+.settings-back { display:grid; place-items:center; height:44px; width:44px; border-radius:50%; background:var(--settings-card); border:1px solid var(--settings-line); }
+.settings-columns { display:grid; grid-template-columns:minmax(210px,265px) minmax(0,1fr); gap:clamp(1.5rem,4vw,4rem); max-width:86rem; padding:2rem; margin:auto; }
+.settings-content,.settings-nav { min-width:0; }
+.settings-nav .identity,.settings-group { border:1px solid var(--settings-line); background:var(--settings-card); border-radius:1.2rem; padding:.25rem; }
+.settings-nav .identity { padding:.8rem; margin-bottom:.7rem; }
+.settings-nav .menu-caption { margin-top:1.3rem; }
+.settings-group > .settings-row + .settings-row,.settings-support form { border-top:1px solid var(--settings-line); }
+.settings-support { margin-top:1.3rem; }
+.preferences select { margin-left:auto; max-width:48%; color:var(--settings-ink); background:var(--settings-card); min-height:44px; }
+.settings-save { min-height:44px; padding:0 .75rem; color:var(--settings-ink); font-weight:650; }
+@media(max-width:1023px) {
+    .settings-columns { display:block; padding:1.25rem max(1rem,env(safe-area-inset-left)) max(2rem,env(safe-area-inset-bottom)); }
+    .settings-nav:not(.is-index),.settings-content.is-index { display:none; }
+    .settings-nav .settings-row { min-height:52px; }
+    .settings-help[open] .help-links { margin-left:1.3rem; }
+}
+
+.plan-wordmark { font-weight:750; letter-spacing:-.035em; }
+.plan-wordmark span,.plan-wordmark em { color:#527900; } .dark .plan-wordmark span,.dark .plan-wordmark em { color:#c0ee73; }
+
+@media(min-width:1024px) {
+    .settings-nav { align-self:start; position:sticky; top:5rem; max-height:calc(100dvh - 6rem); overflow:auto; }
+}
+
+.ios-switch {
+    appearance:none; flex:none; width:2.8rem; height:1.65rem; border:1px solid var(--settings-line);
+    border-radius:2rem; background:var(--settings-muted); cursor:pointer;
+}
+.ios-switch::before { content:""; display:block; width:1.25rem; height:1.25rem; margin:.13rem; border-radius:50%; background:white; }
+.ios-switch:checked { background:#507b10; } .ios-switch:checked::before { transform:translateX(1.16rem); }
+@media(prefers-reduced-motion:no-preference) { .ios-switch::before { transition:transform .15s ease; } }
+@media(forced-colors:active) { .ios-switch { appearance:auto; } .ios-switch::before { display:none; } }

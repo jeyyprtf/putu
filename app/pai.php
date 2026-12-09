@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/jadwal.php';
+require_once __DIR__ . '/locale.php';
 require_once __DIR__ . '/pai-preferences.php';
 require_once __DIR__ . '/pai-actions.php';
 
@@ -20,7 +21,9 @@ function pai_monthly_limit(): int
 
 function pai_credits(int $tokens): string
 {
-    return rtrim(rtrim(number_format($tokens / 1000, 3, ',', '.'), '0'), ',');
+    $decimal = app_lang() === 'en' ? '.' : ',';
+    $group = $decimal === '.' ? ',' : '.';
+    return rtrim(rtrim(number_format($tokens / 1000, 3, $decimal, $group), '0'), $decimal);
 }
 
 function pai_wallet(int $class, string $period, string $except = ''): array

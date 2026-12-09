@@ -2,5 +2,5 @@
     <?= $tugasPribadi
         ? 'bg-orange-100 text-orange-900 dark:bg-orange-400/15 dark:text-orange-300'
         : 'bg-lime-100 text-lime-900 dark:bg-lime-400/15 dark:text-lime-300' ?>">
-    <?= $tugasPribadi ? 'Tugas pribadi' : 'Tugas kelas' ?>
+    <?= $tugasPribadi ? tr('Tugas pribadi') : tr('Tugas kelas') ?>
 </span>
