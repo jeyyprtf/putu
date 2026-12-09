@@ -78,14 +78,21 @@ $expiredStatus = match ($user['package_status']) {
                 <time class="font-semibold" datetime="<?= e($packageUntil->format(DATE_ATOM)) ?>"><?= e(date_id($packageUntil->format('Y-m-d'), true)) ?></time>
             </div>
             <?php if (($_GET['paket'] ?? '') === 'aktif' && $user['plus_active']): ?>
-                <p class="mt-2 text-sm text-green-700 dark:text-lime-300" role="status">Plus aktif untuk seluruh kelas.</p>
+                <p class="mt-2 text-sm text-green-700 dark:text-lime-300" role="status">Plus aktif untuk seluruh kelas hingga <?= e(date_id($packageUntil->format('Y-m-d'), true)) ?>.</p>
             <?php endif; ?>
             <?php if ($user['package_status'] === 'pending_deletion'): ?>
                 <p class="mt-2 text-xs text-stone-600 dark:text-stone-400">Data kelas tetap tersimpan selama demo. Aktifkan Plus untuk membuka akses perubahan.</p>
             <?php endif; ?>
-            <button id="plus-open" type="button" class="mt-3 min-h-11 w-full rounded-full bg-lime-300 px-3 text-sm font-bold text-stone-950 hover:bg-lime-200">
-                <?= $user['plus_active'] ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus' ?>
-            </button>
+            <?php if ($renewalAvailable): ?>
+                <button id="plus-open" type="button" class="mt-3 min-h-11 w-full rounded-full bg-lime-300 px-3 text-sm font-bold text-stone-950 hover:bg-lime-200">
+                    <?= e($plusAction) ?>
+                </button>
+            <?php elseif ($isOwner): ?>
+                <p class="mt-2 text-xs text-stone-600 dark:text-stone-400">
+                    Perpanjangan tersedia mulai <?= e(date_id($packageUntil->modify('-' . PUTU_PLUS_RENEWAL_DAYS . ' days')->format('Y-m-d'), true)) ?>,
+                    <?= PUTU_PLUS_RENEWAL_DAYS ?> hari sebelum Plus berakhir.
+                </p>
+            <?php endif; ?>
         </div>
         <div class="border-t border-stone-200 pt-4 dark:border-stone-800">
             <dl class="flex flex-wrap justify-between gap-2 text-sm">

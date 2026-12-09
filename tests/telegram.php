@@ -114,8 +114,8 @@ try {
     $courseB = (int) db_one("INSERT INTO mata_kuliah (id_kelas, nama_matkul, sks, semester) VALUES (:class, 'Jaringan', 3, 3) RETURNING id_matkul", ['class' => $classB])['id_matkul'];
     $task = function (int $course, string $title, string $interval) use ($alice): int {
         return (int) db_one(
-            "INSERT INTO tugas (id_matkul, dibuat_oleh, judul_tugas, deskripsi, deadline)
-             VALUES (:course, :user, :title, 'test', CURRENT_TIMESTAMP + CAST(:interval AS interval)) RETURNING id_tugas",
+            "INSERT INTO tugas (id_matkul, dibuat_oleh, judul_tugas, deskripsi, deadline, created_at)
+             VALUES (:course, :user, :title, 'test', CURRENT_TIMESTAMP + CAST(:interval AS interval), NULL) RETURNING id_tugas",
             ['course' => $course, 'user' => $alice, 'title' => $title, 'interval' => $interval]
         )['id_tugas'];
     };
@@ -352,7 +352,77 @@ try {
     unset($retryAt['web']);
     check($failWeb(410) === 0 && telegram_account($alice)['web_subscription'] === null, '410 harus melepas subscription kedaluwarsa.');
 
-    echo "PASS: koneksi aman, token, preferensi, isolasi kelas, progres, deadline, pengumuman, retry, deduplikasi, pembatalan, /stop, dan RLS.\n";
+    // Pisahkan skenario notifikasi baru dari fixture pengingat lama.
+    db_exec("UPDATE tugas SET aktif = FALSE");
+    db_exec("UPDATE putu_bot.accounts SET connected_at = CURRENT_TIMESTAMP - INTERVAL '7 days'
+             WHERE chat_id IS NOT NULL");
+    db_exec("DELETE FROM putu_bot.deliveries WHERE kind = 'pengumuman'");
+    db_exec("DELETE FROM pengumuman");
+    telegram_preferences($alice, '24', true, true);
+    telegram_preferences($bob, '24', true, false);
+    telegram_handle_update($update(102, '/start ' . $tokenFromUrl(telegram_connect_url($bob))), $send);
+    telegram_handle_update($update(103, '/start ' . $tokenFromUrl(telegram_connect_url($carol))), $send);
+    db_exec("UPDATE putu_bot.accounts SET connected_at = CURRENT_TIMESTAMP - INTERVAL '7 days'
+             WHERE chat_id IS NOT NULL");
+    notification_web_save($alice, $webSession, $subscription, $validGateway);
+    $created = db_all(
+        "INSERT INTO tugas (id_matkul, dibuat_oleh, judul_tugas, deskripsi, jenis_tugas, deadline)
+         SELECT :course, :user, jenis, 'test', jenis, NOW() + INTERVAL '3 days'
+         FROM (VALUES ('tugas'), ('praktikum'), ('proyek')) AS types(jenis)
+         RETURNING id_tugas, created_at",
+        ['course' => $courseA, 'user' => $alice]
+    );
+    $legacy = $task($courseA, 'Tugas lama', '3 days');
+    $classBTask = $task($courseB, 'Tugas baru kelas B', '3 days');
+    db_exec('UPDATE tugas SET created_at = NOW() WHERE id_tugas = :id', ['id' => $classBTask]);
+    $afterH1 = $task($courseA, 'Tenggat 25 jam lalu', '-25 hours');
+    $afterH2 = $task($courseA, 'Tenggat 49 jam lalu', '-49 hours');
+    $afterH3 = $task($courseA, 'Tenggat 73 jam lalu', '-73 hours');
+    $afterH4 = $task($courseA, 'Tenggat 97 jam lalu', '-97 hours');
+    db_exec("INSERT INTO progres_tugas (id_user, id_tugas, status, selesai_at)
+             VALUES (:user, :task, 'done', NOW())", ['user' => $alice, 'task' => $afterH3]);
+
+    $pending = notification_pending(['telegram', 'web', 'whatsapp']);
+    $new = array_values(array_filter($pending, fn ($item) => $item['kind'] === 'tugas_baru'));
+    check(count($new) === 10, 'Semua jenis tugas baru harus dikirim ke kanal aktif yang memilih berita.');
+    foreach ($created as $row) {
+        $copies = array_filter($new, fn ($item) => $item['source_id'] === $row['id_tugas']);
+        check($row['created_at'] !== null && count($copies) === 3
+            && array_unique(array_column($copies, 'id_user')) === [$alice],
+            'Tugas, praktikum, dan proyek harus dikirim di tiga kanal Alice.');
+    }
+    check(!in_array($legacy, array_column($new, 'source_id'), true), 'Tugas lama tidak boleh jadi tugas baru.');
+    $classBNotice = array_values(array_filter($new, fn ($item) => (int) $item['source_id'] === $classBTask));
+    check(count($classBNotice) === 1 && (int) $classBNotice[0]['id_user'] === $carol, 'Tugas baru harus tetap sekelas.');
+    $late = array_values(array_filter($pending, fn ($item) => $item['kind'] === 'terlambat'));
+    $lateIds = array_values(array_unique(array_column($late, 'source_id')));
+    sort($lateIds);
+    check($lateIds === [$afterH1, $afterH3], 'Pengingat terlambat hanya jatuh pada H+1 dan H+3.');
+    foreach ($late as $item) {
+        check((int) $item['id_user'] !== $carol && !((int) $item['id_user'] === $alice && (int) $item['source_id'] === $afterH3),
+            'Tugas terlambat hanya boleh dikirim ke anggota sekelas yang belum selesai.');
+        $message = notification_message($item);
+        check(str_contains($message['title'], 'Tugas belum selesai') && str_contains($message['body'], ' WIB')
+            && $message['path'] === 'app/pages/tugas.php', 'Pesan terlambat harus memuat tenggat dan membuka tugas.');
+    }
+    // Riwayat H+1 dengan tenggat yang sama tidak boleh menghalangi H+3.
+    $h3 = array_values(array_filter($late, fn ($item) => (int) $item['source_id'] === $afterH3))[0];
+    db_exec("INSERT INTO putu_bot.deliveries (id_user, kind, source_id, version, channel)
+             VALUES (:user, 'terlambat', :task, :version, :channel)",
+        ['user' => $h3['id_user'], 'task' => $afterH3, 'version' => substr($h3['version'], 0, -1) . '1', 'channel' => $h3['channel']]);
+    $sendTask = static function (array $item, array $message, int $ttl): void {
+        check($ttl > 0 && $message['path'] === 'app/pages/tugas.php', 'Notifikasi tugas harus layak dikirim dan membuka halaman tugas.');
+    };
+    check(notification_deliver(['telegram', 'web', 'whatsapp'], $sendTask) === count($pending)
+        && notification_deliver(['telegram', 'web', 'whatsapp'], $sendTask) === 0, 'Notifikasi tugas harus dideduplikasi per kanal.');
+
+    $muted = $task($courseA, 'Pengingat setelah ubah preferensi', '-25 hours');
+    telegram_preferences($alice, '24', false, true);
+    $next = notification_pending(['telegram']);
+    check(count($next) === 1 && (int) $next[0]['source_id'] === $muted && (int) $next[0]['id_user'] === $bob,
+        'Opt-out pengingat harus dihormati.');
+
+    echo "PASS: koneksi aman, token, preferensi, isolasi kelas, progres, deadline, tugas baru, H+1/H+3, pengumuman, retry, deduplikasi, pembatalan, /stop, dan RLS.\n";
 } finally {
     db()->rollBack();
 }

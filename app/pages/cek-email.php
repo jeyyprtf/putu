@@ -13,6 +13,10 @@ $title = 'Periksa Email';
 
 require_once __DIR__ . '/../bootstrap.php';
 
+if ($currentUser !== null) {
+    redirect(home_url_for($currentUser));
+}
+
 session_boot();
 
 $error = '';

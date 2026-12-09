@@ -54,17 +54,17 @@ function supabase_auth_request(
         $headers[] = 'Authorization: Bearer ' . $accessToken;
     }
 
-    curl_setopt_array($curl, [
+    $options = [
         CURLOPT_CUSTOMREQUEST => $method,
-        CURLOPT_POSTFIELDS => json_encode(
-            $payload,
-            JSON_THROW_ON_ERROR
-        ),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_TIMEOUT => 20,
-    ]);
+    ];
+    if ($method !== 'GET') {
+        $options[CURLOPT_POSTFIELDS] = json_encode($payload, JSON_THROW_ON_ERROR);
+    }
+    curl_setopt_array($curl, $options);
 
     try {
         $response = curl_exec($curl);

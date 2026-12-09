@@ -1,11 +1,10 @@
 (() => {
     const dialog = document.querySelector('#plus-dialog');
     const opener = document.querySelector('#plus-open');
-    if (!dialog || !opener) return;
 
-    const options = dialog.querySelector('#plus-options');
-    const confirm = dialog.querySelector('#plus-confirm');
-    const next = dialog.querySelector('#plus-continue');
+    const options = dialog?.querySelector('#plus-options');
+    const confirm = dialog?.querySelector('#plus-confirm');
+    const next = dialog?.querySelector('#plus-continue');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     function showOptions() {
@@ -29,51 +28,59 @@
         }
     }
 
-    opener.addEventListener('click', () => {
-        if (dialog.open) return;
-        showOptions();
-        dialog.querySelector('[name="plus-period"][value="6"]').checked = true;
-        dialog.showModal();
-        dialog.querySelector('#plus-title').focus();
-    });
+    if (dialog && opener) {
+        opener.addEventListener('click', () => {
+            if (dialog.open) return;
+            showOptions();
+            dialog.querySelector('[name="plus-period"][value="6"]').checked = true;
+            dialog.showModal();
+            dialog.querySelector('#plus-title').focus();
+        });
 
-    dialog.addEventListener('cancel', event => {
-        event.preventDefault();
-        closeDialog();
-    });
-    dialog.querySelector('form[method="dialog"]').addEventListener('submit', event => {
-        event.preventDefault();
-        closeDialog();
-    });
-    dialog.addEventListener('close', () => {
-        dialog.removeAttribute('data-closing');
-        opener.focus({ preventScroll: true });
-    });
+        dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            closeDialog();
+        });
+        dialog.querySelector('form[method="dialog"]').addEventListener('submit', event => {
+            event.preventDefault();
+            closeDialog();
+        });
+        dialog.addEventListener('close', () => {
+            dialog.removeAttribute('data-closing');
+            opener.focus({ preventScroll: true });
+        });
+    }
 
-    if (!confirm || !next) return;
+    if (confirm && next) {
+        next.addEventListener('click', () => {
+            const selected = options.querySelector('[name="plus-period"]:checked');
+            if (!selected) return;
+            confirm.elements.months.value = selected.value;
+            const total = confirm.querySelector('#plus-total');
+            total.textContent = selected.dataset.amount + ' untuk ' + selected.value + ' bulan';
+            options.hidden = true;
+            confirm.hidden = false;
+            total.focus();
+        });
+        confirm.querySelector('#plus-back').addEventListener('click', () => {
+            showOptions();
+            next.focus();
+        });
+    }
 
-    next.addEventListener('click', () => {
-        const selected = options.querySelector('[name="plus-period"]:checked');
-        if (!selected) return;
-        confirm.elements.months.value = selected.value;
-        const total = confirm.querySelector('#plus-total');
-        total.textContent = selected.dataset.amount + ' untuk ' + selected.value + ' bulan';
-        options.hidden = true;
-        confirm.hidden = false;
-        total.focus();
-    });
-    confirm.querySelector('#plus-back').addEventListener('click', () => {
-        showOptions();
-        next.focus();
-    });
     const history = document.querySelector('#midtrans-history');
     if (!history) return;
 
     const message = history.querySelector('#midtrans-message');
-    const checkoutMessage = confirm.querySelector('#plus-checkout-message');
+    const currentActions = history.querySelector('#midtrans-current-actions');
+    const currentCheck = history.querySelector('#midtrans-current-check');
+    const currentSwitch = currentActions.querySelector('[data-switch-order]');
+    const currentCancel = currentActions.querySelector('[data-cancel-order]');
+    const statusForm = history.querySelector('#midtrans-status-form');
+    const checkoutMessage = confirm?.querySelector('#plus-checkout-message');
 
     async function request(data) {
-        const response = await fetch(confirm.action, { method: 'POST', body: data });
+        const response = await fetch(statusForm.action, { method: 'POST', body: data });
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.id) {
             throw new Error(result.message || 'Sesi pembayaran tidak tersedia. Muat ulang halaman.');
@@ -81,38 +88,71 @@
         return result;
     }
 
-    async function getStatus(id) {
-        const data = new FormData(confirm);
-        data.set('aksi', 'midtrans_status');
+    async function orderAction(id, action = 'midtrans_status') {
+        const data = new FormData(statusForm);
         data.set('order_id', id);
+        data.set('aksi', action);
         return request(data);
     }
 
-    async function reconcile(id, retry = false) {
-        for (let attempt = 0; attempt < (retry ? 3 : 1); attempt++) {
-            if (attempt) await new Promise(resolve => setTimeout(resolve, 1500));
-            const order = await getStatus(id);
-            if (order.status === 'paid') {
-                message.textContent = 'Pembayaran terverifikasi. Putu Plus aktif!';
-                if (!reducedMotion.matches) {
-                    await message.animate([{ opacity: 0.45 }, { opacity: 1 }], 350).finished;
+    let inFlightOrder;
+    let cancelling = false;
+
+    function refreshPage(url) {
+        const target = new URL(url, location.href);
+        if (target.pathname === location.pathname && target.search === location.search) {
+            location.hash = target.hash;
+            location.reload();
+        } else {
+            location.replace(target);
+        }
+    }
+
+    async function reconcile(id, waitForSettlement = false) {
+        if (inFlightOrder || cancelling) return;
+        inFlightOrder = id;
+        currentCheck.dataset.checkOrder = id;
+        currentSwitch.dataset.switchOrder = id;
+        currentCancel.dataset.cancelOrder = id;
+        currentCheck.disabled = true;
+        const delays = waitForSettlement ? [0, 1500, 3000, 5000, 8000] : [0];
+        try {
+            for (const delay of delays) {
+                if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                if (cancelling) return;
+                let order;
+                try {
+                    order = await orderAction(id);
+                } catch (error) {
+                    currentActions.hidden = pendingOrder === id;
+                    message.textContent = error.message;
+                    continue;
                 }
-                const target = new URL(history.dataset.success, location.href);
-                if (target.pathname === location.pathname && target.search === location.search) {
-                    location.hash = target.hash;
-                    location.reload();
-                } else {
-                    location.assign(target);
+                if (cancelling) return;
+                if (order.status === 'paid') {
+                    currentActions.hidden = true;
+                    message.textContent = 'Pembayaran terverifikasi. Memuat masa aktif Plus…';
+                    refreshPage(history.dataset.success);
+                    return;
                 }
-                return;
+                if (!['creating', 'pending'].includes(order.status)) {
+                    currentActions.hidden = true;
+                    if (history.dataset.returnOrder || pendingOrder === id) refreshPage(history.dataset.finish);
+                    else message.textContent = order.label;
+                    return;
+                }
+                const expiry = order.deadline
+                    ? `${order.deadline_label} ${order.deadline}.`
+                    : 'Lihat batas waktu di Snap.';
+                const rowDeadline = history.querySelector(`[data-deadline-order="${id}"]`);
+                if (rowDeadline) rowDeadline.textContent = expiry;
+                currentActions.hidden = pendingOrder === id;
+                currentCancel.hidden = currentSwitch.hidden = order.status === 'creating';
+                message.textContent = rowDeadline ? 'Menunggu konfirmasi Midtrans.' : `Menunggu konfirmasi Midtrans. ${expiry}`;
             }
-            if (!['creating', 'pending'].includes(order.status) || !retry || attempt === 2) {
-                message.textContent = order.label;
-                const target = new URL(history.dataset.finish, location.href);
-                if (target.pathname === location.pathname && target.search === location.search) location.reload();
-                else location.assign(target);
-                return;
-            }
+        } finally {
+            inFlightOrder = undefined;
+            currentCheck.disabled = false;
         }
     }
 
@@ -124,24 +164,24 @@
     function pay(order) {
         if (!window.snap?.pay) throw new Error('Snap belum dimuat. Muat ulang halaman.');
         if (!order.token) throw new Error(order.label);
-        if (dialog.open) dialog.close();
+        if (dialog?.open) dialog.close();
         let handled = false;
-        const done = (retry, text) => {
+        const done = (text) => {
             if (handled) return;
             handled = true;
             showHistory();
             message.textContent = text;
-            reconcile(order.id, retry).catch(error => { message.textContent = error.message; });
+            reconcile(order.id, true);
         };
         window.snap.pay(order.token, {
-            onSuccess: () => done(true, 'Memverifikasi pembayaran…'),
-            onPending: () => done(false, 'Memeriksa pembayaran…'),
-            onError: () => done(false, 'Pembayaran belum selesai. Memeriksa status…'),
-            onClose: () => done(false, 'Popup ditutup. Memeriksa status…'),
+            onSuccess: () => done('Memverifikasi pembayaran…'),
+            onPending: () => done('Memeriksa pembayaran…'),
+            onError: () => done('Pembayaran belum selesai. Memeriksa status…'),
+            onClose: () => done('Popup ditutup. Memeriksa status…'),
         });
     }
 
-    confirm.addEventListener('submit', async event => {
+    confirm?.addEventListener('submit', async event => {
         event.preventDefault();
         const button = event.submitter || confirm.querySelector('[type="submit"]');
         if (button.disabled) return;
@@ -149,7 +189,9 @@
         checkoutMessage.hidden = false;
         checkoutMessage.textContent = 'Menyiapkan pembayaran…';
         try {
-            pay(await request(new FormData(confirm)));
+            const order = await request(new FormData(confirm));
+            if (order.status === 'paid') refreshPage(history.dataset.success);
+            else pay(order);
             checkoutMessage.hidden = true;
         } catch (error) {
             checkoutMessage.textContent = error.message;
@@ -159,15 +201,46 @@
     });
 
     history.addEventListener('click', async event => {
-        const button = event.target.closest('[data-pay-order], [data-check-order]');
-        if (!button || button.disabled) return;
+        const button = event.target.closest('[data-pay-order], [data-check-order], [data-cancel-order], [data-switch-order]');
+        if (!button || button.disabled || cancelling) return;
+        const cancelId = button.dataset.cancelOrder || button.dataset.switchOrder;
+        if (cancelId) {
+            const switchMethod = Boolean(button.dataset.switchOrder);
+            const prompt = switchMethod
+                ? 'Batalkan pembayaran ini dan pilih metode lain?'
+                : 'Batalkan transaksi ini? Kode pembayaran lama tidak dapat digunakan lagi.';
+            if (!window.confirm(prompt)) return;
+            cancelling = true;
+            button.disabled = true;
+            message.textContent = 'Membatalkan transaksi…';
+            try {
+                const order = await orderAction(cancelId, 'midtrans_cancel');
+                if (order.status === 'paid') {
+                    refreshPage(history.dataset.success);
+                } else if (['cancelled', 'expired'].includes(order.status)) {
+                    const target = new URL(history.dataset.finish, location.href);
+                    target.searchParams.set('paket', switchMethod ? 'ganti-metode' : 'batal');
+                    if (switchMethod) target.searchParams.set('periode', order.months);
+                    refreshPage(target);
+                } else {
+                    message.textContent = order.label;
+                }
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                cancelling = false;
+                button.disabled = false;
+            }
+            return;
+        }
         button.disabled = true;
         message.textContent = 'Memeriksa pembayaran…';
         try {
             if (button.dataset.payOrder) {
-                const order = await getStatus(button.dataset.payOrder);
+                const order = await orderAction(button.dataset.payOrder);
                 if (order.token) pay(order);
-                else await reconcile(order.id);
+                else if (order.status === 'paid') refreshPage(history.dataset.success);
+                else message.textContent = order.label;
             } else {
                 await reconcile(button.dataset.checkOrder);
             }
@@ -178,8 +251,17 @@
         }
     });
 
-    if (/^PUTU-SB-[a-f0-9]{32}$/.test(history.dataset.returnOrder)) {
+    const returnOrder = history.dataset.returnOrder;
+    const pendingOrder = history.querySelector('[data-deadline-order]')?.dataset.deadlineOrder;
+    const restartMonths = history.dataset.restartMonths;
+    if (opener && confirm && ['1', '6'].includes(restartMonths)) {
+        opener.click();
+        options.querySelector(`[name="plus-period"][value="${restartMonths}"]`).checked = true;
+    }
+    if (/^PUTU-SB-[a-f0-9]{32}$/.test(returnOrder)) {
         message.textContent = 'Memverifikasi pembayaran…';
-        reconcile(history.dataset.returnOrder, true).catch(error => { message.textContent = error.message; });
+        reconcile(returnOrder, true);
+    } else if (pendingOrder) {
+        reconcile(pendingOrder);
     }
 })();

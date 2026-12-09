@@ -64,26 +64,69 @@ check($late["status"] === "paid", "Late pending changed paid status.");
 check(payment_start($class, $owner, 1, str_repeat("a", 32), $create)["status"] === "paid" && $creates === 1, "Replay bought another package.");
 $until = fn () => db_one("SELECT plus_until FROM kelas WHERE id_kelas = :class", ["class" => $class])["plus_until"];
 check($until() === $trialPlusMonth, "Must preserve trial and extend exactly once.");
+try {
+    payment_start($class, $owner, 6, str_repeat("f", 32), $create);
+    throw new RuntimeException("Premature renewal was accepted.");
+} catch (DomainException) {
+}
+check($creates === 1, "Premature renewal contacted the payment provider.");
+db_exec("UPDATE kelas SET trial_until = NOW() - INTERVAL '1 day', plus_until = NOW() + INTERVAL '6 days' WHERE id_kelas = :class", ["class" => $class]);
+$beforeRenewal = $until();
 $semester = payment_start($class, $owner, 6, str_repeat("c", 32), $create);
 check((int) $semester["amount"] === 204000, "Incorrect semester total.");
 $capture = array_replace($remote, ["order_id" => $semester["order_id"], "gross_amount" => "204000.00",
     "transaction_id" => "fixture-cc", "transaction_status" => "capture", "fraud_status" => "challenge"]);
 check(payment_refresh($semester, fn () => $capture)["status"] === "pending", "Fraud challenge activated Plus.");
-check($until() === $trialPlusMonth, "Unverified capture changed Plus.");
+check($until() === $beforeRenewal, "Unverified capture changed Plus.");
 $renewal = db_one("SELECT plus_until + INTERVAL '6 months' AS until FROM kelas WHERE id_kelas = :class", ["class" => $class])["until"];
+$settled = payment_refresh($semester, fn () => array_replace($capture, ["fraud_status" => "accept"]));
+check($settled["status"] === "paid", "Renewal must be marked paid after verification.");
 payment_refresh($semester, fn () => array_replace($capture, ["fraud_status" => "accept"]));
 check($until() === $renewal, "Renewal did not preserve active Plus.");
 check(payment_refresh($semester, fn () => array_replace($capture, ["transaction_status" => "refund"]))["status"] === "refunded"
     && $until() === $renewal, "Refund must be recorded for review.");
 
+db_exec("UPDATE kelas SET plus_until = NOW() + INTERVAL '1 day' WHERE id_kelas = :class", ["class" => $class]);
+$beforeFailure = $until();
 foreach (["deny" => "denied", "cancel" => "cancelled", "expire" => "expired"] as $remoteStatus => $expected) {
     $attempt = payment_start($class, $owner, 1, bin2hex(random_bytes(16)), $create);
     $failed = payment_refresh($attempt, fn () => array_replace($remote, ["order_id" => $attempt["order_id"], "transaction_status" => $remoteStatus]));
-    check($failed["status"] === $expected && $failed["snap_token"] === null && $until() === $renewal, "Incorrect terminal state.");
+    check($failed["status"] === $expected && $failed["snap_token"] === null && $until() === $beforeFailure, "Incorrect terminal state.");
 }
+$initial = payment_start($class, $owner, 1, bin2hex(random_bytes(16)), $create);
+check(payment_deadline($initial)?->getTimestamp() === strtotime($initial["expires_at"]), "Show Snap page expiry before choosing a method.");
+try {
+    payment_cancel($initial, fn () => null, static fn () => throw new DomainException("Missing cancellation permission"));
+    throw new RuntimeException("Provider rejection should not mark an order cancelled.");
+} catch (DomainException) {
+    check(payment_find($initial["order_id"], $class)["status"] === "pending", "Provider rejection changed pending status.");
+}
+$closed = payment_cancel($initial, fn () => null, function (array $order): ?array {
+    check($order["provider_id"] === null && $order["snap_token"] === "fixture-token", "Cancel an uncharged payment through the Snap session.");
+    return null;
+});
+check($closed["status"] === "cancelled" && $closed["snap_token"] === null, "Confirmed Snap cancellation did not clear token.");
+
+$pendingOrder = payment_start($class, $owner, 1, bin2hex(random_bytes(16)), $create);
+check($pendingOrder["order_id"] !== $closed["order_id"], "Changing methods must create a fresh order.");
+$pendingStatus = array_replace($remote, [
+    "order_id" => $pendingOrder["order_id"], "transaction_status" => "pending",
+    "expiry_time" => "2030-02-04 15:30:00",
+]);
+$methodOrder = payment_refresh($pendingOrder, fn () => $pendingStatus);
+check(payment_deadline($methodOrder)?->format(DATE_ATOM) === "2030-02-04T15:30:00+07:00", "Use the method expiry sent by Midtrans.");
+$closedMethod = payment_cancel($methodOrder, fn () => $pendingStatus, function (array $order) use ($pendingStatus): array {
+    check($order["provider_id"] !== null, "Cancel an issued payment through the transaction API.");
+    return array_replace($pendingStatus, ["transaction_status" => "cancel"]);
+});
+check($closedMethod["status"] === "cancelled" && $closedMethod["snap_token"] === null
+    && $until() === $beforeFailure, "Confirmed cancellation must leave Plus unchanged.");
+
 $past = payment_start($class, $owner, 1, bin2hex(random_bytes(16)), $create);
 db_exec("UPDATE kelas SET trial_until = NOW() - INTERVAL '2 months', plus_until = NOW() - INTERVAL '1 day' WHERE id_kelas = :class", ["class" => $class]);
-payment_refresh($past, fn () => array_replace($remote, ["order_id" => $past["order_id"]]));
+$paid = payment_cancel($past, fn () => array_replace($remote, ["order_id" => $past["order_id"]]),
+    static fn () => throw new RuntimeException("Never send cancellation for a settled order."));
+check($paid["status"] === "paid", "Settlement received during cancellation must still grant Plus.");
 check(strtotime($until()) >= strtotime("+1 month") - 2, "Expired Plus renewal must start from now.");
 check(db_one("SELECT plus_until FROM kelas WHERE id_kelas = :class", ["class" => $classB])["plus_until"] === null, "Other class received Plus.");
 check((int) db()->query("SELECT COUNT(*) FROM putu_bot.class_payments WHERE payment_method = 'midtrans_sandbox'")->fetchColumn() === 3,

@@ -19,10 +19,23 @@
         <section id="midtrans-history" class="mt-4 text-sm"
             data-finish="<?= e(url('pengaturan', ['paket' => 'midtrans']) . '#detail-paket') ?>"
             data-success="<?= e(url('pengaturan', ['paket' => 'aktif']) . '#paket') ?>"
+            data-restart-months="<?= ($_GET['paket'] ?? '') === 'ganti-metode' && in_array($_GET['periode'] ?? '', ['1', '6'], true) ? e($_GET['periode']) : '' ?>"
             data-return-order="<?= ($_GET['paket'] ?? '') === 'midtrans' && is_string($_GET['putu_order'] ?? null) ? e($_GET['putu_order']) : '' ?>">
+            <form id="midtrans-status-form" method="post" action="<?= e(url('pengaturan')) ?>" hidden>
+                <?= csrf_field() ?>
+                <input type="hidden" name="aksi" value="midtrans_status">
+            </form>
             <h3 class="font-semibold">Transaksi Midtrans Sandbox</h3>
             <p class="mt-1">Simulasi pembayaran · <?= $user['plus_active'] ? 'Plus aktif sampai ' . e($packageUntil->format('d/m/Y H:i') . ' WIB') : 'Plus belum aktif' ?>.</p>
             <p id="midtrans-message" role="status" tabindex="-1" class="mt-2"></p>
+            <?php if (in_array($_GET['paket'] ?? '', ['batal', 'ganti-metode'], true)): ?>
+                <p class="mt-2 text-sm">Cek riwayat transaksi sebelum memulai pembayaran baru.</p>
+            <?php endif; ?>
+            <div id="midtrans-current-actions" class="mt-2 flex flex-wrap gap-2" hidden>
+                <button type="button" id="midtrans-current-check" class="<?= e($settingSecondary) ?>">Cek status pembayaran</button>
+                <button type="button" class="<?= e($settingSecondary) ?>" data-switch-order="">Ganti metode</button>
+                <button type="button" class="<?= e($settingSecondary) ?>" data-cancel-order="">Batalkan transaksi</button>
+            </div>
             <?php if (!$paymentOrders): ?><p class="mt-2">Belum ada transaksi.</p><?php endif; ?>
             <ul class="space-y-3">
                 <?php foreach ($paymentOrders as $order): ?>
@@ -31,9 +44,20 @@
                         <p><?= e(payment_label($order['status'])) ?><?= $order['provider_method'] ? ' · ' . e(str_replace('_', ' ', $order['provider_method'])) : '' ?></p>
                         <p class="break-all text-xs"><?= e($order['order_id']) ?> · <?= e($order['created']) ?> WIB</p>
                         <?php if (in_array($order['status'], ['creating', 'pending'], true)): ?>
+                            <?php $deadline = payment_deadline($order); ?>
+                            <p data-deadline-order="<?= e($order['order_id']) ?>" class="mt-1 text-xs">
+                                <?php if ($deadline !== null): ?>
+                                    <?= $order['provider_id'] === null ? 'Pilih metode sebelum' : 'Bayar sebelum' ?>
+                                    <?= e($deadline->format('d/m/Y H:i') . ' WIB') ?>
+                                <?php else: ?>
+                                    Lihat batas waktu di Snap.
+                                <?php endif; ?>
+                            </p>
                             <div class="mt-2 flex flex-wrap gap-2">
                                 <?php if ($order['status'] === 'pending'): ?>
                                     <button type="button" class="<?= e($settingSecondary) ?>" data-pay-order="<?= e($order['order_id']) ?>">Lanjutkan pembayaran</button>
+                                    <button type="button" class="<?= e($settingSecondary) ?>" data-switch-order="<?= e($order['order_id']) ?>">Ganti metode</button>
+                                    <button type="button" class="<?= e($settingSecondary) ?>" data-cancel-order="<?= e($order['order_id']) ?>">Batalkan transaksi</button>
                                 <?php endif; ?>
                                 <button type="button" class="<?= e($settingSecondary) ?>" data-check-order="<?= e($order['order_id']) ?>">Cek status</button>
                             </div>
@@ -84,6 +108,7 @@
 
 </details>
 
+<?php if ($renewalAvailable): ?>
 <dialog id="plus-dialog" aria-labelledby="plus-title"
     class="overflow-y-auto rounded-t-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl sm:rounded-3xl sm:p-8 dark:border-stone-700 dark:bg-[#1c1c18] dark:text-stone-100">
     <div aria-hidden="true" class="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-stone-400/50 sm:hidden"></div>
@@ -138,7 +163,7 @@
             </fieldset>
             <?php if ($canBuyPlus): ?>
                 <button type="button" id="plus-continue" class="mt-3 min-h-11 w-full rounded-full bg-[#84CC00] px-4 text-sm font-bold text-stone-950 hover:bg-lime-400">
-                    <?= $user['plus_active'] ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus' ?>
+                    <?= e($plusAction) ?>
                 </button>
             <?php endif; ?>
         </div>
@@ -169,6 +194,7 @@
         </div>
     </div>
 </dialog>
+<?php endif; ?>
 <?php if ($sandboxCheckout): ?>
 <script defer src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="<?= e(env('MIDTRANS_SANDBOX_CLIENT_KEY')) ?>"></script>
 <?php endif; ?>

@@ -2,6 +2,16 @@
 
 const PUTU_PLUS_PRICES = [1 => 39000, 6 => 204000];
 
+const PUTU_PLUS_RENEWAL_DAYS = 7;
+
+function paket_renewal_available(?string $plusUntil, ?DateTimeImmutable $now = null): bool
+{
+    $now ??= new DateTimeImmutable();
+    return $plusUntil === null
+        || (new DateTimeImmutable($plusUntil))->getTimestamp()
+            <= $now->getTimestamp() + PUTU_PLUS_RENEWAL_DAYS * 86400;
+}
+
 function paket_rupiah(int $amount): string
 {
     return 'Rp' . number_format($amount, 0, ',', '.');
@@ -43,7 +53,7 @@ function paket_demo_upgrade(int $kelas, int $owner, int $months, string $nonce):
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $row = db_one("SELECT k.owner_id FROM kelas k JOIN users u
+        $row = db_one("SELECT k.owner_id, k.plus_until FROM kelas k JOIN users u
             ON u.id_user = k.owner_id AND u.id_kelas = k.id_kelas AND u.role = 'admin'
             WHERE k.id_kelas = :kelas AND k.closed_at IS NULL FOR UPDATE OF k", ['kelas' => $kelas]);
         if ($row === null || (int) $row['owner_id'] !== $owner) {
@@ -55,6 +65,9 @@ function paket_demo_upgrade(int $kelas, int $owner, int $months, string $nonce):
             ['reference' => 'DEMO-' . $kelas . '-' . $nonce, 'kelas' => $kelas, 'months' => $months,
                 'amount' => PUTU_PLUS_PRICES[$months], 'owner' => $owner]);
         if ($inserted === 1) {
+            if (!paket_renewal_available($row['plus_until'])) {
+                throw new DomainException('Perpanjangan Plus tersedia mulai H-7 sebelum masa aktif berakhir.');
+            }
             db_exec("UPDATE kelas SET plus_until = ((GREATEST(plus_until, CURRENT_TIMESTAMP) AT TIME ZONE 'Asia/Jakarta')
                 + make_interval(months => :months)) AT TIME ZONE 'Asia/Jakarta' WHERE id_kelas = :kelas",
                 ['months' => $months, 'kelas' => $kelas]);

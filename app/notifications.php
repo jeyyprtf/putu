@@ -42,6 +42,27 @@ function notification_pending(array $channels, ?array $previous = null): array
               AND t.deadline > CURRENT_TIMESTAMP
               AND t.deadline <= CURRENT_TIMESTAMP + r.reminder_hours * INTERVAL '1 hour'
             UNION ALL
+            SELECT r.*, 'tugas_baru', t.id_tugas, '',
+                   t.judul_tugas, m.nama_matkul, t.deadline, NULL, t.created_at
+            FROM recipients r
+            JOIN public.mata_kuliah m ON m.id_kelas = r.id_kelas
+            JOIN public.tugas t USING (id_matkul)
+            WHERE r.news_enabled AND t.aktif = TRUE AND t.created_at >= r.connected
+            UNION ALL
+            SELECT r.*, 'terlambat', t.id_tugas,
+                   to_char(t.deadline AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US') || '/' || day_offset::text,
+                   t.judul_tugas, m.nama_matkul, t.deadline, NULL,
+                   t.deadline + day_offset * INTERVAL '24 hours'
+            FROM recipients r
+            JOIN public.mata_kuliah m ON m.id_kelas = r.id_kelas
+            JOIN public.tugas t USING (id_matkul)
+            LEFT JOIN public.progres_tugas p ON p.id_user = r.id_user AND p.id_tugas = t.id_tugas
+            CROSS JOIN (VALUES (1), (3)) AS days(day_offset)
+            WHERE r.reminders_enabled AND t.aktif = TRUE AND COALESCE(p.status, 'todo') <> 'done'
+              AND t.deadline <= CURRENT_TIMESTAMP - day_offset * INTERVAL '24 hours'
+              AND t.deadline > CURRENT_TIMESTAMP - (day_offset + 1) * INTERVAL '24 hours'
+              AND r.connected <= t.deadline + day_offset * INTERVAL '24 hours'
+            UNION ALL
             SELECT r.*, 'pengumuman', p.id_pengumuman, '', p.judul, NULL, NULL, p.isi_pengumuman, p.created_at
             FROM recipients r
             JOIN public.v_pengumuman_status_arsip p ON p.id_kelas = r.id_kelas
@@ -81,10 +102,21 @@ function notification_message(array $item): array
         ];
     }
 
-    $intro = notification_style_intro($item);
+    $intro = in_array($item['kind'], ['tugas_baru', 'terlambat'], true) ? '' : notification_style_intro($item);
     $prefix = $intro === '' ? '' : $intro . "\n\n";
     $emoji = $item['emoji_enabled'] ?? true;
     $subject = notification_excerpt($item['title'], $web ? 70 : 200);
+    if (in_array($item['kind'], ['tugas_baru', 'terlambat'], true)) {
+        $deadline = (new DateTimeImmutable($item['deadline']))->setTimezone($timezone)->format('d-m-Y H:i');
+        $course = notification_excerpt($item['course'], $web ? 60 : 150);
+        $label = $item['kind'] === 'tugas_baru' ? 'Tugas baru' : 'Tugas belum selesai';
+        return [
+            'title' => $web ? "PUTU · {$label}" : ($emoji ? '📚 ' : '') . "PUTU · {$label}",
+            'body' => "{$subject}\n{$course}\nDeadline {$deadline} WIB",
+            'path' => 'app/pages/tugas.php',
+            'action' => 'Buka tugas di PUTU',
+        ];
+    }
     if ($item['kind'] === 'deadline') {
         $deadline = (new DateTimeImmutable($item['deadline']))->setTimezone($timezone)->format('d-m-Y H:i');
         $course = notification_excerpt($item['course'], $web ? 60 : 150);

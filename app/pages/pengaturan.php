@@ -11,11 +11,14 @@ require_once __DIR__ . '/../profil.php';
 require_once __DIR__ . '/../payment-orders.php';
 
 $user = require_login(allowExpiredWrites: true);
+header('Cache-Control: private, no-store');
 $isOwner = (int) $user['owner_id'] === (int) $user['id_user'] && $user['role'] === 'admin';
 $demoBilling = env('PUTU_DEMO_BILLING', '0') === '1';
 $sandboxCheckout = $isOwner && midtrans_ready();
-$canBuyPlus = $sandboxCheckout || ($isOwner && $demoBilling && !midtrans_enabled());
-if (is_post() && in_array(post_str('aksi'), ['midtrans_start', 'midtrans_status'], true)) {
+$renewalAvailable = paket_renewal_available($user['plus_until']);
+$canBuyPlus = $renewalAvailable && ($sandboxCheckout || ($isOwner && $demoBilling && !midtrans_enabled()));
+$plusAction = $user['plus_until'] !== null ? 'Perpanjang putu. Plus' : 'Dapatkan putu. Plus';
+if (is_post() && in_array(post_str('aksi'), ['midtrans_start', 'midtrans_status', 'midtrans_cancel'], true)) {
     require __DIR__ . '/../actions/midtrans-checkout.php';
     return;
 }
@@ -69,7 +72,7 @@ $paymentHistory = $isOwner ? db_all("SELECT months, amount, payment_method,
         TO_CHAR(confirmed_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS confirmed
     FROM putu_bot.class_payments WHERE id_kelas = :class ORDER BY confirmed_at DESC, reference DESC LIMIT 5",
     ['class' => $user['id_kelas']]) : [];
-$paymentOrders = $sandboxCheckout ? db_all("SELECT order_id, months, amount, status, provider_method,
+$paymentOrders = $sandboxCheckout ? db_all("SELECT order_id, months, amount, status, provider_method, provider_id, expires_at, payment_expires_at,
         TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI') AS created
     FROM putu_bot.payment_orders WHERE id_kelas = :class
     ORDER BY (status IN ('creating', 'pending')) DESC, created_at DESC LIMIT 10", ['class' => $user['id_kelas']]) : [];
@@ -383,19 +386,19 @@ try {
                                    value="<?= e((int) $telegram['reminder_hours']) ?>"
                                    aria-describedby="reminder-hours-hint" class="<?= e($settingField) ?>">
                             <p id="reminder-hours-hint" class="mt-2 text-xs leading-6 text-[#57534E] dark:text-stone-400">
-                                1–168 jam, berlaku untuk semua tugasmu. Contoh: 24 untuk sehari sebelumnya. Satu pengingat per tugas; jika deadline berubah, pengingat dapat dikirim lagi.
+                                1–168 jam, berlaku untuk semua tugasmu. Contoh: 24 untuk sehari sebelumnya. Pengingat sebelum deadline dikirim sekali per tugas dan bisa dijadwalkan ulang saat deadline berubah.
                             </p>
                         </div>
 
                         <label class="flex min-h-11 items-center gap-3 text-sm">
                             <input name="reminders_enabled" type="checkbox" value="1"
                                    <?= $telegram['reminders_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
-                            Aktifkan pengingat deadline
+                            Ingatkan sebelum deadline serta H+1 dan H+3 jika tugas belum selesai
                         </label>
                         <label class="flex min-h-11 items-center gap-3 text-sm">
                             <input name="news_enabled" type="checkbox" value="1"
                                    <?= $telegram['news_enabled'] ? 'checked' : '' ?> class="size-4 accent-lime-500">
-                            Kirim pengumuman kelas ke kanal yang terhubung
+                            Kirim pengumuman kelas dan tugas baru ke kanal yang terhubung
                         </label>
                         <button type="submit" class="<?= e($settingButton) ?> disabled:opacity-50" <?= !$user['class_active'] ? 'disabled' : '' ?>>Simpan notifikasi</button>
                     </form>

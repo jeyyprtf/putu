@@ -68,6 +68,8 @@ Saldo default adalah 2.000 kredit per kelas per bulan kalender WIB. 1 kredit = 1
 
 ### Deploy dan notifikasi
 
+Pada database yang sudah terpasang, jalankan [migrasi notifikasi tugas](docs/TASK_NOTIFICATIONS.sql) sebelum memperbarui kode dan memulai ulang worker. Tugas baru mengikuti pilihan notifikasi pengumuman. Tugas yang belum ditandai selesai mengikuti pilihan pengingat pada 24 dan 72 jam setelah deadline, masing-masing dengan jendela pengiriman 24 jam.
+
 - Gunakan HTTPS dan server web dengan PHP-FPM. Jadikan `public/` document root dan teruskan request ke `public/index.php` dengan path, query string, metode, dan status HTTPS asli. Router melayani halaman dan aset yang terdaftar. Lihat [panduan frontend](docs/FRONTEND.md) untuk rute.
 - Sesuaikan `APP_URL`, kedua callback Auth, **Site URL**, dan **Redirect URLs** ke domain deployment. Gunakan environment proses PHP atau `app/config/database.local.php` jika dibutuhkan. Urutan konfigurasi adalah environment proses → config PHP lokal → `.env`. Jika config PHP lokal berisi nilai, isi semua konfigurasi lokal di sana atau di environment proses.
 - Untuk notifikasi, atur bot Telegram dan/atau gateway Node. Web Push dan WhatsApp memakai gateway, sedangkan worker PHP menjalankan pengingat dan pengumuman. Simpan direktori state notifikasi di volume privat yang persisten. Ikuti [panduan notifikasi](docs/NOTIFICATIONS.md) untuk menyalakan worker, Web Push, dan pairing WhatsApp.

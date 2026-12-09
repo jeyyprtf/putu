@@ -26,7 +26,7 @@ function payment_start(int $class, int $owner, int $months, string $nonce, ?call
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $locked = db_one("SELECT k.owner_id FROM kelas k JOIN users u
+        $locked = db_one("SELECT k.owner_id, k.plus_until FROM kelas k JOIN users u
             ON u.id_user = k.owner_id AND u.id_kelas = k.id_kelas AND u.role = 'admin'
             WHERE k.id_kelas = :class AND k.closed_at IS NULL FOR UPDATE OF k", ["class" => $class]);
         if ((int) ($locked["owner_id"] ?? 0) !== $owner || $locked === null) {
@@ -36,6 +36,9 @@ function payment_start(int $class, int $owner, int $months, string $nonce, ?call
             WHERE id_kelas = :class AND status IN ('creating', 'pending')", ["class" => $class]);
         $new = $order === null;
         if ($new) {
+            if (!paket_renewal_available($locked["plus_until"])) {
+                throw new DomainException("Perpanjangan Plus tersedia mulai H-7 sebelum masa aktif berakhir.");
+            }
             $order = db_one("INSERT INTO putu_bot.payment_orders (order_id, id_kelas, purchased_by, months, amount, expires_at)
                 VALUES (:id, :class, :owner, :months, :amount, NOW() + INTERVAL '60 minutes') RETURNING *",
                 ["id" => $id, "class" => $class, "owner" => $owner, "months" => $months, "amount" => PUTU_PLUS_PRICES[$months]]);
@@ -64,6 +67,26 @@ function payment_start(int $class, int $owner, int $months, string $nonce, ?call
     return $order;
 }
 
+function payment_cancel(array $order, ?callable $fetch = null, ?callable $cancel = null): array
+{
+    $current = payment_refresh($order, $fetch);
+    if (!in_array($current["status"], ["creating", "pending"], true)) {
+        return $current;
+    }
+
+    $cancelled = ($cancel ?? "midtrans_cancel_order")($current);
+    if ($cancelled !== null) {
+        return payment_refresh($current, static fn () => $cancelled);
+    }
+
+    // Midtrans sudah menutup sesi Snap. Jangan menimpa transaksi yang berubah saat panggilan API.
+    return db_one("UPDATE putu_bot.payment_orders
+        SET status = 'cancelled', snap_token = NULL, updated_at = NOW()
+        WHERE order_id = :id AND provider_id IS NULL AND status IN ('creating', 'pending')
+        RETURNING *", ["id" => $current["order_id"]])
+        ?? payment_find($current["order_id"], (int) $current["id_kelas"]);
+}
+
 function payment_refresh(array $order, ?callable $fetch = null): array
 {
     $id = $order["order_id"];
@@ -84,7 +107,7 @@ function payment_refresh(array $order, ?callable $fetch = null): array
         throw new RuntimeException("Midtrans transaction details do not match.");
     }
 
-    $next = match ($status["transaction_status"]) {
+    $next = match (strtolower((string) $status["transaction_status"])) {
         "settlement" => "paid",
         "capture" => match ($status["fraud_status"] ?? null) {
             "accept" => "paid",
@@ -122,17 +145,32 @@ function payment_refresh(array $order, ?callable $fetch = null): array
             }
         }
         $method = $status["payment_type"] ?? "";
+        $expiry = null;
+        if (is_string($status["expiry_time"] ?? null)) {
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $status["expiry_time"], new DateTimeZone('Asia/Jakarta'));
+            if ($date !== false && $date->format('Y-m-d H:i:s') === $status["expiry_time"]) {
+                $expiry = $date->format(DATE_ATOM);
+            }
+        }
         $updated = db_one("UPDATE putu_bot.payment_orders SET status = :status,
             snap_token = CASE WHEN :keep_token = 'pending' THEN snap_token ELSE NULL END,
-            provider_id = :provider, provider_method = :method, updated_at = NOW()
+            provider_id = :provider, provider_method = :method,
+            payment_expires_at = COALESCE(CAST(:expiry AS timestamptz), payment_expires_at),
+            updated_at = NOW()
             WHERE order_id = :id RETURNING *", ["id" => $id, "status" => $next, "keep_token" => $next,
-            "provider" => $providerId, "method" => is_string($method) ? substr($method, 0, 50) : ""]);
+            "provider" => $providerId, "expiry" => $expiry, "method" => is_string($method) ? substr($method, 0, 50) : ""]);
         $pdo->commit();
         return $updated;
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
+}
+
+function payment_deadline(array $order): ?DateTimeImmutable
+{
+    $deadline = $order["provider_id"] === null ? $order["expires_at"] : $order["payment_expires_at"];
+    return $deadline === null ? null : (new DateTimeImmutable($deadline))->setTimezone(new DateTimeZone("Asia/Jakarta"));
 }
 
 function payment_label(string $status): string

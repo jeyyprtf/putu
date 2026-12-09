@@ -1,37 +1,140 @@
 
 <?php
-/**
- * Halaman callback verifikasi email Supabase Auth.
- *
- * Alur:
- * 1. Pengguna mengklik link konfirmasi bawaan Supabase.
- * 2. Supabase memverifikasi email.
- * 3. Supabase mengarahkan pengguna ke halaman ini.
- * 4. JavaScript memvalidasi sesi ke Supabase Auth.
- *
- * Tidak membuat session PHP dan tidak mengubah public.users.
- */
-
+// Supabase memverifikasi tautan. PUTU memeriksa token sebelum membuka sesi.
 $page = 'verifikasi-email';
 $title = 'Verifikasi Email';
 
 require_once __DIR__ . '/../bootstrap.php';
 
-$supabaseUrl = rtrim(
-    (string) env('SUPABASE_URL', ''),
-    '/'
-);
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
 
-$supabaseKey = (string) env(
-    'SUPABASE_PUBLISHABLE_KEY',
-    ''
-);
+if ($currentUser !== null && !is_post()) {
+    redirect(home_url_for($currentUser));
+}
+
+if (is_post()) {
+    header('Content-Type: application/json; charset=utf-8');
+    $token = post_str('access_token');
+    if (!csrf_verify() || $token === '' || strlen($token) > 8192) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Sesi verifikasi tidak valid.']);
+        return;
+    }
+    if ($currentUser !== null) {
+        echo json_encode(['redirect' => home_url_for($currentUser)]);
+        return;
+    }
+    try {
+        $result = supabase_auth_request('user', [], 'GET', $token);
+        $user = $result['data'];
+        if ($result['status'] !== 200 || empty($user['id']) || empty($user['email_confirmed_at'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Email belum dapat diverifikasi.']);
+            return;
+        }
+        // Ikat login otomatis ke email yang didaftarkan di sesi browser ini.
+        $pendingEmail = $_SESSION['email_verifikasi_pendaftaran'] ?? '';
+        $verifiedEmail = strtolower(trim((string) ($user['email'] ?? '')));
+        if (!is_string($pendingEmail) || $pendingEmail === '' || $pendingEmail !== $verifiedEmail) {
+            echo json_encode(['verified' => true]);
+            return;
+        }
+
+        login_user(supabase_auth_sync_profile($user));
+        unset($_SESSION['email_verifikasi_pendaftaran']);
+        echo json_encode(['redirect' => home_url_for(current_user())]);
+    } catch (Throwable $e) {
+        error_log('[verifikasi-email] Gagal memvalidasi sesi.');
+        http_response_code(503);
+        echo json_encode(['error' => 'Verifikasi belum dapat dipastikan.']);
+    }
+    return;
+}
+
+header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <script>
+    (function () {
+        const params = new URLSearchParams(
+            window.location.hash.substring(1)
+        );
+
+        const accessToken = params.get('access_token');
+
+        const error = params.get('error')
+            || params.get('error_description');
+
+        // Hapus token dari URL browser secepat mungkin.
+        history.replaceState(
+            null,
+            '',
+            window.location.pathname + window.location.search
+        );
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            const title = document.getElementById('verify-title');
+            const message = document.getElementById('verify-message');
+            const icon = document.getElementById('verify-icon');
+
+            function updateStatus(heading, description, symbol) {
+                title.textContent = heading;
+                message.textContent = description;
+                icon.textContent = symbol;
+            }
+
+            if (error) {
+                updateStatus(
+                    'Verifikasi gagal',
+                    'Link konfirmasi tidak valid atau sudah kedaluwarsa. Silakan meminta link verifikasi baru.',
+                    '!'
+                );
+                return;
+            }
+
+            if (!accessToken) {
+                updateStatus(
+                    'Link verifikasi tidak ditemukan',
+                    'Silakan buka halaman ini melalui link konfirmasi yang dikirim ke email kamu.',
+                    '✉'
+                );
+                return;
+            }
+
+            try {
+                const form = new URLSearchParams();
+                form.set('_csrf', <?= json_encode(csrf_token()) ?>);
+                form.set('access_token', accessToken);
+                const response = await fetch(<?= json_encode(url('verifikasi-email')) ?>, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: form,
+                    cache: 'no-store',
+                    referrerPolicy: 'no-referrer'
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error('Validasi sesi gagal');
+                }
+                if (result.redirect) {
+                    window.location.replace(result.redirect);
+                } else if (result.verified) {
+                    updateStatus('Email sudah terverifikasi', 'Masuk ke PUTU untuk melanjutkan.', '✓');
+                }
+            } catch (err) {
+                updateStatus(
+                    'Verifikasi belum dapat dipastikan',
+                    'Kami tidak dapat memeriksa hasil verifikasi. Silakan periksa status akun atau coba lagi nanti.',
+                    '!'
+                );
+            }
+        });
+    })();
+    </script>
     <?php require __DIR__ . '/../components/head.php'; ?>
-    <meta name="referrer" content="no-referrer">
 </head>
 
 <body class="min-h-dvh bg-stone-950 font-sans text-stone-100 antialiased">
@@ -71,7 +174,7 @@ $supabaseKey = (string) env(
                 href="<?= e(url('login')) ?>"
                 class="mt-8 inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-500 px-6 text-sm font-semibold text-stone-950 transition-colors hover:bg-lime-400"
             >
-                Kembali ke Login
+                Masuk ke PUTU
             </a>
 
             <p class="mt-6 text-xs leading-6 text-stone-500">
@@ -81,115 +184,6 @@ $supabaseKey = (string) env(
         </div>
 
     </main>
-
-    <script>
-    (async function () {
-        const title = document.getElementById('verify-title');
-        const message = document.getElementById('verify-message');
-        const icon = document.getElementById('verify-icon');
-
-        const supabaseUrl = <?= json_encode(
-            $supabaseUrl,
-            JSON_HEX_TAG | JSON_HEX_AMP |
-            JSON_HEX_APOS | JSON_HEX_QUOT
-        ) ?>;
-
-        const supabaseKey = <?= json_encode(
-            $supabaseKey,
-            JSON_HEX_TAG | JSON_HEX_AMP |
-            JSON_HEX_APOS | JSON_HEX_QUOT
-        ) ?>;
-
-        const params = new URLSearchParams(
-            window.location.hash.substring(1)
-        );
-
-        const accessToken = params.get('access_token');
-
-        const error = params.get('error')
-            || params.get('error_description');
-
-        // Hapus token dari URL browser secepat mungkin.
-        history.replaceState(
-            null,
-            '',
-            window.location.pathname + window.location.search
-        );
-
-        function updateStatus(heading, description, symbol) {
-            title.textContent = heading;
-            message.textContent = description;
-            icon.textContent = symbol;
-        }
-
-        if (error) {
-            updateStatus(
-                'Verifikasi gagal',
-                'Link konfirmasi tidak valid atau sudah kedaluwarsa. Silakan meminta link verifikasi baru.',
-                '!'
-            );
-            return;
-        }
-
-        if (!accessToken) {
-            updateStatus(
-                'Link verifikasi tidak ditemukan',
-                'Silakan buka halaman ini melalui link konfirmasi yang dikirim ke email kamu.',
-                '✉'
-            );
-            return;
-        }
-
-        if (!supabaseUrl || !supabaseKey) {
-            updateStatus(
-                'Konfigurasi belum lengkap',
-                'Layanan verifikasi sedang tidak tersedia. Silakan coba lagi nanti.',
-                '!'
-            );
-            return;
-        }
-
-        try {
-            const response = await fetch(
-                supabaseUrl + '/auth/v1/user',
-                {
-                    method: 'GET',
-                    headers: {
-                        'apikey': supabaseKey,
-                        'Authorization': 'Bearer ' + accessToken
-                    },
-                    cache: 'no-store',
-                    referrerPolicy: 'no-referrer'
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Validasi sesi gagal');
-            }
-
-            const user = await response.json();
-
-            if (!user.id || !user.email_confirmed_at) {
-                throw new Error('Email belum terkonfirmasi');
-            }
-
-            updateStatus(
-                'Email berhasil diverifikasi!',
-                'Alamat email kamu telah berhasil dikonfirmasi oleh Supabase Auth.',
-                '✓'
-            );
-
-            title.classList.add('text-lime-300');
-
-        } catch (err) {
-            updateStatus(
-                'Verifikasi belum dapat dipastikan',
-                'Kami tidak dapat memeriksa hasil verifikasi. Silakan periksa status akun atau coba lagi nanti.',
-                '!'
-            );
-        }
-    })();
-    </script>
 
 </body>
 </html>

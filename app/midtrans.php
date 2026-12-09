@@ -17,7 +17,7 @@ function midtrans_ready(): bool
         && (bool) filter_var(env("APP_URL", ""), FILTER_VALIDATE_URL);
 }
 
-function midtrans_request(string $url, ?array $payload = null, array $headers = []): array
+function midtrans_request(string $url, ?array $payload = null, array $headers = [], bool $post = false): array
 {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -30,6 +30,9 @@ function midtrans_request(string $url, ?array $payload = null, array $headers = 
     ]);
     if ($payload !== null) {
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
+    } elseif ($post) {
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, '');
     }
     $body = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
@@ -50,11 +53,6 @@ function midtrans_create(array $order): string
         "gopay" => ["enable_callback" => true, "callback_url" => $finish],
         "shopeepay" => ["callback_url" => $finish],
         "page_expiry" => ["unit" => "minute", "duration" => 60],
-        "expiry" => [
-            "start_time" => (new DateTimeImmutable($order["created_at"]))->format("Y-m-d H:i:s O"),
-            "unit" => "minute",
-            "duration" => 60,
-        ],
     ], ["X-Override-Notification: " . $base . MIDTRANS_WEBHOOK]);
     if ($code >= 200 && $code < 300 && is_string($data["token"] ?? null) && $data["token"] !== "") {
         return $data["token"];
@@ -78,6 +76,34 @@ function midtrans_status(string $id): ?array
         throw new RuntimeException("Midtrans status unavailable.");
     }
     return $data;
+}
+
+/** null berarti sesi Snap dibatalkan sebelum transaksi pembayaran dibuat. */
+function midtrans_cancel_order(array $order): ?array
+{
+    $snapOnly = $order["provider_id"] === null;
+    if ($snapOnly && empty($order["snap_token"])) {
+        throw new DomainException("Checkout masih disiapkan. Cek status sebelum membatalkan.");
+    }
+    $url = $snapOnly
+        ? "https://app.sandbox.midtrans.com/snap/v1/transactions/" . rawurlencode($order["snap_token"]) . "/cancel"
+        : "https://api.sandbox.midtrans.com/v2/" . rawurlencode($order["order_id"]) . "/cancel";
+    [$code, $data] = midtrans_request($url, post: true);
+    if ($code === 403 || (string) ($data["status_code"] ?? "") === "403") {
+        throw new DomainException("Pembatalan belum diizinkan oleh Midtrans.");
+    }
+    if ($snapOnly && ($data["error_messages"] ?? null) === ["token already canceled"]) {
+        return null;
+    }
+    if ($code >= 200 && $code < 300) {
+        if ($snapOnly && !empty($data["canceled_at"])) {
+            return null;
+        }
+        if (!$snapOnly && (string) ($data["status_code"] ?? "") === "200" && ($data["transaction_status"] ?? null) === "cancel") {
+            return $data;
+        }
+    }
+    throw new DomainException("Midtrans belum mengonfirmasi pembatalan. Cek status transaksi sebelum mencoba lagi.");
 }
 
 function midtrans_signature_valid(array $data, string $key): bool

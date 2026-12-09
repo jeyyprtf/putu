@@ -22,13 +22,21 @@ try {
             echo json_encode(["message" => "Transaksi tidak ditemukan."]);
             return;
         }
-        $order = payment_refresh($order);
+        if (post_str("aksi") === "midtrans_cancel" && in_array($order["status"], ["creating", "pending"], true)) {
+            $order = payment_cancel($order);
+        } elseif (post_str("aksi") === "midtrans_status" && $order["status"] !== "paid") {
+            $order = payment_refresh($order);
+        }
     }
+    $deadline = payment_deadline($order);
     echo json_encode([
         "id" => $order["order_id"],
         "status" => $order["status"],
         "label" => payment_label($order["status"]),
         "token" => $order["snap_token"],
+        "deadline_label" => $order["provider_id"] === null ? "Pilih metode sebelum" : "Bayar sebelum",
+        "deadline" => $deadline ? $deadline->format("d/m/Y H:i") . " WIB" : null,
+        "months" => (int) $order["months"],
     ], JSON_THROW_ON_ERROR);
 } catch (DomainException $e) {
     http_response_code(409);
