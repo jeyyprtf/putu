@@ -281,3 +281,54 @@ expect(pai_preferences($member)['preset'] === 'formal' && pai_identity('telegram
 expect(pai_wallet($class, pai_period())['used'] === 1340, 'Clear charged AI credits');
 
 echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and WhatsApp PAI, sessions and token credits.\n";
+
+putenv('PAI_MONTHLY_TOKENS=2000000');
+$resetCooldown = static fn() => db_exec("UPDATE putu_bot.pai_usage SET created_at = CURRENT_TIMESTAMP - INTERVAL '2 minutes'");
+$resetCooldown();
+putenv('PAI_NATIVE_TOOLS=1');
+expect(str_contains($chat('17', 'Apa yang masih perlu kukerjakan?') ?? '', 'Ini tugas yang tersisa.')
+    && pai_wallet($class, pai_period())['used'] === 1510, 'Native tool response or debit failed');
+putenv('PAI_NATIVE_TOOLS=0');
+$personalTask = static fn(int $user, string $name): int => (int) db_one(
+    'INSERT INTO tugas_pribadi (id_user, judul) VALUES (:user, :name) RETURNING id_tugas_pribadi',
+    compact('user', 'name'))['id_tugas_pribadi'];
+$poster = $personalTask($member, 'Poster');
+$report = $personalTask($member, 'Laporan');
+$personalTask($owner, 'Rahasia');
+$personalTask($other, 'Pribadi kelas B');
+$personalStatus = static fn(int $id) => db_one('SELECT status FROM tugas_pribadi WHERE id_tugas_pribadi = :id', compact('id'))['status'];
+$resetCooldown();
+$list = $chat('18', 'list tugas pribadi');
+expect(str_contains($list, 'Poster') && str_contains($list, 'Laporan') && str_contains($list, 'Tanpa tenggat')
+    && !str_contains($list, 'Rahasia') && !str_contains($list, 'kelas B'), 'Private task list scope');
+$preview = $chat('19', 'semua sudah selesai tandai semua sudah selesai');
+expect(str_contains($preview, 'Poster') && str_contains($preview, 'Laporan') && $personalStatus($poster) === 'todo', 'Bulk preview');
+expect(str_contains($chat('20', 'konfirmasi statis'), 'Belum disimpan') && $personalStatus($report) === 'todo', 'Typo must not confirm');
+expect(str_contains($chat('21', 'konfirmasi status'), 'sudah diperbarui') && $personalStatus($poster) === 'done'
+    && $personalStatus($report) === 'done' && $progressOf($poster) === null, 'Batch, retry or colliding IDs failed');
+expect(str_contains($chat('22', 'uabh status selesai di tugas Posterr menjadi sedang dikerjakan'), 'Poster'), 'Typo not resolved');
+expect(str_contains($chat('23', 'konfirmasi status'), 'sudah diperbarui') && $personalStatus($poster) === 'doing', 'Typo target not saved');
+expect(str_contains($chat('24', 'tandai tugas pribadi Rahasia selesai'), 'tidak ditemukan'), 'Owner private task accessible');
+expect(str_contains($chat('25', 'tandai tugas pribadi Poster selesai'), 'konfirmasi'), 'Personal preview missing');
+db_exec("UPDATE tugas_pribadi SET status='todo' WHERE id_tugas_pribadi=:id", ['id' => $poster]);
+expect(str_contains($chat('26', 'konfirmasi status'), 'berubah') && $personalStatus($poster) === 'todo', 'Stale preview saved');
+$resetCooldown();
+$personalTask($member, 'Jurnal');
+$chat('27', 'list tugas pribadi');
+expect(str_contains($chat('28', 'yang kedua udah selesai'), 'konfirmasi status'), 'Missing ordinal preview');
+$chat('29', 'batal');
+expect(str_contains($chat('30', 'konfirmasi status'), 'Tidak ada perubahan'), 'Cancellation ignored');
+echo "PASS: native tool exchange, private tasks, typo, batch and stale previews.\n";
+
+$batchClass = fixtureTask($class, $owner, 'Proyek Akhir', '1 day');
+$preview = $chat('31', 'tandai tugas pribadi Poster selesai dan tugas Proyek Akhir selesai');
+expect(str_contains($preview, 'Pribadi') && str_contains($preview, 'Basis Data'), 'Mixed preview missing');
+db_exec('UPDATE tugas SET aktif = false WHERE id_tugas = :id', ['id' => $batchClass]);
+expect(str_contains($chat('32', 'konfirmasi status'), 'tidak tersedia') && $personalStatus($poster) === 'todo',
+    'Partial personal update survived a stale class task');
+expect(tugas_set_arsip($member, $class, $done, true), 'Archive fixture failed');
+$resetCooldown();
+$archive = $chat('33', 'tugas apa yang diarsipkan?');
+expect(str_contains($archive, 'Tugas sudah selesai') && !str_contains($archive, 'TES DL H-7'), 'Archive confused with completed tasks');
+expect(str_contains($chat('34', 'tandai semua selesai'), 'tidak ditemukan'), 'Archived task entered preview');
+echo "PASS: mixed batch rollback and archive visibility.\n";

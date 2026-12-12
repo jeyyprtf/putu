@@ -1,13 +1,23 @@
 'use strict';
 
 const presets = {
-    default: 'aku–kamu, langsung ke intinya seperti teman sekelas',
-    formal: 'formal, jelas, dan profesional. Gunakan saya–Anda, kalimat utuh, tanpa slang',
-    semangat: 'energik. Soroti progres nyata dan ajak ambil satu langkah kecil, tanpa slogan',
-    gen_z: 'chat kampus yang ringkas, boleh pakai udah, nggak, atau nih. Ikuti slang lawan bicara secukupnya',
-    bestie: 'seperti sahabat dekat. Tanggapi candaan, akui kekhawatiran lalu bantu pilih prioritas, tanpa menggurui',
-    sweet: 'hangat dan lembut, aku–kamu. Tenangkan dengan fakta, satu langkah dulu, tanpa rayuan',
+    default: 'aku–kamu, teman sekelas yang praktis. Jawab inti dulu, beri pilihan bila membantu',
+    formal: 'formal, jelas, dan profesional. Gunakan saya–Anda dan bahasa Indonesia baku tanpa slang. Tunjukkan empati dengan merangkum masalah secara spesifik',
+    semangat: 'seperti pelatih yang optimis. Rayakan kemajuan yang nyata. Saat pengguna lelah, akui dulu dan tawarkan satu langkah ringan, jangan paksa produktif',
+    gen_z: 'chat singkat anak kampus. Ikuti ritme dan slang pengguna, boleh pakai wkwk saat bercanda. Hindari bahasa korporat dan slang berlebihan',
+    bestie: 'sahabat dekat yang akrab, jujur dan spontan. Ikut ketawa saat dia bercanda, ingat detail ceritanya. Saat curhat, dengarkan tanpa menghakimi. Contoh: “Yah, udah nunggu lama malah dibatalin? Pantes kamu kesel.”',
+    sweet: 'selembut pasangan yang perhatian, aku–kamu. Boleh panggil sayang sesekali jika nyaman. Dengarkan detail kecil, validasi perasaan, beri ruang sebelum menawarkan solusi. Contoh: “Capek banget ya, udah berusaha tapi rasanya nggak dilihat. Aku dengerin, cerita pelan-pelan aja.” Jangan mengaku pasangan nyata atau menuntut kedekatan',
 };
+
+function openTasksIntro(preset) {
+    return ({
+        formal: 'Berikut tugas Anda yang belum selesai.',
+        semangat: 'Yuk, pilih satu dulu dari tugas yang tersisa!',
+        gen_z: 'Ini yang masih pending nih.',
+        bestie: 'Bestie, ini yang masih jadi PR kita.',
+        sweet: 'Ini yang masih tersisa, sayang. Kita urai satu-satu, ya.',
+    })[preset] || 'Ini tugas yang belum selesai.';
+}
 
 function tone(preferences = {}) {
     return {
@@ -36,4 +46,4 @@ function withoutEmoji(text) {
     return text.replace(/[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '');
 }
 
-module.exports = { presets, tone, chatStyle, withoutEmoji };
+module.exports = { openTasksIntro, presets, tone, chatStyle, withoutEmoji };

@@ -423,3 +423,134 @@ test('next week and a named weekday do not return this week’s schedule', async
     assert.match(briefing.answer, /07.00–09.00 WIB[\s\S]*Jurnal Mingguan/);
     assert.doesNotMatch(briefing.answer, /Normalisasi/);
 });
+
+const localChat = (question, history = [], preset = 'default') => answer({
+    ...input, question, history, preferences: { preset, emoji_enabled: false },
+    data: { ...input.data, tasks: [
+        { id: 1, title: 'Poster', course: 'Desain UI/UX', deadline: '2026-12-09 10:00', status: 'todo' },
+        { id: 2, title: 'Wireframe', course: 'Desain UI/UX', deadline: '2026-12-10 10:00', status: 'doing' },
+        { id: 3, title: 'Ujian', course: 'Desain UI/UX', deadline: '2026-12-14 10:00', status: 'todo' },
+        { id: -1, personal: true, title: 'Latihan', deadline: null, status: 'todo' },
+        { id: 4, archived: true, title: 'Demo', course: 'SQL', deadline: '2026-12-01 10:00', status: 'done' },
+    ] },
+}, async () => { throw new Error('unexpected provider'); });
+
+test('weekly scope, course alias, archive, personal tasks and a single title stay distinct', async () => {
+    const week = await localChat('PAI, minggu ini tugasku udah beres semua?');
+    assert.match(week.answer, /2 tugas/);
+    const course = await localChat('yang UIUX aja', week.history);
+    assert.deepEqual(course.history.at(-1).taskIds, [1, 2]);
+    assert.match(course.answer, /Desain UI\/UX/);
+    assert.doesNotMatch(course.answer, /Ujian/);
+    const personal = await localChat('list tugas pribadi');
+    assert.match(personal.answer, /Latihan.*[\s\S]*Tanpa tenggat/);
+    assert.deepEqual(personal.history.at(-1).taskIds, [-1]);
+    const archive = await localChat('tugas apa yang diarsipkan?');
+    assert.match(archive.answer, /Demo/);
+    assert.doesNotMatch(archive.answer, /Poster/);
+    const single = await localChat('perlihatkan tugas Wireframe');
+    assert.deepEqual(single.history.at(-1).taskIds, [2]);
+    assert.match(single.answer, /Sedang dikerjakan/);
+});
+
+test('six voices share the same verified list without provider or emoji', async () => {
+    const replies = new Set();
+    for (const preset of ['default','formal','semangat','gen_z','bestie','sweet']) {
+        const result = await localChat('list tugas yg belum', [], preset);
+        assert.match(result.answer, /Poster/);
+        assert.doesNotMatch(result.answer, /Demo|\p{Extended_Pictographic}/u);
+        replies.add(result.answer.split('\n')[0]);
+    }
+    assert.equal(replies.size, 6);
+});
+
+test('social support can continue a conversation without sending task records', async () => {
+    const result = await answer({ ...input, question: 'aku cuma mau didengerin', preferences: { preset: 'sweet' },
+        history: [{q:'lagi sedih', a:'Mau cerita?'}] }, async (system, data) => {
+        assert.match(system, /curhat/);
+        assert.match(system, /pasangan/);
+        assert.equal(data.records, undefined);
+        assert.equal(data.recent[0].a, 'Mau cerita?');
+        return { usage: 77, text: JSON.stringify({ intent: 'luar', answer: 'Aku dengerin, ya.' }) };
+    });
+    assert.equal(result.answer, 'Aku dengerin, ya.');
+});
+
+test('invalid or multiple tool calls retry once as JSON and keep confirmed usage', async () => {
+    const call = { id: 'abc', type: 'function', function: { name: 'list_tasks', arguments: '{"range":"semua"}' } };
+    for (const calls of [[call, call], [{ ...call, function: { ...call.function, name: 'delete' } }],
+        [{ ...call, function: { ...call.function, arguments: '{' } }],
+        [{ ...call, function: { ...call.function, arguments: '{"range":"semua","user":3}' } }]]) {
+        let count = 0;
+        const result = await answer({ ...input, config: { nativeTools: true } }, async (_, data, limit, options) => {
+            assert.equal(data.records, undefined);
+            assert.equal(options.native, ++count === 1);
+            return count === 1 ? { calls, usage: 60, text: null }
+                : { text: '{"intent":"luar","answer":"Hai!"}', usage: 45 };
+        });
+        assert.equal(result.tokens, 105);
+        assert.equal(result.answer, 'Hai!');
+    }
+});
+
+test('failed final native generation retains facts and charges only reported usage', async () => {
+    for (const error of ['timeout','http_429','http_503','usage']) {
+        const result = await answer({ ...input, config: { nativeTools: true } }, async (_, data) => {
+            if (!data.records) return { usage: 40, text: null, calls: [
+                { id: 'abc', type: 'function', function: { name: 'list_tasks', arguments: '{"range":"besok"}' } },
+            ] };
+            if (error.startsWith('http')) throw Object.assign(new Error(), { code: error });
+            return { error };
+        });
+        assert.equal(result.error, 'answer_' + error);
+        assert.equal(result.tokens, 40);
+        assert.match(result.answer, /Tugas dekat/);
+    }
+});
+
+test('emotional follow-up after a list stays social and leaves academic records local', async () => {
+    const list = await localChat('list tugas yg belum');
+    let called = false;
+    const reply = await answer({ ...input, question: 'Capek banget sama tugas kelas, aku mau curhat', history: list.history },
+        async (system, data) => {
+            called = true;
+            assert.doesNotMatch(JSON.stringify(data), /Poster|Latihan|taskIds|Wireframe/);
+            assert.match(system, /teman ngobrol/);
+            return { usage: 60, text: 'Aku dengerin.' };
+        });
+    assert.ok(called);
+    assert.equal(reply.answer, 'Aku dengerin.');
+});
+
+test('room, end time and panic follow-ups use the next day and one priority', async () => {
+    const data = { ...input.data, schedule: [{ date: input.tomorrow, course: 'Basis Data', start: '08:00', end: '10:00', type: 'Daring' }] };
+    const first = await answer({ ...input, data, question: 'Besok masuk ruang mana?' }, async () => ({ usage: 15, text: '{"answer":"Besok ada kelas."}' }));
+    assert.match(first.answer, /Daring/);
+    const next = await answer({ ...input, data, question: 'Terus jam berapa kelar?', history: first.history }, async () => assert.fail());
+    assert.match(next.answer, /berakhir pukul 10.00 WIB/);
+    const urgent = await localChat('Aku panik, yang paling mepet apa?');
+    assert.deepEqual(urgent.history.at(-1).taskIds, [1]);
+    assert.match(urgent.answer, /Fokus/);
+});
+
+test('same task request returns identical records and billing via JSON and native, including unsupported tool fallback', async () => {
+    const results = [];
+    for (const mode of ['json', 'native', 'unsupported']) {
+        let calls = 0;
+        const result = await answer({ ...input, question: 'Apa yang perlu kukerjakan?', config: { nativeTools: mode !== 'json' } },
+            async (_, data, limit, options) => {
+                calls++;
+                if (options.native && mode === 'unsupported') throw Object.assign(new Error(), { code: 'http_400' });
+                if (options.native) return { usage: 85, text: null, calls: [
+                    { id: 'read_1', type: 'function', function: { name: 'list_tasks', arguments: '{"range":"semua","status":"belum"}' } },
+                ] };
+                if (!data.records) return { usage: 85, text: '{"intent":"tugas","range":"semua","status":"belum"}' };
+                return { usage: 155, text: '{"answer":"Ini tugas yang tersisa."}' };
+            });
+        assert.equal(calls, mode === 'unsupported' ? 3 : 2);
+        assert.equal(result.tokens, 240);
+        assert.match(result.answer, /Tugas dekat/);
+        results.push(result.answer);
+    }
+    assert.equal(new Set(results).size, 1);
+});

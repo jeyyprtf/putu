@@ -63,6 +63,8 @@ Untuk database yang sudah terpasang, jalankan [migrasi arsip](docs/ARSIP.sql) ji
 
 Untuk mengaktifkan PAI, isi `PAI_ENABLED=1`, `PAI_BASE_URL` (URL API termasuk awalan seperti `/v1`), `PAI_API_KEY`, `PAI_MODEL`, dan bila perlu `PAI_NODE_BIN` (path Node 22.12+ yang dapat dijalankan worker). PAI menerima pertanyaan teks di chat pribadi yang sudah ditautkan. Pertanyaan dan konteks kelas yang diperlukan dikirim ke JuanRouter. Riwayat sesi kanal disimpan sampai 72 jam sejak jawaban terakhir dan worker notifikasi membersihkan sesi kedaluwarsa secara berkala.
 
+Lihat [panduan chat putuAI](docs/PAI_CHAT.md) untuk tugas pribadi, arsip, konfirmasi progres, dan pengujian tool native. Database lama memerlukan [migrasi tugas pribadi](docs/TUGAS_PRIBADI.sql) untuk menampilkan tugas pribadi.
+
 Kirim `/clear` di chat pribadi Telegram atau WhatsApp untuk menghapus konteks PAI dan membatalkan konfirmasi progres yang tertunda di kanal tersebut. Pesan yang terlihat di aplikasi chat tetap ada.
 
 Anggota Plus bisa mengatur preset, sapaan, panjang jawaban, emoji, dan gaya pengingat di **Profil & pengaturan → Gaya PAI**. Preferensi disimpan per akun dan berlaku di Telegram serta WhatsApp. Pengingat memakai variasi bawaan sesuai gaya dan kedekatan tenggat, tanpa panggilan model saat pengiriman.

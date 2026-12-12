@@ -2,11 +2,11 @@
 
 const PAI_PRESETS = [
     'default' => 'Default · Ramah dan langsung',
-    'formal' => 'Formal · Rapi dan profesional',
+    'formal' => 'Profesional · Baku dan terstruktur',
     'semangat' => 'Semangat · Ekspresif dan suportif',
     'gen_z' => 'Gen Z · Santai dan ringan',
-    'bestie' => 'Bestie · Akrab dan suportif',
-    'sweet' => 'Sweet · Hangat dan lembut',
+    'bestie' => 'Bestie · Sahabat dekat yang blak-blakan',
+    'sweet' => 'Sweet · Penuh kasih dan siap mendengarkan',
 ];
 
 function pai_preferences(int $userId): array

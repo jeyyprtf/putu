@@ -92,27 +92,6 @@ function pai_identity(string $channel, string $chat, string $sender): ?array
 
 function pai_data(int $class, int $user, DateTimeImmutable $now): array
 {
-    $params = ['class' => $class, 'user' => $user];
-    $assignedTasks = "FROM tugas t JOIN mata_kuliah m USING (id_matkul)
-        LEFT JOIN progres_tugas p ON p.id_tugas = t.id_tugas AND p.id_user = :user
-        WHERE m.id_kelas = :class AND t.aktif";
-    $taskFields = "SELECT t.id_tugas AS id, LEFT(t.judul_tugas, 80) AS title, LEFT(m.nama_matkul, 60) AS course,
-            to_char(t.deadline AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS deadline,
-            COALESCE(p.status, 'todo') AS status ";
-    $taskParams = $params + ['now' => $now->format(DATE_ATOM)];
-    $openUpcoming = db_all($taskFields . $assignedTasks . " AND COALESCE(p.status, 'todo') <> 'done'
-        AND t.deadline >= :now ORDER BY t.deadline, t.id_tugas LIMIT 30", $taskParams);
-    $openOverdue = db_all($taskFields . $assignedTasks . " AND COALESCE(p.status, 'todo') <> 'done'
-        AND t.deadline < :now ORDER BY t.deadline DESC, t.id_tugas LIMIT 30", $taskParams);
-    $completedTasks = db_all($taskFields . $assignedTasks . " AND p.status = 'done' AND p.diarsipkan_at IS NULL
-        ORDER BY t.deadline DESC, t.id_tugas DESC LIMIT 15", $params);
-    $progressRows = db_all("SELECT LEFT(m.nama_matkul, 60) AS course, COUNT(*) AS total, COUNT(*) FILTER (WHERE p.status = 'done') AS done,
-        COUNT(*) FILTER (WHERE p.status = 'doing') AS doing,
-        COUNT(*) FILTER (WHERE COALESCE(p.status, 'todo') <> 'done' AND t.deadline < :now) AS overdue "
-        . $assignedTasks . " GROUP BY GROUPING SETS ((), (LEFT(m.nama_matkul, 60)))
-        ORDER BY course NULLS FIRST LIMIT 81", $taskParams);
-    $progress = array_shift($progressRows);
-    unset($progress['course']);
     $schedule = [];
     $first = $now->modify('monday this week')->setTime(0, 0);
     for ($week = 0; $week < 2; $week++) {
@@ -128,10 +107,8 @@ function pai_data(int $class, int $user, DateTimeImmutable $now): array
         }
     }
 
-    return [
-        'tasks' => array_map(static fn(array $task): array => ['id' => (int) $task['id']] + $task,
-            [...$openUpcoming, ...$openOverdue, ...$completedTasks]), 'progress' => $progress,
-        'progressByCourse' => $progressRows, 'schedule' => $schedule,
+    return pai_task_data($class, $user, $now) + [
+        'schedule' => $schedule,
         'announcements' => db_all("SELECT LEFT(judul, 75) AS title, LEFT(isi_pengumuman, 200) AS body,
              TO_CHAR(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date
              FROM v_pengumuman_status_arsip WHERE id_kelas = :class AND arsip_at IS NULL ORDER BY created_at DESC LIMIT 10", ['class' => $class]),
@@ -150,7 +127,7 @@ function pai_run_node(array $input): array
         fclose($pipes[0]);
         // Allow one classification retry before the WhatsApp adapter time limit.
         stream_set_timeout($pipes[1], 21);
-        $output = stream_get_contents($pipes[1], 40000);
+        $output = stream_get_contents($pipes[1], 120000);
         $timeout = stream_get_meta_data($pipes[1])['timed_out'];
         fclose($pipes[1]);
         if ($timeout) proc_terminate($proc, 9);
@@ -178,7 +155,8 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     if ($question === '') return null;
     if (mb_strlen($question) > 700 || strlen($question) > 2800) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
     $isProgressCommand = pai_progress_command($question);
-    $config = ['base' => env('PAI_BASE_URL'), 'model' => env('PAI_MODEL'), 'key' => env('PAI_API_KEY')];
+    $config = ['base' => env('PAI_BASE_URL'), 'model' => env('PAI_MODEL'), 'key' => env('PAI_API_KEY'),
+        'nativeTools' => env('PAI_NATIVE_TOOLS', '0') === '1'];
     if (!$clear && !$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
 
     $class = (int) $identity['id_kelas'];
@@ -246,6 +224,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     $result = ['answer' => null, 'tokens' => 0, 'usageUnknown' => false];
     try {
         if (!$isProgressCommand) {
+            foreach ($history as $index => $_) unset($history[$index]['pendingProgress']);
             $data = pai_data($class, $user, $now);
             if (pai_identity($channel, $chat, $sender) === $identity) {
                 $result['usageUnknown'] = true;
@@ -292,7 +271,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
 
         $eligible = pai_identity($channel, $chat, $sender) === $identity;
         if ($eligible && $isProgressCommand) {
-            $action = pai_progress_action($question, $history, $class, $user, $now);
+            $action = pai_progress_action($question, $history, $class, $user, $now, pai_preferences($user)['preset']);
             $reply = $action['answer'];
             $result['history'] = $action['history'];
             $result['summary'] = $session['summary'] ?? '';

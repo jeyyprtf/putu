@@ -10,6 +10,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
 let reminderCalls = 0;
+let nativeCalls = 0;
 let rejectReminder = false;
 
 if (!process.env.DB_NAME?.endsWith('_test')) throw new Error('Use a database ending in _test');
@@ -26,7 +27,25 @@ const server = http.createServer(async (req, res) => {
         assert.doesNotMatch(raw, /TASK OUTSIDE CLASS|personal@example.test/);
         const data = JSON.parse(request.messages[1].content);
         let message;
-        if (Object.hasOwn(data, 'tone')) {
+        if (request.tools) {
+            assert.equal(data.question, 'Apa yang masih perlu kukerjakan?');
+            assert.equal(data.records, undefined);
+            assert.ok(request.tools.some(t => t.function.name === 'list_tasks'));
+            nativeCalls++;
+            res.writeHead(200);
+            res.end(JSON.stringify({ usage: { total_tokens: 85 }, choices: [{ message: { content: null,
+                tool_calls: [{ id: 'read_1', type: 'function', function: { name: 'list_tasks', arguments: '{"range":"semua","status":"belum"}' } }],
+            } }] }));
+            return;
+        } else if (request.messages.at(-1).role === 'tool') {
+            const tool = request.messages.at(-1);
+            assert.equal(tool.tool_call_id, 'read_1');
+            assert.equal(request.messages.at(-2).tool_calls[0].id, tool.tool_call_id);
+            const tasks = JSON.parse(tool.content).records.tasks;
+            assert.ok(tasks.length && tasks.every(t => !Object.hasOwn(t, 'id') && t.status !== 'done'));
+            nativeCalls++;
+            message = { answer: 'Ini tugas yang tersisa.' };
+        } else if (Object.hasOwn(data, 'tone')) {
             assert.deepEqual(Object.keys(data), ['tone']);
             reminderCalls++;
             if (rejectReminder) {
@@ -68,10 +87,11 @@ const spawnPhp = async (file, env) => {
 
 server.listen(0, '127.0.0.1', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'putu-reminder-provider-'));
-    const env = { ...process.env, PAI_ENABLED: '1', PAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1',
+    const env = { ...process.env, PAI_ENABLED: '1', PAI_NATIVE_TOOLS: '0', PAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1',
         PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture-deepseek', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
     try {
         assert.equal(await spawnPhp('tests/pai.php', env), 0);
+        assert.equal(nativeCalls, 2);
         assert.equal(await spawnPhp('bin/pai-reminder-copy.php', env), 0);
         const path = join(directory, 'pai-reminder-copy.json');
         const pack = readFileSync(path);

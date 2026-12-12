@@ -27,12 +27,12 @@ const NOTIFICATION_VARIANTS = [
         'news' => ['Ada info baru nih dari kelas.', 'Heads up, kabar kelas baru aja masuk.'],
     ],
     'bestie' => [
-        'deadline' => ['Aku ingetin tugas ini dulu, ya.', 'Coba cek tugas yang satu ini kalau sempat, ya.'],
+        'deadline' => ['Bestie, tugas yang ini udah kamu cek belum?', 'Coba cek tugas yang satu ini kalau sempat, ya.'],
         'urgent' => ['Tenggatnya udah dekat. Aku ingetin biar nggak kelewat.', 'Dikit lagi nih waktunya. Cek tugasnya dulu, yuk.'],
         'news' => ['Aku bawain kabar terbaru dari kelasmu.', 'Ada pengumuman buat kelasmu, nih.'],
     ],
     'sweet' => [
-        'deadline' => ['Kalau ada waktu, yuk cek tugas ini pelan-pelan.', 'Aku titip pengingat kecil buat tugasmu, ya.'],
+        'deadline' => ['Kalau ada waktu, yuk cek tugas ini pelan-pelan.', 'Sayang, aku ingetin tugasmu dulu, ya.'],
         'urgent' => ['Tenggatnya sebentar lagi. Yuk, fokus ke bagian yang tersisa.', 'Aku ingetin pelan-pelan, batas pengumpulannya sudah dekat.'],
         'news' => ['Ada satu kabar dari kelas yang bisa kamu baca saat senggang.', 'Ini kabar baru dari kelasmu. Boleh dicek sebentar, ya.'],
     ],
