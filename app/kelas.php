@@ -89,3 +89,27 @@ function kelas_gabung(int $idUser, string $kode): bool
         throw $e;
     }
 }
+
+/** Ganti kode hanya jika admin masih di kelas ini dan kode belum berubah. */
+function kelas_regenerasi_kode(int $idUser, int $idKelas, string $lama): bool
+{
+    for ($i = 0; $i < 5; $i++) {
+        $baru = kelas_kode_baru();
+        if ($baru === $lama) continue;
+
+        try {
+            return db_exec(
+                "UPDATE kelas AS k SET kode_gabung = :baru
+                 WHERE k.id_kelas = :kelas AND k.kode_gabung = :lama
+                   AND k.closed_at IS NULL
+                   AND COALESCE(k.plus_until, k.trial_until) + INTERVAL '168 hours' > CURRENT_TIMESTAMP
+                   AND EXISTS (SELECT 1 FROM users u WHERE u.id_user = :uid
+                               AND u.id_kelas = k.id_kelas AND u.role = 'admin')",
+                ['baru' => $baru, 'kelas' => $idKelas, 'lama' => $lama, 'uid' => $idUser]
+            ) === 1;
+        } catch (PDOException $e) {
+            if ($e->getCode() !== '23505') throw $e;
+        }
+    }
+    throw new RuntimeException('Gagal membuat kode kelas unik.');
+}

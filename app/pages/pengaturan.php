@@ -22,6 +22,7 @@ if (isset($_GET['pai'])) $panel = 'pai';
 if (isset($_GET['profil'])) $panel = 'akun';
 if (is_post()) {
     $panel = match (post_str('aksi')) {
+        'kode_baru' => post_str('asal') === 'paket' ? 'paket' : 'akun',
         'profil_simpan', 'keluar_kelas' => 'akun',
         'plus_demo', 'plus_contact' => 'paket',
         'pai_topup' => 'usage', 'pai_prefs' => 'pai', 'bahasa' => 'umum',
@@ -50,6 +51,24 @@ if (is_post() && in_array(post_str('aksi'), ['midtrans_start', 'midtrans_status'
 }
 $kelasError = keluar_kelas_proses($user);
 $packageError = '';
+$kodeBerhasil = ($_SESSION['kode_diperbarui'] ?? null) === (int) $user['id_kelas'];
+unset($_SESSION['kode_diperbarui']);
+if (is_post() && post_str('aksi') === 'kode_baru') {
+    if (!csrf_verify() || $user['role'] !== 'admin' || !$user['class_active']) {
+        http_response_code(403);
+        exit('Formulir tidak berlaku atau akses ditolak.');
+    }
+    try {
+        if (kelas_regenerasi_kode((int) $user['id_user'], (int) $user['id_kelas'], post_str('kode_lama'))) {
+            $_SESSION['kode_diperbarui'] = (int) $user['id_kelas'];
+            redirect(settings_url($panel) . '#paket');
+        }
+        $packageError = 'Kode atau akses kelas sudah berubah. Muat ulang halaman.';
+    } catch (Throwable $e) {
+        error_log('[kode gabung] Gagal memperbarui kode.');
+        $packageError = 'Kode belum bisa diperbarui. Silakan coba lagi.';
+    }
+}
 if (is_post() && in_array(post_str('aksi'), ['plus_demo', 'plus_contact', 'pai_topup'], true)) {
     try {
         if (!csrf_verify() || !$isOwner) {

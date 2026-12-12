@@ -40,6 +40,28 @@ $expiredStatus = match ($user['package_status']) {
                         </span>
                         <?= icon('copy', 'size-4 shrink-0') ?>
                     </button>
+                    <?php if ($user['class_active']): ?>
+                        <button type="button" class="min-h-11 px-2 text-sm font-semibold text-lime-800 hover:underline dark:text-lime-300"
+                                aria-haspopup="dialog" onclick="document.getElementById('kode-dialog').showModal()">
+                            <?= e(tr('Buat ulang kode')) ?>
+                        </button>
+                        <dialog id="kode-dialog" aria-labelledby="kode-title"
+                                class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-6 text-stone-950 backdrop:bg-black/60 dark:bg-stone-900 dark:text-stone-100">
+                            <h2 id="kode-title" class="text-lg font-semibold"><?= e(tr('Buat ulang kode gabung?')) ?></h2>
+                            <p class="my-4 text-sm leading-6"><?= e(tr('Kode lama langsung tidak berlaku. Bagikan kode baru kepada calon anggota. Anggota yang sudah bergabung tetap berada di kelas.')) ?></p>
+                            <form method="post" action="<?= e(settings_url($panel)) ?>" class="flex flex-wrap justify-end gap-3">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="aksi" value="kode_baru">
+                                <input type="hidden" name="asal" value="<?= e($panel) ?>">
+                                <input type="hidden" name="kode_lama" value="<?= e($currentUser['kode_gabung']) ?>">
+                                <button type="button" autofocus class="min-h-11 px-3" onclick="this.closest('dialog').close()"><?= e(tr('Batal')) ?></button>
+                                <button type="submit" class="min-h-11 rounded-xl bg-lime-300 px-4 font-semibold text-stone-950 hover:bg-lime-400"><?= e(tr('Buat ulang kode')) ?></button>
+                            </form>
+                        </dialog>
+                    <?php endif; ?>
+                    <?php if ($kodeBerhasil): ?>
+                        <p role="status" class="text-sm text-lime-800 dark:text-lime-300"><?= e(tr('Kode gabung diperbarui.')) ?></p>
+                    <?php endif; ?>
                     <span id="copy-kode-status" role="status" class="block text-xs text-[#57534E] dark:text-stone-400"></span>
                 </div>
             <?php endif; ?>

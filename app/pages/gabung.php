@@ -73,15 +73,26 @@ if (is_post()) {
                 preg_replace('/[\s-]+/', '', post_str('code'))
             );
 
-            if ($classCode === '' || strlen($classCode) > 16) {
+            $sekarang = time();
+            $gagal = array_filter($_SESSION['gabung_gagal'][$idUser] ?? [],
+                static fn(int $waktu): bool => $waktu > $sekarang - 300);
+
+            if (count($gagal) >= 5) {
+                $notice = 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.';
+                $noticeIsError = true;
+
+            } elseif ($classCode === '' || strlen($classCode) > 16) {
                 $notice = 'Kode kelas wajib diisi.';
                 $noticeIsError = true;
 
             } elseif (!kelas_gabung($idUser, $classCode)) {
+                $gagal[] = $sekarang;
+                $_SESSION['gabung_gagal'][$idUser] = array_values($gagal);
                 $notice = 'Kelas tidak ditemukan, sudah penuh, atau sedang hanya-baca.';
                 $noticeIsError = true;
 
             } else {
+                unset($_SESSION['gabung_gagal'][$idUser]);
                 redirect(url('dashboard'));
             }
         }
