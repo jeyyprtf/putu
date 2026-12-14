@@ -37,7 +37,17 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         execFile[Symbol.for('nodejs.util.promisify.custom')] = (file, args) => {
             let complete;
             const reply = new Promise(resolve => { complete = resolve; });
-            reply.child = { stdin: { on() {}, end(text) {
+            const stdout = new EventEmitter();
+            reply.child = { stdout, stdin: { on() {}, write(header) {
+                this.caption = JSON.parse(header);
+                stdout.emit('data', 'REA');
+                stdout.emit('data', 'DY\\n');
+            }, end(text) {
+                this.writableEnded = true;
+                if (args[4] === 'image') {
+                    complete({ stdout: 'READY\\n' + JSON.stringify({ caption: this.caption, bytes: text.toString() }) });
+                    return;
+                }
                 complete({ stdout: JSON.stringify({ chat: args[2], id: args[3], text }) });
             } } };
             return reply;
@@ -58,6 +68,13 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client.emit('message', { ...message, fromMe: true });
                 client.emit('message', { ...message, type: 'image' });
                 client.emit('message', message);
+            } else if (action === 'photo') {
+                const photo = { from: '123456@lid', type: 'image', hasMedia: true, body: 'STOP', id: { _serialized: 'photo-id' },
+                    downloadMediaStream: async () => ({ stream: [Buffer.from('image'), Buffer.from(' bytes')] }) };
+                client.emit('message', { ...photo, rawData: { isViewOnce: true } });
+                client.emit('message', { ...photo, from: '123456@g.us' });
+                client.emit('message', { ...photo, fromMe: true });
+                client.emit('message', photo);
             } else if (action === 'native-qr') {
                 client.pupPage = { evaluate: async () => 'data:image/png;base64,ZmFrZQ==' };
                 client.emit('authenticated');
@@ -108,8 +125,13 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
             body: JSON.stringify({ chat: '123456@lid', id: 'fixture-id', text: 'Besok ada tugas?' }),
         });
         await delay(25);
+        assert.equal(replies.length, 1, 'Group, outgoing, and missing media events must not get a bot reply.');
+        const photo = once(child, 'message');
+        child.send('photo');
+        assert.deepEqual((await photo)[0], { chat: '123456@lid', body: JSON.stringify({ caption: 'STOP', bytes: 'image bytes' }) });
+        await delay(25);
         child.off('message', record);
-        assert.equal(replies.length, 1, 'Group, outgoing, and media events must not get a bot reply.');
+        assert.equal(replies.length, 2, 'Private incoming photo only, never view-once.');
         const key = (await request('status')).publicKey;
         const nativeQr = once(child, 'message');
         child.send('native-qr');

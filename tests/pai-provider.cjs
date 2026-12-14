@@ -11,6 +11,7 @@ const { join } = require('node:path');
 
 let reminderCalls = 0;
 let nativeCalls = 0;
+let images = 0;
 let rejectReminder = false;
 
 if (!process.env.DB_NAME?.endsWith('_test')) throw new Error('Use a database ending in _test');
@@ -21,6 +22,23 @@ const server = http.createServer(async (req, res) => {
         assert.equal(req.url, '/v1/chat/completions');
         assert.equal(req.headers.authorization, 'Bearer fixture');
         const request = JSON.parse(raw);
+        assert.equal(request.stream, false);
+        if (Array.isArray(request.messages[1].content)) {
+            const [caption, image] = request.messages[1].content;
+            assert.equal(request.model, 'fixture-vision');
+            assert.equal(request.tools, undefined);
+            assert.equal(request.messages.length, 2);
+            assert.doesNotMatch(raw, /Tugas berikutnya|Nara|Poster|pendingProgress|Tugas lebih dekat/);
+            assert.equal(caption.type, 'text');
+            assert.equal(caption.text, ['konfirmasi status', 'Jelaskan isi gambar ini dan rangkum teks penting yang terlihat.'][images]);
+            assert.equal(image.type, 'image_url');
+            assert.match(image.image_url.url, /^data:image\/png;base64,iVBOR/);
+            if (images === 1) assert.ok(image.image_url.url.length > 260000);
+            images++;
+            res.end(JSON.stringify({ usage: { total_tokens: 297 },
+                choices: [{ message: { content: '{"answer":"Tampak sebuah kotak."}' } }] }));
+            return;
+        }
         assert.equal(request.model, 'fixture-deepseek');
         assert.deepEqual(request.thinking, { type: 'disabled' });
         assert.ok(request.max_tokens <= 320);
@@ -88,10 +106,11 @@ const spawnPhp = async (file, env) => {
 server.listen(0, '127.0.0.1', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'putu-reminder-provider-'));
     const env = { ...process.env, PAI_ENABLED: '1', PAI_NATIVE_TOOLS: '0', PAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1',
-        PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture-deepseek', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
+        PAI_API_KEY: 'fixture', PAI_MODEL: 'fixture-deepseek', PAI_VISION_MODEL: 'fixture-vision', PAI_VISION_ENABLED: '1', PAI_NODE_BIN: process.execPath, PUTU_NOTIFICATION_DIR: directory };
     try {
         assert.equal(await spawnPhp('tests/pai.php', env), 0);
         assert.equal(nativeCalls, 2);
+        assert.equal(images, 2);
         assert.equal(await spawnPhp('bin/pai-reminder-copy.php', env), 0);
         const path = join(directory, 'pai-reminder-copy.json');
         const pack = readFileSync(path);

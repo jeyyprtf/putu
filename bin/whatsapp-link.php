@@ -8,9 +8,17 @@ require __DIR__ . '/../app/notification-channels.php';
 require_once __DIR__ . '/../app/pai.php';
 
 try {
-    $text = trim((string) fgets(STDIN, 3001));
+    $image = ($argv[4] ?? '') === 'image';
+    $text = $image ? json_decode((string) fgets(STDIN, 10000), true, 2, JSON_THROW_ON_ERROR)
+        : trim((string) stream_get_contents(STDIN, 3000));
     if (isset($argv[3])) {
-        echo pai_chat('whatsapp', $argv[2] ?? '', $argv[1] ?? '', $argv[3], $text) ?? '';
+        $load = $image ? static function (): string {
+            // Ask the gateway for bytes only after pai_chat has authorized the message.
+            fwrite(STDOUT, "READY\n");
+            fflush(STDOUT);
+            return (string) stream_get_contents(STDIN, PAI_MAX_IMAGE_BYTES + 1);
+        } : null;
+        echo pai_chat('whatsapp', $argv[2] ?? '', $argv[1] ?? '', $argv[3], $text, $load) ?? '';
     } else {
         echo notification_whatsapp_command($argv[1] ?? '', $argv[2] ?? '', $text), "\n";
     }

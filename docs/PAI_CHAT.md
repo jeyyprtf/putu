@@ -11,6 +11,14 @@ Untuk instalasi lama yang belum memiliki tabel tugas pribadi, gunakan [migrasi t
 - “Konfirmasi status” menyimpan progres sendiri setelah pemeriksaan ulang. “Konfirmasi statis” meminta koreksi tanpa memperpanjang lima menit. “Batal status” membatalkan. Perubahan data selama menunggu membatalkan seluruh kelompok. Status selesai di PUTU tidak membuktikan pengumpulan di platform lain.
 - Chat bisa membaca arsip. Pemulihan arsip serta penerbitan tugas dan pengumuman kelas tetap melalui web.
 
+## Foto dan emoji
+
+Di chat pribadi yang terhubung, kirim satu foto biasa lewat Telegram atau WhatsApp. Contoh keterangan foto adalah “Bantu jelasin error di screenshot ini”. Tanpa keterangan, putuAI merangkum isi yang terlihat. Kirim perintah perubahan tugas lewat pesan teks tersendiri. Dokumen, grup, dan foto sekali lihat WhatsApp tidak diproses. Batas unduhan 4 MiB, 16 megapiksel dan panjang sisi 8192 piksel. Format yang diterima JPEG, PNG dan WebP. Telegram memilih ukuran terbesar yang memenuhi batas.
+
+Setelah pemeriksaan akun, paket, pesan duplikat dan kredit, PHP mengambil foto untuk satu permintaan ke JuanRouter. Gunakan `PAI_VISION_MODEL` untuk memilih model pendukung `image_url` dan JSON, atau kosongkan agar memakai `PAI_MODEL`. Atur `PAI_VISION_ENABLED=0` untuk mematikan foto. Waktu tunggu model gambar maksimal 18 detik. Pemakaian mengikuti token yang dilaporkan provider. Permintaan foto tidak menyertakan data kelas, riwayat, atau tool. Berkas foto tidak masuk sesi PUTU. Teks keterangan dan ringkasan jawaban dapat dipakai sebagai konteks lanjutan. Kirim ulang fotonya untuk memeriksa bagian yang belum dibahas. Hindari mengirim data sensitif.
+
+Pengaturan emoji berlaku untuk balasan model, daftar lokal, pratinjau dan hasil perubahan status. Jika model tidak memberi emoji, aplikasi memilih emoji sesuai topik atau preset. Aplikasi tidak menambahkan emoji untuk penyalinan persis. Balasan tanpa emoji bisa diminta lewat chat. Uji dengan `node --test tests/pai-core.test.cjs notification-gateway/gateway.test.cjs`, `php tests/telegram-api.php` dan `node tests/pai-provider.cjs` pada database kosong berakhiran `_test`.
+
 ## Bukti lokal pada 12 Desember 2026
 
 Acuan awal `604d245`. Dua cuplikan yang diberikan pengguna menunjukkan empat pola di bawah. Tidak ada transkrip lokal tambahan untuk menghitung frekuensi. “Yang kedua udah selesai” adalah skenario tambahan dari panduan. Pengujian awal 24/24 lulus, tiga tes regresi baru gagal sebelum perbaikan. Pemeriksaan PHP awal melewatkan keempat bentuk perintah termasuk ordinal.

@@ -332,3 +332,60 @@ $archive = $chat('33', 'tugas apa yang diarsipkan?');
 expect(str_contains($archive, 'Tugas sudah selesai') && !str_contains($archive, 'TES DL H-7'), 'Archive confused with completed tasks');
 expect(str_contains($chat('34', 'tandai semua selesai'), 'tidak ditemukan'), 'Archived task entered preview');
 echo "PASS: mixed batch rollback and archive visibility.\n";
+
+$resetCooldown();
+pai_preferences_save($member, $class, 'sweet', '', 'normal', true, true);
+expect(str_contains($chat('35', 'list tugas pribadi'), '📚'), 'Enabled emoji missing on local list');
+expect(str_contains($chat('36', 'tandai tugas pribadi Poster selesai'), '📝'), 'Missing emoji in preview');
+$beforePhoto = pai_wallet($class, pai_period())['used'];
+$photo = ['message' => ['message_id' => 37, 'chat' => ['id' => 1001, 'type' => 'private'], 'from' => ['id' => 1001],
+    'caption' => 'konfirmasi status', 'photo' => [
+        ['file_id' => 'thumb', 'width' => 20, 'height' => 20],
+        ['file_id' => 'clear', 'width' => 1200, 'height' => 900],
+        ['file_id' => 'large', 'width' => 1500, 'height' => 1200, 'file_size' => PAI_MAX_IMAGE_BYTES + 1],
+    ]]];
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+$downloaded = [];
+$download = static function ($id) use (&$downloaded, $png) {
+    $downloaded[] = $id;
+    return $png;
+};
+$resetCooldown();
+telegram_handle_update(array_replace_recursive($photo, ['message' => ['chat' => ['type' => 'group']]]), $send, $download);
+telegram_handle_update(array_replace_recursive($photo, ['message' => ['chat' => ['id' => 1002], 'from' => ['id' => 1002]]]), $send, $download);
+expect($downloaded === [], 'Group or unlinked photo downloaded');
+telegram_handle_update($photo, $send, $download);
+telegram_handle_update($photo, $send, $download);
+expect($downloaded === ['clear'] && str_contains(end($sent)[1], 'kotak. 🔎') && $personalStatus($poster) === 'todo',
+    'Wrong image, repeated download, or image confirmed a change');
+$history = $readSession('telegram')['history'];
+expect(str_contains($history, '[Foto]') && !str_contains($history, 'iVBOR') && !str_contains($history, 'pendingProgress'),
+    'Photo bytes persisted or stale draft retained');
+expect(pai_wallet($class, pai_period())['used'] === $beforePhoto + 297, 'Incorrect vision usage');
+$resetCooldown();
+$noPhoto = pai_chat('telegram', '1001', '', '38', '/clear', fn() => '<svg/>');
+expect(str_contains($noPhoto, 'JPG') && $readSession('telegram')['history'] === $history
+    && pai_wallet($class, pai_period())['used'] === $beforePhoto + 297, 'Bad media cleared history or charged');
+expect(pai_image_url($png . str_repeat('x', PAI_MAX_IMAGE_BYTES)) === null, 'Large file passed');
+expect(pai_image_url(substr_replace($png, pack('NN', 6000, 6000), 16, 8)) === null, 'Large dimensions passed');
+$resetCooldown();
+pai_preferences_save($member, $class, 'formal', '', 'normal', false, true);
+$process = proc_open([PHP_BINARY, __DIR__ . '/../bin/whatsapp-link.php', '628123456789', '123456@lid', '39', 'image'],
+    [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+fwrite($pipes[0], "\"\"\n");
+expect(fgets($pipes[1]) === "READY\n", 'WhatsApp did not authorize media');
+// Exercise a payload above the previous 180 kB text-only stdin limit.
+fwrite($pipes[0], $png . str_repeat("\xff", 200000));
+fclose($pipes[0]);
+$waPhoto = stream_get_contents($pipes[1]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+expect(proc_close($process) === 0 && $waPhoto === 'Tampak sebuah kotak.'
+    && pai_wallet($class, pai_period())['used'] === $beforePhoto + 594, 'Captionless WA, billing or emoji toggle failed');
+$resetCooldown();
+putenv('PAI_VISION_ENABLED=0');
+expect(str_contains(pai_chat('telegram', '1001', '', '40', '', $download), 'nonaktif') && count($downloaded) === 1, 'Disabled vision downloaded');
+expect(!str_contains($chat('41', 'tandai tugas pribadi Poster selesai'), '📝'), 'Emoji remained in disabled preview');
+pai_preferences_save($member, $class, 'sweet', '', 'normal', true, true);
+expect(str_contains($chat('42', 'konfirmasi status'), '✅') && $personalStatus($poster) === 'done', 'Missing confirmed status or emoji');
+echo "PASS: Telegram and WhatsApp images, captions, identity, deduplication, usage, session privacy and emoji preferences.\n";

@@ -144,26 +144,61 @@ function startWhatsApp() {
         console.error('Autentikasi WhatsApp gagal.');
         markOffline();
     });
+    const maxImageBytes = 4 * 1024 * 1024;
+    const sendPhoto = async (message, stdin) => {
+        try {
+            if (message.rawData?.size > maxImageBytes) return;
+            const media = await message.downloadMediaStream({ chunkSize: 256 * 1024 });
+            if (!media) return;
+            let size = 0;
+            const chunks = [];
+            for await (const chunk of media.stream) {
+                size += chunk.length;
+                if (size > maxImageBytes || stdin.destroyed) return;
+                chunks.push(chunk);
+            }
+            stdin.end(Buffer.concat(chunks));
+        } catch {
+            // PHP returns the safe media error for an empty stream.
+        } finally {
+            if (!stdin.writableEnded) stdin.end();
+        }
+    };
     let paiInFlight = 0;
     client.on('message', async message => {
         if (whatsapp !== client || !sender || !chatId.test(message.from) || message.fromMe) return;
-        if (typeof message.body !== 'string' || message.type !== 'chat') return;
+        const image = message.type === 'image' && message.hasMedia && !message.rawData?.isViewOnce;
+        if (typeof message.body !== 'string' || (!image && message.type !== 'chat')) return;
         const command = message.body.trim();
-        if (!command) return;
-        const linking = /^(?:PUTU [a-f0-9]{48}|STOP)$/i.test(command);
+        if (!image && !command) return;
+        const linking = !image && /^(?:PUTU [a-f0-9]{48}|STOP)$/i.test(command);
         const args = [join(__dirname, '../bin/whatsapp-link.php'), sender, message.from];
         if (!linking) {
             const messageId = message.id?._serialized;
             if (!messageId || paiInFlight >= 4) return;
             paiInFlight++;
             args.push(messageId);
+            if (image) args.push('image');
         }
         try {
-            const child = runPhp('/usr/bin/php', args, { timeout: linking ? 10000 : 26000 });
-            child.child.stdin.on('error', () => {});
-            child.child.stdin.end(command.slice(0, 750));
+            const child = runPhp('/usr/bin/php', args, { timeout: linking ? 10000 : image ? 36000 : 26000 });
+            const { stdin } = child.child;
+            stdin.on('error', () => {});
+            if (image) {
+                let header = '';
+                const ready = chunk => {
+                    header += chunk;
+                    if (!header.startsWith('READY\n')) return;
+                    child.child.stdout.off('data', ready);
+                    void sendPhoto(message, stdin);
+                };
+                child.child.stdout.on('data', ready);
+                stdin.write(JSON.stringify(Array.from(command).slice(0, 701).join('')) + '\n');
+            } else {
+                stdin.end(command.slice(0, 750));
+            }
             const { stdout } = await child;
-            const reply = stdout.trim();
+            const reply = (image ? stdout.replace(/^READY\n/, '') : stdout).trim();
             if (reply && whatsapp === client) {
                 await client.sendMessage(message.from, reply, { linkPreview: false, sendSeen: false });
             }

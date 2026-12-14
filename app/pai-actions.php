@@ -93,7 +93,8 @@ function pai_apply_progress(int $class, int $user, array $change): bool
 }
 
 /** Parse explicit commands locally. The language model never supplies IDs or mutations. */
-function pai_progress_action(string $question, array $history, int $class, int $user, DateTimeImmutable $now, string $preset = 'default'): array
+function pai_progress_action(string $question, array $history, int $class, int $user, DateTimeImmutable $now, string $preset = 'default',
+    bool $emoji = true): array
 {
     $last = end($history) ?: [];
     $pending = $last['pendingProgress'] ?? null;
@@ -101,7 +102,13 @@ function pai_progress_action(string $question, array $history, int $class, int $
     $command = pai_normalize_command($question);
     // Never retain past snapshots after the next turn, even for a corrected confirmation.
     foreach ($history as $index => $_) unset($history[$index]['pendingProgress']);
-    $reply = static function (string $text, array $extra = []) use ($history, $question): array {
+    $reply = static function (string $text, array $extra = []) use ($history, $question, $emoji): array {
+        if ($emoji) {
+            $icon = isset($extra['pendingProgress']) ? '📝' : (str_starts_with($text, 'Status tugas sudah diperbarui.') ? '✅' : '📌');
+            $text = preg_replace('/^([^\n]+)/u', '$1 ' . $icon, $text, 1);
+        } else {
+            $text = preg_replace('/[0-9#*]\x{FE0F}?\x{20E3}|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\x{FE0F}\x{200D}]/u', '', $text);
+        }
         $history[] = ['q' => mb_substr($question, 0, 240), 'a' => mb_substr($text, 0, 400)] + $extra;
         return ['answer' => $text, 'history' => array_slice($history, -25)];
     };

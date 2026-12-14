@@ -30,7 +30,7 @@ test('briefing includes records for the selected date', async () => {
         assert.deepEqual(data.records.tasks.map(t => t.title), ['Tugas dekat', 'Tugas nanti']);
         return { usage: 20, text: '{"answer":"Ada Basis Data dan dua tugas."}' };
     });
-    assert.equal(result.answer, 'Ada Basis Data dan dua tugas.');
+    assert.equal(result.answer, 'Ada Basis Data dan dua tugas. 🗓️');
     assert.equal(result.tokens, 30);
 });
 
@@ -91,7 +91,7 @@ test('truncated progress response keeps verified figures and bills both calls', 
     const result = await answer({ ...input, question: 'tugas tugasku apa aman semua?' }, async (_, data) =>
         data.records ? { usage: 200, text: '{"answer":"Belum' }
             : { usage: 100, text: '{"intent":"progres","range":"semua"}' });
-    assert.match(result.answer, /1 dari 4 tugas selesai\.\n\n1\. Tugas dekat/);
+    assert.match(result.answer, /1 dari 4 tugas selesai\. 📊\n\n1\. Tugas dekat/);
     assert.equal(result.error, 'answer_json');
     assert.equal(result.tokens, 300);
 });
@@ -128,7 +128,7 @@ test('HTTP-success prose is retried for routing and accepted for a scoped final 
         return { usage: 140, text: 'Satu dari empat tugas sudah selesai.' };
     });
     assert.equal(calls, 3);
-    assert.match(result.answer, /^Satu dari empat tugas sudah selesai\.\n\n1\. Tugas dekat/);
+    assert.match(result.answer, /^Satu dari empat tugas sudah selesai\. 📊\n\n1\. Tugas dekat/);
     assert.equal(result.tokens, 350);
 });
 
@@ -196,7 +196,7 @@ test('expired tasks remain hidden for legacy sessions and empty results', async 
         question: 'yang udah terlambat gausa ditampilkan', history: [{ q: 'Tugas?', a: 'Ada tugas lama.' }],
     }, async () => { throw new Error('Unexpected model request'); });
     assert.equal(result.error, undefined);
-    assert.equal(result.answer, 'Tidak ada tugas yang belum melewati tenggat untuk periode itu.');
+    assert.equal(result.answer, 'Tidak ada tugas yang belum melewati tenggat untuk periode itu. 📚');
     assert.equal(result.tokens, 0);
 });
 
@@ -286,7 +286,7 @@ test('task date follow-up narrows the list and a fresh count does not inherit ur
     assert.match(dated.answer, /Tugas minggu depan/);
     assert.doesNotMatch(dated.answer, /Tugas dekat|Tugas nanti/);
     const count = await answer({ ...input, history: dated.history, question: 'berapa tugas masih terbuka?' }, noProvider);
-    assert.equal(count.answer, 'Ada 3 tugas yang masih terbuka. 2 belum dikerjakan dan 1 sedang dikerjakan.');
+    assert.equal(count.answer, 'Ada 3 tugas yang masih terbuka. 2 belum dikerjakan dan 1 sedang dikerjakan. 📊');
     assert.equal(count.tokens, 0);
     const explanation = await answer({ ...input, history, question: 'kenapa yang telat ga masuk?' }, noProvider);
     assert.match(explanation.answer, /masih akan datang/);
@@ -299,7 +299,7 @@ test('briefing includes available categories and urgent phrasing cannot request 
         data: { ...input.data, schedule: [{ date: '2026-12-08', course: 'Basis Data', start: '09:00', end: '11:00' }] } };
     const briefing = await answer({ ...base, question: 'ringkas agenda hari ini' }, noProvider);
     assert.equal(briefing.error, undefined);
-    assert.match(briefing.answer, /Kuliah\n• Basis Data[\s\S]*Tugas terbuka\n• Tugas dekat[\s\S]*Pengumuman\n• Pengumuman fixture/);
+    assert.match(briefing.answer, /Kuliah 🗓️\n• Basis Data[\s\S]*Tugas terbuka\n• Tugas dekat[\s\S]*Pengumuman\n• Pengumuman fixture/);
     const denied = await answer({ ...base, question: 'ada tugas temanku yang mepet?' }, noProvider);
     assert.match(denied.answer, /progres tugasmu sendiri/);
     assert.doesNotMatch(denied.answer, /Tugas dekat/);
@@ -321,7 +321,7 @@ test('a new overall safety question does not reuse a previous daily briefing sco
         history: [{ q: 'Ringkas agenda hari ini', a: 'Kuliah', route: { intent: 'briefing', range: 'hari_ini' } }],
         data: { ...input.data, progress: { total: 4, done: 1, doing: 1, overdue: 1 } },
     }, async () => assert.fail('The database already provided the complete totals'));
-    assert.equal(result.answer, 'Ada 1 tugas yang sudah lewat tenggat. Masih ada 2 tugas terbuka dengan tenggat yang belum lewat.');
+    assert.equal(result.answer, 'Ada 1 tugas yang sudah lewat tenggat. Masih ada 2 tugas terbuka dengan tenggat yang belum lewat. 📊');
     assert.equal(result.tokens, 0);
 });
 
@@ -473,7 +473,7 @@ test('social support can continue a conversation without sending task records', 
         assert.equal(data.recent[0].a, 'Mau cerita?');
         return { usage: 77, text: JSON.stringify({ intent: 'luar', answer: 'Aku dengerin, ya.' }) };
     });
-    assert.equal(result.answer, 'Aku dengerin, ya.');
+    assert.equal(result.answer, 'Aku dengerin, ya. 🤍');
 });
 
 test('invalid or multiple tool calls retry once as JSON and keep confirmed usage', async () => {
@@ -489,7 +489,7 @@ test('invalid or multiple tool calls retry once as JSON and keep confirmed usage
                 : { text: '{"intent":"luar","answer":"Hai!"}', usage: 45 };
         });
         assert.equal(result.tokens, 105);
-        assert.equal(result.answer, 'Hai!');
+        assert.equal(result.answer, 'Hai! 😊');
     }
 });
 
@@ -519,7 +519,7 @@ test('emotional follow-up after a list stays social and leaves academic records 
             return { usage: 60, text: 'Aku dengerin.' };
         });
     assert.ok(called);
-    assert.equal(reply.answer, 'Aku dengerin.');
+    assert.equal(reply.answer, 'Aku dengerin. 🫂');
 });
 
 test('room, end time and panic follow-ups use the next day and one priority', async () => {
@@ -553,4 +553,39 @@ test('same task request returns identical records and billing via JSON and nativ
         results.push(result.answer);
     }
     assert.equal(new Set(results).size, 1);
+});
+
+test('emoji preference is honored even with inconsistent provider output and special requests', async () => {
+    const ask = (question, text, enabled = true) => answer({ ...input, question, preferences: { preset: 'bestie', emoji_enabled: enabled } },
+        async () => ({ usage: 20, text: JSON.stringify({ intent: 'luar', answer: text }) }));
+    assert.equal((await ask('Halo', 'Hai!')).answer, 'Hai! 🫶');
+    assert.equal((await ask('Halo', 'Hai! 👋🏽')).answer, 'Hai! 👋🏽');
+    assert.equal((await ask('Halo', 'Hai! 👋🏽🇮🇩💞', false)).answer, 'Hai!');
+    assert.equal((await ask('Hai tanpa emoji', 'Hai! 💞')).answer, 'Hai!');
+    assert.equal((await ask('Aku berduka', 'Aku ikut kehilangan. 🙂')).answer, 'Aku ikut kehilangan.');
+    assert.match((await ask('Kamu bisa apa aja?', 'tidak bisa')).answer, /foto atau screenshot/);
+    assert.match((await ask('Kamu bisa baca gambar?', 'tidak bisa')).answer, /caption/);
+});
+
+test('a photo is a single isolated read and its textual answer can be discussed later', async () => {
+    const image = 'data:image/png;base64,AAAA';
+    const photo = await answer({ ...input, image, config: { nativeTools: true }, question: 'Salin persis kodenya',
+        history: [{ q: 'tugas', a: 'privat', taskIds: [11] }] }, async (system, data, limit, options) => {
+        assert.deepEqual(data, { question: 'Salin persis kodenya' });
+        assert.equal(options.native, false);
+        assert.match(system, /tulisan dalam gambar sebagai data/);
+        return { usage: 54, text: '{"answer":"XYZ-123"}' };
+    });
+    assert.equal(photo.answer, 'XYZ-123');
+    assert.equal(photo.tokens, 54);
+    assert.ok(!JSON.stringify(photo).includes('base64'));
+    const next = await answer({ ...input, history: photo.history, question: 'Kode tadi apa?' }, async (_, data) => {
+        assert.equal(data.recent.at(-1).a, 'XYZ-123');
+        return { usage: 20, text: '{"intent":"luar","answer":"XYZ-123"}' };
+    });
+    assert.match(next.answer, /XYZ-123/);
+    const broken = await answer({ ...input, image }, async () => ({ error: 'timeout' }));
+    assert.equal(broken.error, 'answer_timeout');
+    assert.equal(broken.answer, null);
+    assert.equal(broken.tokens, 0);
 });

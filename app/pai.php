@@ -5,6 +5,19 @@ require_once __DIR__ . '/locale.php';
 require_once __DIR__ . '/pai-preferences.php';
 require_once __DIR__ . '/pai-actions.php';
 
+const PAI_MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+function pai_image_url(string $bytes): ?string
+{
+    if ($bytes === '' || strlen($bytes) > PAI_MAX_IMAGE_BYTES) return null;
+    $info = @getimagesizefromstring($bytes);
+    if (!$info || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)
+        || min($info[0], $info[1]) < 1 || max($info[0], $info[1]) > 8192 || $info[0] * $info[1] > 16000000) {
+        return null;
+    }
+    return 'data:' . $info['mime'] . ';base64,' . base64_encode($bytes);
+}
+
 const PAI_RESERVATION = 1200;
 const PAI_TOPUP_AMOUNTS = [500, 1000, 2000];
 
@@ -122,8 +135,11 @@ function pai_run_node(array $input): array
         [['pipe', 'r'], ['pipe', 'w'], ['file', '/dev/null', 'w']], $pipes);
     if (!is_resource($proc)) throw new RuntimeException('Runtime PAI tidak tersedia.');
     try {
-        $json = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-        fwrite($pipes[0], $json);
+        $json = json_encode($input, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
+        for ($offset = 0; $offset < strlen($json); $offset += $written) {
+            $written = fwrite($pipes[0], substr($json, $offset, 65536));
+            if (!$written) throw new RuntimeException('Input PAI terputus.');
+        }
         fclose($pipes[0]);
         // Allow one classification retry before the WhatsApp adapter time limit.
         stream_set_timeout($pipes[1], 21);
@@ -142,20 +158,26 @@ function pai_run_node(array $input): array
     }
 }
 
-function pai_chat(string $channel, string $chat, string $sender, string $messageId, string $question): ?string
+function pai_chat(string $channel, string $chat, string $sender, string $messageId, string $question,
+    ?callable $loadImage = null): ?string
 {
     $question = trim($question);
-    $clear = $question === '/clear';
+    $vision = $loadImage !== null;
+    $clear = !$vision && $question === '/clear';
     if (!$clear && env('PAI_ENABLED', '0') !== '1') return null;
 
     $identity = pai_identity($channel, $chat, $sender);
     if ($identity === null) return null;
     if ($clear && $identity['id_kelas'] === null) return 'Tidak ada sesi PAI di kelas aktifmu.';
     if (!$clear && !$identity['active']) return 'PAI tersedia untuk kelas dengan putu. Plus aktif. Cek paket kelasmu di Pengaturan.';
+    if ($vision && env('PAI_VISION_ENABLED', '1') !== '1') return 'Fitur foto sedang nonaktif. Kirim pertanyaan dalam teks, ya.';
+    if ($vision && $question === '') $question = 'Jelaskan isi gambar ini dan rangkum teks penting yang terlihat.';
     if ($question === '') return null;
     if (mb_strlen($question) > 700 || strlen($question) > 2800) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
-    $isProgressCommand = pai_progress_command($question);
-    $config = ['base' => env('PAI_BASE_URL'), 'model' => env('PAI_MODEL'), 'key' => env('PAI_API_KEY'),
+    $isProgressCommand = !$vision && pai_progress_command($question);
+    $config = ['base' => env('PAI_BASE_URL'), 'key' => env('PAI_API_KEY'),
+        'model' => $vision ? env('PAI_VISION_MODEL', env('PAI_MODEL')) : env('PAI_MODEL'),
+        'visionEnabled' => env('PAI_VISION_ENABLED', '1') === '1',
         'nativeTools' => env('PAI_NATIVE_TOOLS', '0') === '1'];
     if (!$clear && !$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
 
@@ -221,15 +243,23 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
 
     $history = json_decode($session['history'] ?? '[]', true) ?? [];
     $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+    $imageError = null;
     $result = ['answer' => null, 'tokens' => 0, 'usageUnknown' => false];
     try {
         if (!$isProgressCommand) {
             foreach ($history as $index => $_) unset($history[$index]['pendingProgress']);
-            $data = pai_data($class, $user, $now);
-            if (pai_identity($channel, $chat, $sender) === $identity) {
+            // Download only after checking the private link, Plus, cooldown, deduplication and credit.
+            $image = null;
+            if ($vision) {
+                $imageError = 'Fotonya belum bisa diunduh. Coba kirim ulang sebagai foto biasa, ya.';
+                $image = pai_image_url($loadImage());
+                $imageError = $image === null ? 'Kirim foto JPG, PNG, atau WebP hingga 4 MB dan 16 megapiksel, ya.' : null;
+            }
+            $data = $vision ? ['tasks' => [], 'schedule' => []] : pai_data($class, $user, $now);
+            if ($imageError === null && pai_identity($channel, $chat, $sender) === $identity) {
                 $result['usageUnknown'] = true;
                 $result = pai_run_node([
-                    'config' => $config, 'question' => $question, 'data' => $data, 'preferences' => pai_preferences($user),
+                    'config' => $config, 'question' => $question, 'image' => $image, 'data' => $data, 'preferences' => pai_preferences($user),
                     'time' => $now->format('H:i'), 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
                     'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
                     'history' => $history,
@@ -252,6 +282,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     $failure = str_ends_with($result['error'] ?? '', '_http_429')
         ? 'PAI lagi ramai. Coba kirim lagi sebentar, ya.'
         : 'PAI lagi susah menjawab. Coba lagi sebentar, ya.';
+    if ($vision) $failure = $imageError ?? 'Aku belum berhasil membaca foto ini. Coba kirim ulang nanti atau ketik bagian pentingnya, ya.';
     $pdo->beginTransaction();
     try {
         db_one('SELECT id_kelas FROM kelas WHERE id_kelas = :class FOR UPDATE', ['class' => $class]);
@@ -271,7 +302,8 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
 
         $eligible = pai_identity($channel, $chat, $sender) === $identity;
         if ($eligible && $isProgressCommand) {
-            $action = pai_progress_action($question, $history, $class, $user, $now, pai_preferences($user)['preset']);
+            $preferences = pai_preferences($user);
+            $action = pai_progress_action($question, $history, $class, $user, $now, $preferences['preset'], $preferences['emoji_enabled']);
             $reply = $action['answer'];
             $result['history'] = $action['history'];
             $result['summary'] = $session['summary'] ?? '';

@@ -23,6 +23,10 @@ class FakeTelegramStream
     public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
     {
         self::$options = stream_context_get_options($this->context);
+        if (str_starts_with($path, 'https://api.telegram.org/file/bot')) {
+            expect(str_ends_with($path, '/photos/file_1.jpg'), 'Unexpected file path');
+            self::$response = 'fixture-image';
+        }
         return self::$available;
     }
     public function stream_read(int $count): string
@@ -59,6 +63,16 @@ try {
                 expect($e->retryAfter === 123, 'Hormati retry_after.');
             }
         }
+    }
+    FakeTelegramStream::$response = '{"ok":true,"result":{"file_path":"photos/file_1.jpg","file_size":13}}';
+    expect(telegram_photo('fixture') === 'fixture-image' && FakeTelegramStream::$options['http']['follow_location'] === 0,
+        'Download foto Telegram tanpa redirect.');
+    FakeTelegramStream::$response = '{"ok":true,"result":{"file_path":"../private.jpg"}}';
+    try {
+        telegram_photo('fixture');
+        throw new LogicException('Path foto harus dibatasi.');
+    } catch (TelegramApiException $e) {
+        expect($e->getCode() === 0, 'Path invalid.');
     }
     FakeTelegramStream::$available = false;
     try {

@@ -112,17 +112,33 @@ function pai_telegram_html(string $reply): string
     return preg_replace('/^  - (Pukul: |Tenggat: )?/mu', '   • $1', $safe);
 }
 
-function telegram_handle_update(array $update, callable $send): void
+function telegram_handle_update(array $update, callable $send, ?callable $download = null): void
 {
     $message = $update['message'] ?? [];
     $chat = $message['chat'] ?? [];
     $chatId = $chat['id'] ?? null;
     if (($chat['type'] ?? '') !== 'private' || !is_int($chatId) || $chatId < 1
-        || ($message['from']['id'] ?? null) !== $chatId || !is_string($message['text'] ?? null)) {
+        || ($message['from']['id'] ?? null) !== $chatId) {
         return;
     }
-    $text = trim($message['text']);
-    if (preg_match('/^\/start ([a-f0-9]{48})$/D', $text, $match)) {
+    $loadImage = null;
+    if (is_array($message['photo'] ?? null) && $message['photo']) {
+        $best = null;
+        foreach ($message['photo'] as $size) {
+            if (!is_string($size['file_id'] ?? null) || ($size['file_size'] ?? 0) > PAI_MAX_IMAGE_BYTES) continue;
+            $pixels = ($size['width'] ?? 0) * ($size['height'] ?? 0);
+            if ($pixels > ($best['pixels'] ?? 0) && $pixels <= 16000000) {
+                $best = ['pixels' => $pixels, 'id' => $size['file_id']];
+            }
+        }
+        $loadImage = static fn() => $best ? ($download ?? 'telegram_photo')($best['id']) : '';
+        $text = trim($message['caption'] ?? '');
+    } elseif (is_string($message['text'] ?? null)) {
+        $text = trim($message['text']);
+    } else {
+        return;
+    }
+    if (!$loadImage && preg_match('/^\/start ([a-f0-9]{48})$/D', $text, $match)) {
         // Satu UPDATE mengonsumsi token; akun Telegram lain tidak dapat menimpa koneksi yang ada.
         $account = db_one(
             'UPDATE putu_bot.accounts SET chat_id = :chat, connected_at = CURRENT_TIMESTAMP,
@@ -138,7 +154,7 @@ function telegram_handle_update(array $update, callable $send): void
         $send($chatId, $account === null
             ? 'Tautan tidak berlaku atau Telegram ini sudah terhubung. Cek Pengaturan PUTU; putuskan koneksi lama sebelum menghubungkan ulang.'
             : 'Telegram berhasil terhubung ke PUTU! Atur waktu pengingat di Pengaturan PUTU. Ketik /stop untuk memutus koneksi.');
-    } elseif ($text === '/stop') {
+    } elseif (!$loadImage && $text === '/stop') {
         $account = db_one('SELECT id_user FROM putu_bot.accounts WHERE chat_id = :chat', ['chat' => $chatId]);
         if ($account !== null) {
             telegram_disconnect((int) $account['id_user']);
@@ -146,9 +162,9 @@ function telegram_handle_update(array $update, callable $send): void
         $send($chatId, 'Koneksi PUTU diputus. Kamu tidak akan menerima notifikasi lagi. Hubungkan kembali lewat Pengaturan PUTU.');
     } else {
         if (is_int($message['message_id'] ?? null)
-            && ($text === '/clear' || (env('PAI_ENABLED', '0') === '1' && !str_starts_with($text, '/')))) {
+            && ((!$loadImage && $text === '/clear') || (env('PAI_ENABLED', '0') === '1' && ($loadImage || !str_starts_with($text, '/'))))) {
             try {
-                $reply = pai_chat('telegram', (string) $chatId, '', (string) $message['message_id'], $text);
+                $reply = pai_chat('telegram', (string) $chatId, '', (string) $message['message_id'], $text, $loadImage);
             } catch (Throwable) {
                 error_log('[pai/telegram] Percakapan gagal diproses.');
                 $reply = 'PAI belum bisa menjawab saat ini. Coba lagi sebentar, ya.';
@@ -156,6 +172,6 @@ function telegram_handle_update(array $update, callable $send): void
             if ($reply !== null) $send($chatId, pai_telegram_html($reply), 'HTML');
             if (pai_identity('telegram', (string) $chatId, '') !== null) return;
         }
-        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n/clear — bersihkan konteks PAI\n\nDengan putu. Plus, kirim pertanyaan tentang tugas atau jadwalmu langsung di sini.");
+        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n/clear — bersihkan konteks PAI\n\nDengan putu. Plus, kamu bisa ngobrol, cek tugas, atau kirim foto dengan pertanyaan. Foto diproses JuanRouter. Hindari data sensitif.");
     }
 }

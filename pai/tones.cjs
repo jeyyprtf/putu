@@ -21,6 +21,7 @@ function openTasksIntro(preset) {
 
 function tone(preferences = {}) {
     return {
+        preset: Object.hasOwn(presets, preferences.preset) ? preferences.preset : 'default',
         style: Object.hasOwn(presets, preferences.preset) ? presets[preferences.preset] : presets.default,
         length: ['singkat', 'normal', 'detail'].includes(preferences.answer_length) ? preferences.answer_length : 'normal',
         emoji: preferences.emoji_enabled !== false,
@@ -39,11 +40,32 @@ function chatStyle(preferences) {
     return ' Ikuti bahasa pengguna dan gaya ini: ' + preferences.style + '. ' + length
         + ' Langsung tanggapi inti pesan. Sapaan cukup dibalas singkat, tanpa memperkenalkan diri atau menyebut daftar fitur.'
         + ' Hindari basa-basi dan penutup template. Jika pengguna kesal, jawab tenang tanpa bercanda.'
-        + (preferences.emoji ? ' Gunakan emoji seperlunya.' : ' Jangan gunakan emoji.');
+        + (preferences.emoji ? ' Pakai satu emoji yang sesuai dengan suasana pesan. Hindari emoji saat berduka, situasi darurat, atau menyalin teks persis.' : ' Jangan gunakan emoji.');
 }
 
 function withoutEmoji(text) {
     return text.replace(/[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '');
 }
 
-module.exports = { openTasksIntro, presets, tone, chatStyle, withoutEmoji };
+// Lists and many short answers never go through a model. Style the final reply once.
+function styleReply(text, preferences, question, intent, turn) {
+    if (!preferences.emoji || /\b(?:tanpa|jangan(?: pakai| pake| gunakan)?|no)\s+emoji\b/i.test(question)
+        || /\b(?:meninggal|berduka|bunuh diri|darurat|pelecehan|kekerasan)\b/i.test(question)) {
+        return withoutEmoji(text).trim();
+    }
+    if (/[\p{Extended_Pictographic}\p{Regional_Indicator}]|[0-9#*]\uFE0F?\u20E3/u.test(text)
+        || /\b(?:salin|transkrip|persis|apa adanya|ocr|json)\b/i.test(question)
+        || /^(?:\d+\. |\x60)/.test(text)) return text;
+    const icons = {
+        jadwal: '📅', tugas: '📚', prioritas: '⏳', progres: '📊', pengumuman: '📢', briefing: '🗓️', image: '🔎',
+    };
+    const friendly = {
+        default: ['😊','🙂','✨'], formal: ['📌','💡'], bestie: ['🫶','✨','🙌'],
+        gen_z: ['✨','🤙','🙌'], semangat: ['💪','🔥','🌟'], sweet: ['🤍','🫶','💕'],
+    }[preferences.preset];
+    const listening = /\b(?:capek|galau|sedih|lelah|cerita|curhat|didengerin|kesepian|patah hati|kecewa|cemas|khawatir|takut|kesel)\b/i.test(question);
+    const icon = icons[intent] || (listening ? (preferences.preset === 'sweet' ? '🤍' : '🫂') : friendly[turn % friendly.length]);
+    return text.replace(/^[^\n]+/, line => line.trimEnd() + ' ' + icon);
+}
+
+module.exports = { styleReply, openTasksIntro, presets, tone, chatStyle, withoutEmoji };
