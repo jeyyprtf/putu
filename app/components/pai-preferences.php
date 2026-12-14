@@ -33,7 +33,16 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="min-w-0">
+                    <label class="mb-2 block text-sm font-semibold" for="pai-gender"><?= e(tr('Gender kamu (opsional)')) ?></label>
+                    <select id="pai-gender" name="user_gender" aria-describedby="pai-gender-help" class="<?= e($settingField) ?>">
+                        <?php foreach (PAI_GENDERS as $value => $label): ?>
+                            <option value="<?= e($value) ?>" <?= $paiPreferences['user_gender'] === $value ? 'selected' : '' ?>><?= e(tr($label)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
+            <p id="pai-gender-help" class="text-sm leading-6 text-stone-600 dark:text-stone-400"><?= e(tr('Bestie jadi sahabat dengan gender yang sama. Sweet bergaya seperti pasangan dengan gender berbeda. Pilih “Tidak ditentukan” untuk gaya netral.')) ?></p>
             <div class="border-t border-stone-200 pt-3 dark:border-stone-800">
                 <label class="flex min-h-11 items-center gap-3 text-sm">
                     <input class="ios-switch" type="checkbox" name="emoji_enabled" value="1" <?= $paiPreferences['emoji_enabled'] ? 'checked' : '' ?>>

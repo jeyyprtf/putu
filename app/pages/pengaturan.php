@@ -101,7 +101,7 @@ if (is_post() && post_str('aksi') === 'pai_prefs') {
     try {
         if (!csrf_verify()) throw new DomainException('Formulir sudah kedaluwarsa. Muat ulang dan coba lagi.');
         pai_preferences_save((int) $user['id_user'], (int) $user['id_kelas'], post_str('preset'), post_str('nickname'),
-            post_str('answer_length'), post_str('emoji_enabled') === '1', post_str('reminder_style') === '1');
+            post_str('answer_length'), post_str('emoji_enabled') === '1', post_str('reminder_style') === '1', post_str('user_gender'));
         redirect(url('pengaturan', ['pai' => 'disimpan']) . '#gaya-pai');
     } catch (DomainException $e) {
         $paiError = $e->getMessage();

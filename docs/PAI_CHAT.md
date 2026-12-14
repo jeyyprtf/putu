@@ -4,6 +4,8 @@
 
 Telegram dan WhatsApp memakai akun tertaut dan Plus aktif. Riwayat tiap kanal terpisah. Gunakan `/clear` untuk menghapus konteks dan membatalkan perubahan di kanal itu. Preset Profesional tetap memakai nilai `formal` agar preferensi lama berlaku. Bestie memakai gaya sahabat dekat. Sweet lebih mesra dan memberi ruang untuk bercerita. Topik umum serta curhat diterima. Larangan ajakan kebencian SARA diberikan melalui instruksi model, tanpa jaminan penyaringan sempurna.
 
+Di Pengaturan → Personalisasi Putu AI, pengguna bisa memilih gender atau mengembalikannya ke “Tidak ditentukan”. Pilihan perempuan memberi Bestie suara sahabat cewek dan Sweet gaya pacar cowok. Pilihan laki-laki memberi Bestie suara sahabat cowok dan Sweet gaya pacar cewek. Tanpa pilihan, keduanya netral. Sapaan khusus didahulukan. Empat preset lain tetap sama. Preferensi ini berlaku per akun di kedua kanal. Instalasi lama perlu [migrasi gender](PAI_GENDER.sql) setelah migrasi personalisasi.
+
 Untuk instalasi lama yang belum memiliki tabel tugas pribadi, gunakan [migrasi tim](TUGAS_PRIBADI.sql) sesudah migrasi PAI. Tanpa tabel itu, PAI hanya melihat tugas kelas. Tugas pribadi tanpa mata kuliah mengikuti pemilik akun. Jika terkait mata kuliah, mata kuliah harus berada di kelas aktifnya. Di sesi internal, ID tugas pribadi bernilai negatif supaya tidak bertabrakan dengan ID tugas kelas. Model tidak menerima ID tersebut sebagai argumen tool.
 
 - “List tugas yg belum” menampilkan maksimum tujuh tugas. “List tugas pribadi” atau “list tugas kelas” membatasi sumber. “Tugas apa yang diarsipkan?” membuka daftar terpisah. Data yang dimuat per sumber dibatasi hingga 30 tenggat mendatang, 30 tunggakan, 15 tanpa tenggat, 15 selesai dan 15 arsip. Rekap umum dihitung langsung di SQL.

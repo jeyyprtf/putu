@@ -93,9 +93,10 @@ function pai_apply_progress(int $class, int $user, array $change): bool
 }
 
 /** Parse explicit commands locally. The language model never supplies IDs or mutations. */
-function pai_progress_action(string $question, array $history, int $class, int $user, DateTimeImmutable $now, string $preset = 'default',
-    bool $emoji = true): array
+function pai_progress_action(string $question, array $history, int $class, int $user, DateTimeImmutable $now, array $preferences): array
 {
+    $preset = $preferences['preset'];
+    $emoji = $preferences['emoji_enabled'];
     $last = end($history) ?: [];
     $pending = $last['pendingProgress'] ?? null;
     $references = $last['taskIds'] ?? [];
@@ -193,8 +194,12 @@ function pai_progress_action(string $question, array $history, int $class, int $
 
     $intro = match ($preset) {
         'formal' => 'Mohon periksa perubahan status berikut.',
-        'sweet' => 'Aku siap bantu, sayang. Cek dulu, sudah sesuai?',
-        'bestie' => 'Cek bareng dulu, bestie. Udah pas?',
+        'sweet' => $preferences['nickname'] !== '' ? 'Aku bantu cek, ya. Sudah sesuai?' : 'Aku siap bantu, sayang. Cek dulu, sudah sesuai?',
+        'bestie' => $preferences['nickname'] !== '' ? 'Cek bareng dulu, udah pas?' : match ($preferences['user_gender']) {
+            'male' => 'Bro, cek dulu. Udah pas?',
+            'female' => 'Bes, cek bareng dulu yuk. Udah pas?',
+            default => 'Cek bareng dulu, bestie. Udah pas?',
+        },
         'semangat' => 'Yuk, cek progres yang mau dicatat!',
         'gen_z' => 'Udah pas belum nih?',
         default => 'Cek dulu perubahan ini, ya.',

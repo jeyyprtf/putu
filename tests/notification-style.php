@@ -42,6 +42,12 @@ try {
     $wa = array_replace($message, ['channel' => 'whatsapp', 'preset' => 'bestie']);
     styleCheck(str_starts_with(notification_message($wa)['body'], 'Nara, ') && !str_contains(notification_message($wa)['body'], 'https://fake.example'),
         'Malformed cache must fall back to safe local WhatsApp copy.');
+    foreach (['male' => 'Bro, ', 'female' => 'Bes, '] as $gender => $prefix) {
+        $bestie = array_replace($wa, ['nickname' => '', 'user_gender' => $gender]);
+        styleCheck(str_starts_with(notification_style_intro($bestie), $prefix), 'Wrong Bestie reminder');
+        $bestie['nickname'] = 'Ken';
+        styleCheck(str_starts_with(notification_style_intro($bestie), 'Ken, '), 'Custom nickname lost');
+    }
     $off = array_replace($message, ['reminder_style' => false]);
     styleCheck(str_starts_with(notification_message($off)['body'], $message['title']), 'Opt-out must preserve the original body.');
     $web = array_replace($message, ['channel' => 'web']);

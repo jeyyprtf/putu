@@ -90,5 +90,14 @@ function notification_style_intro(array $item, ?int $now = null): string
     $key = implode('/', [$item['id_user'] ?? 0, $item['source_id'] ?? 0, $item['version'] ?? '', $item['channel']]);
     $index = (int) (crc32($key) % count($lines));
     $nickname = $item['nickname'] ?? '';
-    return $nickname === '' ? $lines[$index] : $nickname . ', ' . lcfirst($lines[$index]);
+    $line = $lines[$index];
+    if ($preset === 'bestie' || $preset === 'sweet') {
+        if ($nickname === '' && $preset === 'bestie') {
+            $nickname = match ($item['user_gender'] ?? '') {
+                'male' => 'Bro', 'female' => 'Bes', default => '',
+            };
+        }
+        if ($nickname !== '') $line = preg_replace('/^(?:bestie|bes|bro|sayang),\s*/iu', '', $line);
+    }
+    return $nickname === '' ? $line : $nickname . ', ' . lcfirst($line);
 }

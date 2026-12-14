@@ -424,8 +424,8 @@ test('next week and a named weekday do not return this week’s schedule', async
     assert.doesNotMatch(briefing.answer, /Normalisasi/);
 });
 
-const localChat = (question, history = [], preset = 'default') => answer({
-    ...input, question, history, preferences: { preset, emoji_enabled: false },
+const localChat = (question, history = [], preset = 'default', extra = {}) => answer({
+    ...input, question, history, preferences: { preset, emoji_enabled: false, ...extra },
     data: { ...input.data, tasks: [
         { id: 1, title: 'Poster', course: 'Desain UI/UX', deadline: '2026-12-09 10:00', status: 'todo' },
         { id: 2, title: 'Wireframe', course: 'Desain UI/UX', deadline: '2026-12-10 10:00', status: 'doing' },
@@ -462,6 +462,35 @@ test('six voices share the same verified list without provider or emoji', async 
         replies.add(result.answer.split('\n')[0]);
     }
     assert.equal(replies.size, 6);
+});
+
+test('Bestie follows the selected gender and Sweet uses the opposite voice without sharing profile fields', async () => {
+    for (const [preset, gender, voice] of [
+        ['bestie', 'female', 'sahabat cewek'], ['bestie', 'male', 'sahabat cowok'],
+        ['sweet', 'female', 'pacar cowok'], ['sweet', 'male', 'pacar cewek'],
+        ['bestie', 'neutral', 'gaya netral'], ['sweet', 'invalid', 'gaya netral'],
+    ]) {
+        const preferences = { preset, user_gender: gender, emoji_enabled: false };
+        const reply = await answer({ ...input, preferences, question: 'aku mau curhat, capek banget' }, async (system, data) => {
+            assert.ok(system.includes(voice));
+            assert.doesNotMatch(JSON.stringify(data), /user_gender|records/);
+            return { usage: 42, text: JSON.stringify({ answer: 'Aku dengerin.' }) };
+        });
+        assert.equal(reply.answer, 'Aku dengerin.');
+    }
+    const { tone } = require('../pai/tones.cjs');
+    for (const preset of ['default', 'formal', 'semangat', 'gen_z']) {
+        assert.equal(tone({ preset, user_gender: 'male' }).style, tone({ preset }).style);
+    }
+});
+
+test('Bestie uses the selected greeting in local lists and respects a custom nickname', async () => {
+    const ask = extra => localChat('list tugas yg belum', [], 'bestie', extra);
+    assert.match((await ask({ user_gender: 'male' })).answer, /^Bro,/);
+    assert.match((await ask({ user_gender: 'female' })).answer, /^Bes,/);
+    const custom = await ask({ user_gender: 'male', nickname: 'Ken' });
+    assert.match(custom.answer, /^Ken, /);
+    assert.doesNotMatch(custom.answer, /\b(bro|bestie|bes)\b/i);
 });
 
 test('social support can continue a conversation without sending task records', async () => {

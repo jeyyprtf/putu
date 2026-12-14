@@ -16,7 +16,7 @@ function notification_pending(array $channels, ?array $previous = null): array
         "WITH recipients AS (
             SELECT a.id_user, a.reminders_enabled, a.news_enabled, a.reminder_hours,
                    u.id_kelas, c.channel, c.target, c.connected, a.wa_sender,
-                   style.preset, style.nickname, style.emoji_enabled, style.reminder_style
+                   style.preset, style.user_gender, style.nickname, style.emoji_enabled, style.reminder_style
             FROM putu_bot.accounts a
             JOIN public.users u USING (id_user)
             JOIN public.kelas k USING (id_kelas)

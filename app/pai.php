@@ -307,7 +307,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
         $eligible = pai_identity($channel, $chat, $sender) === $identity;
         if ($eligible && $isProgressCommand) {
             $preferences = pai_preferences($user);
-            $action = pai_progress_action($question, $history, $class, $user, $now, $preferences['preset'], $preferences['emoji_enabled']);
+            $action = pai_progress_action($question, $history, $class, $user, $now, $preferences);
             $reply = $action['answer'];
             $result['history'] = $action['history'];
             $result['summary'] = $session['summary'] ?? '';

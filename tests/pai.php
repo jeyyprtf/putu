@@ -63,8 +63,16 @@ rejected(fn () => pai_preferences_save($member, $class, 'formal', '<b>Nara</b>',
     'Untrusted nickname accepted');
 rejected(fn () => pai_preferences_save($member, $class, 'raw prompt', 'Nara', 'singkat', false, true),
     'Unknown preset accepted');
+rejected(fn () => pai_preferences_save($member, $class, 'bestie', '', 'normal', true, true, 'bad'),
+    'Invalid gender accepted');
+foreach (['female', 'male'] as $gender) {
+    pai_preferences_save($member, $class, 'bestie', '', 'normal', true, true, $gender);
+    expect(pai_preferences($member)['user_gender'] === $gender && pai_preferences($other)['user_gender'] === 'neutral',
+        'Gender did not persist privately');
+}
 pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true);
 $personal = pai_preferences($member);
+expect($personal['user_gender'] === 'neutral', 'Could not reset gender');
 expect($personal['preset'] === 'formal' && $personal['nickname'] === 'Nara' && !$personal['emoji_enabled'],
     'Personal preferences did not persist.');
 expect(pai_preferences($owner)['preset'] === 'default' && pai_preferences($other)['nickname'] === '',
@@ -333,6 +341,13 @@ expect(str_contains($archive, 'Tugas sudah selesai') && !str_contains($archive, 
 expect(str_contains($chat('34', 'tandai semua selesai'), 'tidak ditemukan'), 'Archived task entered preview');
 echo "PASS: mixed batch rollback and archive visibility.\n";
 
+foreach (['male' => 'Bro,', 'female' => 'Bes,'] as $gender => $prefix) {
+    pai_preferences_save($member, $class, 'bestie', '', 'normal', false, true, $gender);
+    $preview = pai_progress_action('tandai tugas pribadi Poster selesai', [], $class, $member,
+        new DateTimeImmutable(), pai_preferences($member));
+    expect(str_starts_with($preview['answer'], $prefix) && $personalStatus($poster) === 'todo',
+        'Wrong Bestie preview or premature write');
+}
 $resetCooldown();
 pai_preferences_save($member, $class, 'sweet', '', 'normal', true, true);
 expect(str_contains($chat('35', 'list tugas pribadi'), '📚'), 'Enabled emoji missing on local list');

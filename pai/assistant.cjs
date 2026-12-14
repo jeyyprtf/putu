@@ -449,7 +449,7 @@ async function answer(input, request) {
                 : Number(total) > 0 ? done + ' dari ' + total + ' tugas selesai.' : 'Belum ada tugas aktif.';
         }
         if (records.tasks?.length && ['tugas', 'prioritas'].includes(route.intent)) {
-            fallback = taskStatus === 'belum' ? openTasksIntro(input.preferences?.preset) : 'Berikut daftar tugasnya.';
+            fallback = taskStatus === 'belum' ? openTasksIntro(preferences) : 'Berikut daftar tugasnya.';
         }
         if (['tugas', 'prioritas'].includes(route.intent) && !records.tasks.length) {
             fallback = 'Tidak ada tugas yang cocok dengan status dan rentang tanggal itu.';
@@ -529,7 +529,7 @@ async function answer(input, request) {
             fallback = route.range === 'besok' ? 'Ini tugas yang tenggatnya besok.'
                 : route.range === 'hari_ini' ? 'Ini tugas yang tenggatnya hari ini.'
                 : route.date ? 'Ini tugas dengan tenggat pada tanggal itu.'
-                : taskStatus === 'belum' ? openTasksIntro(input.preferences?.preset)
+                : taskStatus === 'belum' ? openTasksIntro(preferences)
                 : taskStatus === 'selesai' ? 'Ini tugas yang sudah selesai.' : 'Ini daftar tugasnya.';
         }
         if (archived && records.tasks) fallback = records.tasks.length ? 'Ini tugas di arsip.' : 'Tidak ada tugas yang cocok di arsip.';
