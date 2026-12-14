@@ -321,7 +321,16 @@ function validSubscription(subscription) {
 
 async function handle(input) {
     if (input.action === 'status') return { code: 200, publicKey: keys.publicKey, sender };
-    if (input.action === 'qr') return { code: 200, qr: qrCode, sender };
+    if (input.action === 'qr') {
+        // The code painted by current WhatsApp Web includes a prefix absent from the library's event.
+        // This private socket is also used by --show-qr. Never log the pairing code.
+        const client = whatsapp;
+        const painted = await client?.pupPage?.evaluate(() => {
+            const holder = document.querySelector('[data-ref]');
+            return holder?.querySelector('canvas') ? holder.getAttribute('data-ref') : null;
+        }).catch(() => null);
+        return { code: 200, qr: client === whatsapp && painted ? painted : qrCode, sender };
+    }
     if (input.action === 'wa_debug') return whatsappStatus();
     if (input.action === 'wa_reconnect') return reconnectWhatsApp();
     if (input.action === 'whatsapp' && chatId.test(input.target) && typeof input.text === 'string') {
