@@ -11,7 +11,7 @@ Untuk instalasi lama yang belum memiliki tabel tugas pribadi, gunakan [migrasi t
 - “List tugas yg belum” menampilkan maksimum tujuh tugas. “List tugas pribadi” atau “list tugas kelas” membatasi sumber. “Tugas apa yang diarsipkan?” membuka daftar terpisah. Data yang dimuat per sumber dibatasi hingga 30 tenggat mendatang, 30 tunggakan, 15 tanpa tenggat, 15 selesai dan 15 arsip. Rekap umum dihitung langsung di SQL.
 - “Yang kedua udah selesai” dan “tandai semua sudah selesai” membuat pratinjau untuk nomor dalam daftar terakhir saja. Periksa judul, mata kuliah, sumber, tenggat, dan perubahan. Judul mirip bisa menghasilkan beberapa pilihan. Ulangi dengan nomor jika perlu.
 - “Konfirmasi status” menyimpan progres sendiri setelah pemeriksaan ulang. “Konfirmasi statis” meminta koreksi tanpa memperpanjang lima menit. “Batal status” membatalkan. Perubahan data selama menunggu membatalkan seluruh kelompok. Status selesai di PUTU tidak membuktikan pengumpulan di platform lain.
-- Chat bisa membaca arsip. Pemulihan arsip serta penerbitan tugas dan pengumuman kelas tetap melalui web.
+- Chat bisa membaca arsip. Pemulihan arsip tetap melalui web.
 
 ## Foto dan emoji
 
@@ -40,33 +40,30 @@ Lihat [tes percakapan](../tests/pai-core.test.cjs) dan [tes integrasi](../tests/
 
 Pada pertanyaan uji yang sama, JSON dan native memilih tugas yang sama, masing-masing dua panggilan dengan 85 + 155 token simulasi (0,24 kredit). Penolakan HTTP 400 lalu JSON memerlukan tiga panggilan dan dua laporan token. Angka ini ditentukan fixture. Median 100 putaran fungsi Node dengan satu tugas dan provider dalam memori setelah 10 pemanasan sekitar 0,022 ms untuk JSON dan 0,016 ms untuk native. Angka ini tidak mencakup PHP, basis data, jaringan atau inferensi dan tidak memprediksi kecepatan maupun biaya nyata.
 
-## Rancangan penerbitan lewat chat admin
+## Perintah sesi di Telegram dan WhatsApp
 
-**Belum diimplementasikan.** Prioritas pertama adalah membuat data baru. Pengeditan setelah terbit dan perubahan jadwal sementara menyusul terpisah.
+- `/stop` membatalkan draf dan konfirmasi progres tertunda. Akun tetap terhubung dan notifikasi tetap aktif. Perintah ini tidak menarik pesan atau data yang sudah terbit.
+- `/compact` menyimpan cuplikan percakapan lama hingga 500 karakter dan mempertahankan giliran terakhir beserta rujukan tugas dan konfirmasi. Draf tetap berlaku sampai kedaluwarsa.
+- `/new` dan `/clear` menghapus konteks dan draf kanal saat ini. Preferensi tetap tersimpan.
+- `/disconnect` memutus tautan akun di kanal itu. Perintah lama `STOP` tanpa garis miring di WhatsApp juga memutus tautan.
 
-1. **Validasi bersama.** Pertahankan pemeriksaan login, POST, CSRF dan izin di `app/pages/admin/tugas.php` dan `app/pages/admin/pengumuman.php`. Pindahkan validasi isi pengumuman ke fungsi bersama di `app/pengumuman.php`. Pakai ulang pemeriksaan `admin_tugas_simpan` di `app/admin_tugas.php`. Kembalikan ID lewat SQL RETURNING. Di `app/pai.php`, periksa tautan akun, kelas aktif, Plus, hak tulis dan role admin saat mulai serta saat menyimpan. Jabatan informal tidak memberi akses.
-2. **Persiapan.** Tambahkan kontrak di `pai/tools.cjs`. Usulan `prepare_task(course, title, description, kind, dueDate, dueTime, url?)` dan `prepare_announcement(title, body, important, referencedDate?)` hanya menyiapkan draf. Tolak properti lain. Argumen yang belum ada menghasilkan satu pertanyaan klarifikasi. Resolusi mata kuliah hanya di kelas aktif. Judul tugas maksimal 200 karakter, deskripsi wajib, jenis tugas/praktikum/proyek, tenggat WIB valid di masa depan. Tautan HTTP(S) tervalidasi masuk deskripsi karena belum ada kolom khusus. Judul pengumuman 3–200 karakter, isi 1–5000 tanpa karakter kontrol terlarang. Terjemahkan tanggal relatif saat menyusun draf. Teks terusan adalah isi saja.
-3. **Simpan draf.** Gunakan tabel privat baru `putu_bot.pai_drafts` dengan kunci kelas, akun, kanal, serta kolom versi, jenis, isi tervalidasi, kedaluwarsa, status, ID hasil dan ID pesan konfirmasi unik. Aktifkan RLS dan cabut akses klien. Memakai ulang pendingProgress lebih pendek tetapi terikat pada pemotongan riwayat dan sulit melacak revisi serta hasil transaksi. Batasi satu draf aktif per kanal pengguna. Revisi menaikkan versi dan mengganti pratinjau. Tampilkan kelas tujuan, versi dan seluruh isi. Batal, /clear dan kedaluwarsa menonaktifkan draf. Hapus isi sensitif setelah selesai.
-4. **Konfirmasi.** Tangani “konfirmasi draf 2” di PHP, tanpa tool penerbitan untuk model. Kunci baris draf, periksa versi, waktu, peran dan kelas lagi. Jalankan insert dan pencatatan hasil dalam satu transaksi bersama deduplikasi pesan. Jika respons putus, baca ID hasil sebelum mencoba lagi. Tampilkan sukses hanya setelah commit. Pengumuman mengikuti distribusi penerima aktif, pengingat tugas mengikuti preferensi, progres dan tenggat. Jangan menjanjikan semua anggota langsung menerima pesan.
+## Penerbitan oleh admin Telegram
 
-### Contoh percakapan
+Jalankan [migrasi draf](PAI_DRAFTS.sql) setelah PAI sebelum memperbarui worker. Gunakan chat pribadi yang tertaut ke akun admin dengan Plus aktif. Ketik `/draf` untuk panduan, pratinjau terakhir atau bukti penerbitan.
 
-> Admin — Tambah tugas UIUX, Analisis web kampus. Buat laporan evaluasi. Deadline 16 Desember. Kumpulkan di https://example.com/tugas.
->
-> PAI — Saya menemukan Desain UI/UX. Tenggatnya pukul berapa WIB?
->
-> Admin — 23.59, ganti tanggal 17.
->
-> PAI — Draf 2 untuk SIB 2A, Desain UI/UX. Tugas “Analisis web kampus”. Buat laporan evaluasi. Kumpulkan di https://example.com/tugas. Tenggat 17 Desember 2026 pukul 23.59 WIB. Balas “konfirmasi draf 2”, revisi, atau batal.
->
-> Admin — Konfirmasi draf 2.
->
-> PAI setelah commit — Tugas “Analisis web kampus” sudah ditambahkan ke SIB 2A.
+> Buat tugas UIUX, judul Analisis web kampus. Buat laporan evaluasi. Deadline besok pukul 23.59 WIB.
 
-> Admin pada 12 Desember — Umumkan ke kelas, besok bawa laptop.
->
-> PAI — Draf 1 untuk SIB 2A. Judul “Bawa laptop”. Isi “Harap membawa laptop pada 13 Desember 2026.” Prioritas biasa. Balas “konfirmasi draf 1”, revisi, atau batal.
+> Umumkan ke kelas, besok bawa laptop. Tandai penting.
 
-### Kriteria penerimaan admin yang belum dijalankan
+Untuk format langsung tanpa panggilan model, gunakan contoh di bawah. Sesuaikan nama matkul dan tanggal tenggat WIB.
 
-Uji admin dan anggota di dua kelas serta dua kanal. Tolak akun tak tertaut, role dicabut, paket habis, perpindahan kelas, versi lama, konfirmasi lintas kanal, draf kedaluwarsa dan input terusan yang meminta lewati konfirmasi. Uji tanggal ambigu, mata kuliah ganda, revisi, batal, /clear, dua konfirmasi bersamaan, pesan duplikat, kegagalan transaksi, dan putus setelah commit. Pastikan hanya satu record muncul di web kelas yang tepat dan antrean notifikasi mengikuti preferensi tanpa duplikasi.
+```text
+/tugas Desain UI/UX | Analisis web kampus | Buat laporan evaluasi | 2027-01-17 23:59 | proyek
+/pengumuman Persiapan praktikum | Bawa laptop pada 17 Januari. | penting
+```
+
+Jenis tugas dapat berupa `tugas`, `praktikum`, atau `proyek`. Prioritas pengumuman dapat berupa `penting` atau `biasa`. Pesan biasa dibatasi 700 karakter dan format langsung 2.900 karakter agar pratinjau muat di Telegram. Gunakan web untuk teks panjang.
+
+Periksa kelas, judul, isi dan tenggat sebelum menerbitkan. Balas `revisi jam jadi 19.00` untuk mengubah draf. Setiap revisi atau pembuatan baru mengganti draf sebelumnya dengan nomor baru. Balas `konfirmasi draf 12` jika nomor yang tampil adalah 12. Draf berlaku 10 menit. Gunakan `batal draf` untuk membatalkan. Pesan terusan dan caption foto tidak bisa menerbitkan data. Pengeditan setelah terbit tetap lewat web.
+
+Pemrosesan bahasa alami mengirim teks admin, waktu WIB dan kolom draf yang relevan ke provider. Hanya PHP yang menentukan kelas, admin dan ID mata kuliah. Konfirmasi bersifat lokal dan menyimpan data bersama bukti penerbitan dalam satu transaksi. Notifikasi mengikuti preferensi anggota. Tes [draf](../tests/pai-drafts.php) berjalan melalui `node tests/pai-provider.cjs` pada basis data sementara berakhiran `_test`.

@@ -42,26 +42,19 @@ try {
         $isiMentah = is_string($_POST['isi'] ?? null) ? $_POST['isi'] : '';
         $form['isi'] = trim(str_replace("\r\n", "\n", $isiMentah));
         $form['penting'] = ($_POST['is_penting'] ?? '') === '1';
-        $panjangJudul = text_length($form['judul']);
-        $panjangIsi = text_length($form['isi'], allowNewline: true);
-
-        if (!csrf_verify()) {
-            $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
-        } elseif ($panjangJudul === null || $panjangJudul < 3 || $panjangJudul > 200) {
-            $error = 'Judul harus 3–200 karakter.';
-        } elseif ($panjangIsi === null || $panjangIsi < 1 || $panjangIsi > 5000) {
-            $error = 'Isi pengumuman harus 1–5000 karakter (tanpa karakter kontrol).';
-        } elseif ($edit) {
-            if (pengumuman_ubah($id, $kelasId, $form['judul'], $form['isi'], $form['penting'])) {
-                redirect(url('pengumuman', ['ok' => 'diubah', 'id' => $id]));
-                exit;
+        $error = csrf_verify() ? (pengumuman_validasi($form['judul'], $form['isi']) ?? '')
+            : 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+        if ($error === '') {
+            if ($edit) {
+                if (pengumuman_ubah($id, $kelasId, $form['judul'], $form['isi'], $form['penting'])) {
+                    redirect(url('pengumuman', ['ok' => 'diubah', 'id' => $id]));
+                }
+                http_response_code(404);
+                $error = 'Pengumuman tidak ditemukan di kelasmu.';
+            } else {
+                pengumuman_buat($kelasId, (int) $user['id_user'], $form['judul'], $form['isi'], $form['penting']);
+                redirect(url('pengumuman', ['ok' => 'dibuat']));
             }
-            http_response_code(404);
-            $error = 'Pengumuman tidak ditemukan di kelasmu.';
-        } else {
-            pengumuman_buat($kelasId, (int) $user['id_user'], $form['judul'], $form['isi'], $form['penting']);
-            redirect(url('pengumuman', ['ok' => 'dibuat']));
-            exit;
         }
     }
 } catch (Throwable $e) {

@@ -52,11 +52,11 @@ function pengumuman_set_arsip(int $idPengumuman, int $kelasId, int $idAdmin, boo
  * tidak menerima string kosong untuk kolom boolean. Jadi jangan diganti
  * menjadi (bool) PHP mentah-mentah.
  */
-function pengumuman_buat(int $kelasId, int $idAdmin, string $judul, string $isi, bool $penting): void
+function pengumuman_buat(int $kelasId, int $idAdmin, string $judul, string $isi, bool $penting): int
 {
-    db_exec(
+    $row = db_one(
         'INSERT INTO pengumuman (id_kelas, dibuat_oleh, judul, isi_pengumuman, is_penting)
-         VALUES (:kelas, :admin, :judul, :isi, :penting)',
+         VALUES (:kelas, :admin, :judul, :isi, :penting) RETURNING id_pengumuman',
         [
             'kelas'   => $kelasId,
             'admin'   => $idAdmin,
@@ -65,6 +65,7 @@ function pengumuman_buat(int $kelasId, int $idAdmin, string $judul, string $isi,
             'penting' => $penting ? 'true' : 'false',
         ]
     );
+    return (int) $row['id_pengumuman'];
 }
 
 /**
@@ -121,4 +122,12 @@ function pengumuman_ubah(int $idPengumuman, int $kelasId, string $judul, string 
             'isi' => $isi, 'penting' => $penting ? 'true' : 'false',
         ]
     ) === 1;
+}
+function pengumuman_validasi(string $judul, string $isi): ?string
+{
+    $panjangJudul = text_length($judul);
+    $panjangIsi = text_length($isi, allowNewline: true);
+    if ($panjangJudul === null || $panjangJudul < 3 || $panjangJudul > 200) return 'Judul harus 3–200 karakter.';
+    if ($panjangIsi === null || $panjangIsi < 1 || $panjangIsi > 5000) return 'Isi pengumuman harus 1–5000 karakter (tanpa karakter kontrol).';
+    return null;
 }

@@ -138,6 +138,10 @@ function telegram_handle_update(array $update, callable $send, ?callable $downlo
     } else {
         return;
     }
+    if (!$loadImage && (isset($message['forward_origin']) || isset($message['forward_date']) || isset($message['via_bot']))) {
+        $send($chatId, 'Pesan terusan tidak dijalankan sebagai perintah. Ketik sendiri permintaan atau konfirmasi di chat ini.');
+        return;
+    }
     if (!$loadImage && preg_match('/^\/start ([a-f0-9]{48})$/D', $text, $match)) {
         // Satu UPDATE mengonsumsi token; akun Telegram lain tidak dapat menimpa koneksi yang ada.
         $account = db_one(
@@ -153,16 +157,17 @@ function telegram_handle_update(array $update, callable $send, ?callable $downlo
         );
         $send($chatId, $account === null
             ? 'Tautan tidak berlaku atau Telegram ini sudah terhubung. Cek Pengaturan PUTU; putuskan koneksi lama sebelum menghubungkan ulang.'
-            : 'Telegram berhasil terhubung ke PUTU! Atur waktu pengingat di Pengaturan PUTU. Ketik /stop untuk memutus koneksi.');
-    } elseif (!$loadImage && $text === '/stop') {
+            : 'Telegram berhasil terhubung ke PUTU! Atur waktu pengingat di Pengaturan PUTU. Ketik /disconnect untuk memutus koneksi.');
+    } elseif (!$loadImage && strtolower($text) === '/disconnect') {
         $account = db_one('SELECT id_user FROM putu_bot.accounts WHERE chat_id = :chat', ['chat' => $chatId]);
         if ($account !== null) {
             telegram_disconnect((int) $account['id_user']);
         }
         $send($chatId, 'Koneksi PUTU diputus. Kamu tidak akan menerima notifikasi lagi. Hubungkan kembali lewat Pengaturan PUTU.');
     } else {
-        if (is_int($message['message_id'] ?? null)
-            && ((!$loadImage && $text === '/clear') || (env('PAI_ENABLED', '0') === '1' && ($loadImage || !str_starts_with($text, '/'))))) {
+        $control = !$loadImage && in_array(strtolower($text), PAI_SESSION_COMMANDS, true);
+        $chatInput = $loadImage || !str_starts_with($text, '/') || preg_match('~^/(?:tugas|pengumuman|revisi|draf)\b~i', $text);
+        if (is_int($message['message_id'] ?? null) && ($control || ($chatInput && env('PAI_ENABLED', '0') === '1'))) {
             try {
                 $reply = pai_chat('telegram', (string) $chatId, '', (string) $message['message_id'], $text, $loadImage);
             } catch (Throwable) {
@@ -172,6 +177,6 @@ function telegram_handle_update(array $update, callable $send, ?callable $downlo
             if ($reply !== null) $send($chatId, pai_telegram_html($reply), 'HTML');
             if (pai_identity('telegram', (string) $chatId, '') !== null) return;
         }
-        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — putuskan koneksi\n/clear — bersihkan konteks PAI\n\nDengan putu. Plus, kamu bisa ngobrol, cek tugas, atau kirim foto dengan pertanyaan. Foto diproses JuanRouter. Hindari data sensitif.");
+        $send($chatId, "Halo! Aku bot pengingat PUTU.\n\nHubungkan akun lewat Pengaturan PUTU → Hubungkan Telegram, lalu tekan Start.\nAtur pengingat deadline dan notifikasi pengumuman di web.\n/stop — batalkan draf dan aksi tertunda\n/compact — ringkas konteks\n/new atau /clear — mulai dari awal\n/disconnect — putuskan koneksi\n\nAdmin kelas bisa mengetik /draf untuk panduan tugas dan pengumuman.\n\nDengan putu. Plus, kamu bisa ngobrol, cek tugas, atau kirim foto dengan pertanyaan. Foto diproses JuanRouter. Hindari data sensitif.");
     }
 }

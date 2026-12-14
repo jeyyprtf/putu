@@ -4,6 +4,8 @@ require_once __DIR__ . '/jadwal.php';
 require_once __DIR__ . '/locale.php';
 require_once __DIR__ . '/pai-preferences.php';
 require_once __DIR__ . '/pai-actions.php';
+require_once __DIR__ . '/pai-drafts.php';
+require_once __DIR__ . '/pai-session.php';
 
 const PAI_MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -84,7 +86,7 @@ function pai_topup_demo(int $class, int $owner, int $credits, string $nonce): bo
     }
 }
 
-function pai_identity(string $channel, string $chat, string $sender): ?array
+function pai_identity(string $channel, string $chat, string $sender, bool $lock = false): ?array
 {
     if ($channel === 'telegram' && preg_match('/^[1-9][0-9]{0,17}$/D', $chat)) {
         $predicate = 'a.chat_id = :chat';
@@ -97,10 +99,11 @@ function pai_identity(string $channel, string $chat, string $sender): ?array
         return null;
     }
 
-    return db_one("SELECT u.id_user, u.id_kelas,
+    return db_one("SELECT u.id_user, u.id_kelas, u.role,
+                CASE WHEN :channel = 'telegram' THEN a.connected_at ELSE a.wa_connected_at END AS linked_at,
                 COALESCE(k.closed_at IS NULL AND k.plus_until > CURRENT_TIMESTAMP, FALSE) AS active
             FROM putu_bot.accounts a JOIN users u USING (id_user) LEFT JOIN kelas k USING (id_kelas)
-            WHERE $predicate", $params);
+            WHERE $predicate" . ($lock ? " FOR UPDATE OF u, a" : ""), $params + ['channel' => $channel]);
 }
 
 function pai_data(int $class, int $user, DateTimeImmutable $now): array
@@ -163,34 +166,37 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
 {
     $question = trim($question);
     $vision = $loadImage !== null;
-    $clear = !$vision && $question === '/clear';
-    if (!$clear && env('PAI_ENABLED', '0') !== '1') return null;
+    $control = strtolower($question);
+    $sessionControl = !$vision && in_array($control, PAI_SESSION_COMMANDS, true);
+    if (!$sessionControl && env('PAI_ENABLED', '0') !== '1') return null;
 
     $identity = pai_identity($channel, $chat, $sender);
     if ($identity === null) return null;
-    if ($clear && $identity['id_kelas'] === null) return 'Tidak ada sesi PAI di kelas aktifmu.';
-    if (!$clear && !$identity['active']) return 'PAI tersedia untuk kelas dengan putu. Plus aktif. Cek paket kelasmu di Pengaturan.';
+    if ($sessionControl && $identity['id_kelas'] === null) return 'Tidak ada sesi PAI di kelas aktifmu.';
+    if (!$sessionControl && !$identity['active']) return 'PAI tersedia untuk kelas dengan putu. Plus aktif. Cek paket kelasmu di Pengaturan.';
     if ($vision && env('PAI_VISION_ENABLED', '1') !== '1') return 'Fitur foto sedang nonaktif. Kirim pertanyaan dalam teks, ya.';
     if ($vision && $question === '') $question = 'Jelaskan isi gambar ini dan rangkum teks penting yang terlihat.';
     if ($question === '') return null;
-    if (mb_strlen($question) > 700 || strlen($question) > 2800) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
+    $structured = !$vision && $channel === 'telegram' && $identity['role'] === 'admin'
+        && preg_match('~^/(?:tugas|pengumuman)\s~i', $question) && str_contains($question, '|');
+    if (mb_strlen($question) > ($structured ? 2900 : 700)) return 'Pesannya panjang banget. Ringkas jadi satu pertanyaan, ya.';
     $isProgressCommand = !$vision && pai_progress_command($question);
     $config = ['base' => env('PAI_BASE_URL'), 'key' => env('PAI_API_KEY'),
         'model' => $vision ? env('PAI_VISION_MODEL', env('PAI_MODEL')) : env('PAI_MODEL'),
         'visionEnabled' => env('PAI_VISION_ENABLED', '1') === '1',
         'nativeTools' => env('PAI_NATIVE_TOOLS', '0') === '1'];
-    if (!$clear && !$isProgressCommand && in_array(null, $config, true)) return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
+    $draft = null;
 
     $class = (int) $identity['id_kelas'];
     $user = (int) $identity['id_user'];
     $scope = ['class' => $class, 'user' => $user, 'channel' => $channel];
-    $request = ($clear ? 'clear:' : '') . hash('sha256', json_encode([$channel, $sender, $chat, $messageId], JSON_THROW_ON_ERROR));
+    $request = ($sessionControl ? 'clear:' : '') . hash('sha256', json_encode([$channel, $sender, $chat, $messageId], JSON_THROW_ON_ERROR));
     $period = pai_period();
     $pdo = db();
     $pdo->beginTransaction();
     try {
         db_one('SELECT id_kelas FROM kelas WHERE id_kelas = :class FOR UPDATE', ['class' => $class]);
-        if (pai_identity($channel, $chat, $sender) !== $identity) {
+        if (pai_identity($channel, $chat, $sender, true) !== $identity) {
             $pdo->rollBack();
             return null;
         }
@@ -203,24 +209,38 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             $pdo->commit();
             return null;
         }
-        $cooldown = ($clear || $isProgressCommand) ? '' : " OR (request_id NOT LIKE 'clear:%'
+        if (!$sessionControl && !$vision) {
+            $current = $channel === 'telegram' && $identity['role'] === 'admin' ? pai_draft_read($scope) : null;
+            $draft = pai_draft_command($question, $current);
+            if ($draft && ($channel !== 'telegram' || $identity['role'] !== 'admin')) {
+                $pdo->commit();
+                return 'Penerbitan tugas dan pengumuman hanya tersedia untuk admin kelas lewat chat pribadi Telegram.';
+            }
+        }
+        $localDraft = $draft && ($draft['op'] !== 'prepare' || isset($draft['patch']));
+        if ($draft) $isProgressCommand = false;
+        if (!$sessionControl && !$localDraft && !$isProgressCommand && in_array(null, $config, true)) {
+            $pdo->commit();
+            return 'PAI sedang belum tersedia. Coba lagi nanti, ya.';
+        }
+        $cooldown = ($sessionControl || $draft || $isProgressCommand) ? '' : " OR (request_id NOT LIKE 'clear:%'
             AND created_at > CURRENT_TIMESTAMP
                 - CASE WHEN usage_unknown THEN INTERVAL '30 seconds' ELSE INTERVAL '3 seconds' END)";
         if (db_one("SELECT 1 FROM putu_bot.pai_usage WHERE id_kelas = :class AND id_user = :user
             AND channel = :channel AND (billed_tokens IS NULL $cooldown)", $scope)) {
             $pdo->commit();
-            return $clear ? 'PAI masih memproses pesan sebelumnya. Coba /clear lagi sebentar, ya.'
+            return $sessionControl ? "PAI masih memproses pesan sebelumnya. Coba $control lagi sebentar, ya."
                 : 'Tunggu sebentar ya, baru kirim pertanyaan berikutnya.';
         }
-        if ($clear) {
-            db_exec('DELETE FROM putu_bot.pai_sessions
-                WHERE id_kelas = :class AND id_user = :user AND channel = :channel', $scope);
+        if ($sessionControl || $localDraft) {
+            $reply = $sessionControl ? pai_session_control($scope, $control)
+                : pai_draft_apply($scope, $draft, $draft['patch'] ?? null, $request, $identity['linked_at']);
             db_exec('INSERT INTO putu_bot.pai_usage
                 (request_id, id_kelas, id_user, channel, period, monthly_tokens, topup_tokens, billed_tokens)
                 VALUES (:request, :class, :user, :channel, :period, 0, 0, 0)',
                 $scope + ['request' => $request, 'period' => $period]);
             $pdo->commit();
-            return 'Konteks percakapan sudah dibersihkan. Kita mulai dari awal, ya.';
+            return $reply;
         }
         $wallet = pai_wallet($class, $period);
         $reservation = $isProgressCommand ? 0 : PAI_RESERVATION;
@@ -246,7 +266,15 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
     $imageError = null;
     $result = ['answer' => null, 'tokens' => 0, 'usageUnknown' => false];
     try {
-        if (!$isProgressCommand) {
+        if ($draft) {
+            $base = $draft['base'] ?? [];
+            unset($base['courseId'], $base['previewed']);
+            $result['usageUnknown'] = true;
+            $result = pai_run_node([
+                'mode' => 'draft', 'kind' => $draft['kind'], 'config' => $config, 'question' => $question,
+                'today' => $now->format('Y-m-d'), 'time' => $now->format('H:i'), 'draft' => $base,
+            ]);
+        } elseif (!$isProgressCommand) {
             foreach ($history as $index => $_) unset($history[$index]['pendingProgress']);
             // Download only after checking the private link, Plus, cooldown, deduplication and credit.
             $image = null;
@@ -263,6 +291,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             if ($imageError === null && pai_identity($channel, $chat, $sender) === $identity) {
                 $result['usageUnknown'] = true;
                 $result = pai_run_node([
+                    'canDraft' => $channel === 'telegram' && $identity['role'] === 'admin',
                     'config' => $config, 'question' => $question, 'image' => $image, 'data' => $data, 'preferences' => pai_preferences($user),
                     'time' => $now->format('H:i'), 'today' => $now->format('Y-m-d'), 'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
                     'endWeek' => $now->modify('sunday this week')->format('Y-m-d'),
@@ -304,7 +333,10 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             ['monthly' => $chargedMonthly, 'topup' => $chargedTopup, 'tokens' => $tokens,
                 'unknown' => $usageUnknown ? 'true' : 'false', 'request' => $request]);
 
-        $eligible = pai_identity($channel, $chat, $sender) === $identity;
+        $eligible = pai_identity($channel, $chat, $sender, true) === $identity;
+        if ($eligible && $draft) {
+            $reply = pai_draft_apply($scope, $draft, $result['patch'] ?? null, $request, $identity['linked_at']);
+        }
         if ($eligible && $isProgressCommand) {
             $preferences = pai_preferences($user);
             $action = pai_progress_action($question, $history, $class, $user, $now, $preferences);
@@ -312,7 +344,7 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             $result['history'] = $action['history'];
             $result['summary'] = $session['summary'] ?? '';
         }
-        if ($eligible && is_string($reply) && $reply !== '') {
+        if ($eligible && !$draft && is_string($reply) && $reply !== '') {
             db_exec("INSERT INTO putu_bot.pai_sessions (id_kelas, id_user, channel, history, summary, expires_at)
                 VALUES (:class, :user, :channel, CAST(:history AS jsonb), :summary, CURRENT_TIMESTAMP + INTERVAL '72 hours')
                 ON CONFLICT (id_kelas, id_user, channel) DO UPDATE

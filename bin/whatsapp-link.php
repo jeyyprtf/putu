@@ -11,7 +11,9 @@ try {
     $image = ($argv[4] ?? '') === 'image';
     $text = $image ? json_decode((string) fgets(STDIN, 10000), true, 2, JSON_THROW_ON_ERROR)
         : trim((string) stream_get_contents(STDIN, 3000));
-    if (isset($argv[3])) {
+    if (!$image && strcasecmp($text, '/disconnect') === 0) {
+        echo notification_whatsapp_command($argv[1] ?? '', $argv[2] ?? '', 'STOP'), "\n";
+    } elseif (isset($argv[3])) {
         $load = $image ? static function (): string {
             // Ask the gateway for bytes only after pai_chat has authorized the message.
             fwrite(STDOUT, "READY\n");

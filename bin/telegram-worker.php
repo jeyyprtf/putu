@@ -21,6 +21,7 @@ try {
     db_one('SELECT aktif FROM public.tugas LIMIT 1');
     db_one('SELECT trial_until, plus_until, owner_id FROM public.kelas LIMIT 1');
     db_one('SELECT expires_at FROM putu_bot.pai_sessions LIMIT 1');
+    db_one('SELECT version FROM putu_bot.pai_drafts LIMIT 1');
     db_one('SELECT preset, user_gender FROM putu_bot.pai_preferences LIMIT 1');
     if (($argv[1] ?? '') === '--check') {
         $me = telegram_api('getMe');
@@ -80,6 +81,7 @@ while (true) {
             $heartbeatAt = time() + 20;
         }
         if (time() >= $cleanupAt) {
+            db_exec('DELETE FROM putu_bot.pai_drafts WHERE expires_at <= CURRENT_TIMESTAMP');
             db_exec('DELETE FROM putu_bot.pai_sessions WHERE expires_at <= CURRENT_TIMESTAMP');
             $cleanupAt = time() + 300;
         }

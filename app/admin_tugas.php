@@ -45,7 +45,7 @@ function admin_tugas_simpan(
     string $deskripsi,
     string $deadline,
     string $jenis
-): void {
+): int {
     $judul = trim($judul);
     $deskripsi = trim($deskripsi);
     $jenis = strtolower(trim($jenis));
@@ -123,7 +123,7 @@ function admin_tugas_simpan(
                 :deskripsi,
                 :deadline,
                 :jenis
-            )'
+            ) RETURNING id_tugas'
     );
 
     $stmt->execute([
@@ -134,6 +134,7 @@ function admin_tugas_simpan(
         'deadline' => $tanggal->format('Y-m-d H:i:sP'),
         'jenis' => $jenis,
     ]);
+    return (int) $stmt->fetchColumn();
 }
 
 /**

@@ -65,7 +65,7 @@ Untuk mengaktifkan PAI, isi `PAI_ENABLED=1`, `PAI_BASE_URL` (URL API termasuk aw
 
 Lihat [panduan chat putuAI](docs/PAI_CHAT.md) untuk tugas pribadi, arsip, konfirmasi progres, dan pengujian tool native. Database lama memerlukan [migrasi tugas pribadi](docs/TUGAS_PRIBADI.sql) untuk menampilkan tugas pribadi.
 
-Kirim `/clear` di chat pribadi Telegram atau WhatsApp untuk menghapus konteks PAI dan membatalkan konfirmasi progres yang tertunda di kanal tersebut. Pesan yang terlihat di aplikasi chat tetap ada.
+Untuk fitur tulis admin Telegram, jalankan [migrasi draf](docs/PAI_DRAFTS.sql) setelah PAI sebelum memperbarui worker. Ketik `/draf` untuk panduan. `/stop` membatalkan aksi tertunda, `/compact` meringkas konteks, dan `/disconnect` memutus tautan. Kirim `/new` atau `/clear` di chat pribadi Telegram atau WhatsApp untuk menghapus konteks PAI dan membatalkan konfirmasi progres yang tertunda di kanal tersebut. Pesan yang terlihat di aplikasi chat tetap ada.
 
 Anggota Plus bisa mengatur preset, sapaan, panjang jawaban, emoji, dan gaya pengingat di **Profil & pengaturan → Gaya PAI**. Preferensi disimpan per akun dan berlaku di Telegram serta WhatsApp. Pengingat memakai variasi bawaan sesuai gaya dan kedekatan tenggat, tanpa panggilan model saat pengiriman.
 
@@ -171,7 +171,7 @@ Existing installations apply [ARSIP.sql](docs/ARSIP.sql) if needed, then [SUBSCR
 
 Enable PAI with `PAI_ENABLED=1` and configure `PAI_BASE_URL`, `PAI_API_KEY`, `PAI_MODEL`, and optionally `PAI_NODE_BIN` for Node.js 22.12+. PAI handles text and photos in linked private Telegram and WhatsApp chats. Set `PAI_VISION_MODEL` to a multimodal model (defaults to `PAI_MODEL`) or disable images with `PAI_VISION_ENABLED=0`. Photos and captions or necessary text context are sent to JuanRouter and channel sessions expire after 72 hours. The default class allowance is 2,000 credits per calendar month in WIB. One credit equals 1,000 tokens, including classification and the response. Monthly credits are used before top-ups.
 
-Send `/clear` in a private Telegram or WhatsApp chat to reset PAI context and cancel pending progress confirmations in that channel. Visible chat messages stay in the app.
+Apply [PAI_DRAFTS.sql](docs/PAI_DRAFTS.sql) after PAI before upgrading the worker. Telegram admins can use `/draf` to start publishing. Use `/stop` to cancel pending actions, `/compact` to shorten context and `/disconnect` to unlink. Send `/new` or `/clear` in a private Telegram or WhatsApp chat to reset PAI context and cancel pending progress confirmations in that channel. Visible chat messages stay in the app.
 
 Plus members can choose a tone preset, optional nickname, reply length, emoji, and reminder style under **Gaya PAI**. Reminder copy comes from reusable built-in variants, or an optional private pack refreshed by `php bin/pai-reminder-copy.php`. The refresh sends only preset descriptions to the provider. Failed refreshes retain the previous suitable pack, and delivery does not make per-recipient AI calls.
 

@@ -86,7 +86,7 @@ function notification_whatsapp_command(string $sender, string $chat, string $com
            AND NOT EXISTS (SELECT 1 FROM putu_bot.accounts WHERE wa_chat = :existing)',
         ['chat' => $chat, 'sender' => $sender, 'hash' => hash('sha256', strtolower($match[1])), 'existing' => $chat]
     );
-    return $linked ? 'WhatsApp terhubung ke PUTU. Kirim STOP untuk berhenti.' : 'Tautan tidak berlaku atau WhatsApp sudah terhubung.';
+    return $linked ? 'WhatsApp terhubung ke PUTU. Kirim /disconnect untuk putus tautan atau /stop untuk membatalkan aksi tertunda.' : 'Tautan tidak berlaku atau WhatsApp sudah terhubung.';
 }
 
 function notification_web_save(int $userId, string $session, string $input, ?callable $gateway = null): void

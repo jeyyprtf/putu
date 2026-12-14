@@ -289,9 +289,9 @@ try {
         $cancelled = true;
     };
     check($deliverTelegram($cancelSend) === 1 && $cancelled, 'Disconnect setelah fetch harus membatalkan kiriman penerima berikutnya.');
-    telegram_handle_update($update(101, '/stop'), $send);
-    check(telegram_account($alice)['chat_id'] === null, '/stop harus memutus akun.');
-    telegram_handle_update($update(101, '/stop'), $send);
+    telegram_handle_update($update(101, '/disconnect'), $send);
+    check(telegram_account($alice)['chat_id'] === null, '/disconnect harus memutus akun.');
+    telegram_handle_update($update(101, '/disconnect'), $send);
     $carolNewTask = $task($courseB, 'Bot diblokir', '30 minutes');
     $blocked = function (): void { throw new RuntimeException('Blocked', 403); };
     check($deliverTelegram($blocked) === 0 && telegram_account($carol)['chat_id'] === null, '403 harus memutus bot yang diblokir.');
@@ -426,7 +426,7 @@ try {
     check(count($next) === 1 && (int) $next[0]['source_id'] === $muted && (int) $next[0]['id_user'] === $bob,
         'Opt-out pengingat harus dihormati.');
 
-    echo "PASS: koneksi aman, token, preferensi, isolasi kelas, progres, deadline, tugas baru, H+1/H+3, pengumuman, retry, deduplikasi, pembatalan, /stop, dan RLS.\n";
+    echo "PASS: koneksi aman, token, preferensi, isolasi kelas, progres, deadline, tugas baru, H+1/H+3, pengumuman, retry, deduplikasi, pembatalan, /disconnect, dan RLS.\n";
 } finally {
     db()->rollBack();
 }

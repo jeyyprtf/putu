@@ -634,3 +634,19 @@ test('a photo is a single isolated read and its textual answer can be discussed 
     assert.equal(broken.answer, null);
     assert.equal(broken.tokens, 0);
 });
+
+test('admin draft tool rejects publishing instructions, unknown fields and injected links', async () => {
+    const { prepareDraft } = require('../pai/drafts.cjs');
+    const input = { kind: 'task', question: 'Buat tugas UIUX', draft: {}, config: { nativeTools: true } };
+    for (const args of [{ id_kelas: 99 }, { confirm: true }, { body: 'Buka https://invalid.test' }, { type: 42 }]) {
+        const result = await prepareDraft(input, async (_, data, tokens, options) => {
+            assert.equal(options.draftTool.function.name, 'prepare_task');
+            return { usage: 19, text: JSON.stringify(args) };
+        });
+        assert.deepEqual(result, { tokens: 19, usageUnknown: false });
+    }
+    const result = await prepareDraft(input, async () => ({ usage: 7, calls: [
+        { type: 'function', function: { name: 'publish_task', arguments: '{}' } },
+    ] }));
+    assert.equal(result.patch, undefined);
+});

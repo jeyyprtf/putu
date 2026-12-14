@@ -82,8 +82,8 @@ deadline. Penyedia push dapat memilih durasi yang lebih pendek.
 6. Login sebagai user, buka Pengaturan PUTU, hubungkan kanal pilihan dan jalankan
    tes masing-masing. Setelah memilih **Hubungkan WhatsApp**, pilih **Buka WhatsApp**
    untuk membuka pesan kode sekali pakai. Di Android, tersedia juga tautan web
-   cadangan. Pengguna mengirim pesan itu sendiri dan dapat mengirim `STOP` untuk
-   berhenti.
+   cadangan. Pengguna mengirim pesan itu sendiri dan dapat mengirim `/disconnect` atau `STOP` untuk putus tautan.
+   `/stop` membatalkan aksi tertunda dan tetap mempertahankan koneksi.
 
 WhatsApp memakai klien tidak resmi. Perubahan WhatsApp Web dapat memutus sesi
 atau merusak integrasi. Akun pengirim juga berisiko terkena pembatasan.

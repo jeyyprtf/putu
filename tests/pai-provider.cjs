@@ -41,6 +41,24 @@ const server = http.createServer(async (req, res) => {
         }
         assert.equal(request.model, 'fixture-deepseek');
         assert.deepEqual(request.thinking, { type: 'disabled' });
+        if (request.messages[0].content.startsWith('Ekstrak satu draf')) {
+            const data = JSON.parse(request.messages[1].content);
+            assert.deepEqual(Object.keys(data).sort(), ['draft','question','time','today']);
+            assert.doesNotMatch(raw, /courseId|TASK OUTSIDE CLASS|pendingProgress/);
+            const patch = data.question.startsWith('Buat tugas')
+                ? { course: 'UIUX', title: 'Analisis web', body: 'Laporan evaluasi', date: '2099-12-16', type: 'proyek' }
+                : data.question.startsWith('Umumkan') ? { title: 'Bawa laptop', body: 'Harap membawa laptop.', priority: 'penting' }
+                : { date: '2099-12-17', time: '23:59' };
+            const message = { content: JSON.stringify(patch) };
+            if (request.tools) {
+                assert.equal(request.tools.length, 1);
+                assert.equal(request.tools[0].function.name, 'prepare_announcement');
+                message.tool_calls = [{ type: 'function', function: { name: 'prepare_announcement', arguments: message.content } }];
+                message.content = null;
+            }
+            res.end(JSON.stringify({usage:{total_tokens:91},choices:[{message}]}));
+            return;
+        }
         assert.ok(request.max_tokens <= 320);
         assert.doesNotMatch(raw, /TASK OUTSIDE CLASS|personal@example.test/);
         const data = JSON.parse(request.messages[1].content);

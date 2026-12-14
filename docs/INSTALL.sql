@@ -55,4 +55,5 @@ COMMIT;
 \ir PAI.sql
 \ir PAI_PERSONALIZATION.sql
 \ir PAI_GENDER.sql
+\ir PAI_DRAFTS.sql
 \ir TUGAS_PRIBADI.sql

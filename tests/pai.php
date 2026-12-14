@@ -408,3 +408,5 @@ expect(!str_contains($chat('41', 'tandai tugas pribadi Poster selesai'), '📝')
 pai_preferences_save($member, $class, 'sweet', '', 'normal', true, true);
 expect(str_contains($chat('42', 'konfirmasi status'), '✅') && $personalStatus($poster) === 'done', 'Missing confirmed status or emoji');
 echo "PASS: Telegram and WhatsApp images, captions, identity, deduplication, usage, session privacy and emoji preferences.\n";
+
+require __DIR__ . '/pai-drafts.php';

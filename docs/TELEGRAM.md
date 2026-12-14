@@ -33,13 +33,14 @@ Notifikasi Telegram**. Tidak perlu library bot atau layanan AI.
    Kembali ke web dan muat ulang halaman untuk melihat status koneksi.
    Atur reminder, misalnya 24 jam, lalu Simpan notifikasi.
 
-Bot menerima `/start`, `/help`, `/stop`, dan `/clear` di chat pribadi.
+Bot menerima `/start`, `/help`, `/stop`, `/new`, `/clear`, `/compact` dan `/disconnect` di chat pribadi. Admin Plus bisa mengetik `/draf` untuk [panduan penerbitan](PAI_CHAT.md).
 Kirim `/clear` untuk memulai konteks PAI baru dan membatalkan konfirmasi progres yang tertunda di Telegram.
 Setelah terhubung, klik **Tes notifikasi** di Pengaturan PUTU untuk mengirim
 satu pesan percobaan langsung ke akunmu. Ada jeda 30 detik antartes per sesi.
 Tes ini tidak memerlukan tugas mendekati deadline dan tetap bisa dipakai saat
 pengingat otomatis dimatikan. Refresh setelah sukses tidak mengirim ulang pesan.
-`/stop` memutus koneksi, begitu juga tombol di web. Username tidak dipakai
+`/stop` membatalkan draf dan aksi tertunda. `/compact` meringkas konteks. `/new` sama dengan `/clear`.
+`/disconnect` memutus koneksi, begitu juga tombol di web. Username tidak dipakai
 sebagai identitas pengguna: bot menyimpan private `chat_id` dari Telegram.
 Tautan koneksi berisi token acak sekali pakai, berlaku 10 menit; jangan bagikan.
 
