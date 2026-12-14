@@ -44,7 +44,7 @@ function chatStyle(preferences) {
 }
 
 function withoutEmoji(text) {
-    return text.replace(/[0-9#*]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '');
+    return text.replace(/[0-9#*]\uFE0F?\u20E3|(?![©®™](?!\uFE0F))[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '');
 }
 
 // Lists and many short answers never go through a model. Style the final reply once.

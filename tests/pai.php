@@ -383,6 +383,10 @@ fclose($pipes[2]);
 expect(proc_close($process) === 0 && $waPhoto === 'Tampak sebuah kotak.'
     && pai_wallet($class, pai_period())['used'] === $beforePhoto + 594, 'Captionless WA, billing or emoji toggle failed');
 $resetCooldown();
+$failed = pai_chat('whatsapp', '123456@lid', '628123456789', 'slow-photo', '', fn() => '');
+expect(str_contains($failed, 'belum bisa diunduh') && pai_wallet($class, pai_period())['used'] === $beforePhoto + 594,
+    'Empty download must explain the failure and release the credit reservation');
+$resetCooldown();
 putenv('PAI_VISION_ENABLED=0');
 expect(str_contains(pai_chat('telegram', '1001', '', '40', '', $download), 'nonaktif') && count($downloaded) === 1, 'Disabled vision downloaded');
 expect(!str_contains($chat('41', 'tandai tugas pribadi Poster selesai'), '📝'), 'Emoji remained in disabled preview');

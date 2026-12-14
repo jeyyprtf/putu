@@ -251,9 +251,13 @@ function pai_chat(string $channel, string $chat, string $sender, string $message
             // Download only after checking the private link, Plus, cooldown, deduplication and credit.
             $image = null;
             if ($vision) {
-                $imageError = 'Fotonya belum bisa diunduh. Coba kirim ulang sebagai foto biasa, ya.';
-                $image = pai_image_url($loadImage());
-                $imageError = $image === null ? 'Kirim foto JPG, PNG, atau WebP hingga 4 MB dan 16 megapiksel, ya.' : null;
+                $imageError = 'Fotonya belum bisa diunduh. Coba kirim ulang sebagai foto biasa hingga 4 MB, ya.';
+                $bytes = $loadImage();
+                if ($bytes !== '') {
+                    $image = pai_image_url($bytes);
+                    $imageError = $image === null ? 'Kirim foto JPG, PNG, atau WebP hingga 4 MB dan 16 megapiksel, ya.' : null;
+                }
+                unset($bytes);
             }
             $data = $vision ? ['tasks' => [], 'schedule' => []] : pai_data($class, $user, $now);
             if ($imageError === null && pai_identity($channel, $chat, $sender) === $identity) {

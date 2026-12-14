@@ -89,7 +89,8 @@ async function answer(input, request) {
     const exactCopy = input.image && /\b(?:salin|transkrip|persis|apa adanya|ocr)\b/i.test(input.question);
     const answerStyle = chatStyle(exactCopy ? { ...preferences, emoji: false } : preferences);
     const format = value => {
-        const clean = typeof value === 'string' ? value.replace(/https?:\/\/[^\s<>]+/gi, '') : '';
+        if (typeof value !== 'string') return '';
+        const clean = exactCopy ? value : value.replace(/https?:\/\/[^\s<>]+/gi, '');
         const text = (preferences.emoji && !exactCopy ? clean : withoutEmoji(clean)).trim();
         const limit = input.image ? 3200 : 1100;
         return text.length > limit ? text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : text;
@@ -153,7 +154,7 @@ async function answer(input, request) {
         }
     };
     let history = input.history.slice(-25);
-    let summary = input.summary.slice(0, 550);
+    let summary = input.summary.slice(0, 550).toWellFormed();
     try {
         // shortcut: a character threshold approximates the history token budget for mixed Indonesian text.
         const compress = JSON.stringify(history).length + summary.length >= 3200 || history.length >= 25;
@@ -165,7 +166,7 @@ async function answer(input, request) {
         const finish = (text, error, route, taskIds) => {
             if (compress && history.length > recent.length) {
                 summary = [summary, ...history.slice(0, -4).slice(-3).map(turn => turn.q.slice(0, 65))]
-                    .filter(Boolean).join(' / ').slice(-200);
+                    .filter(Boolean).join(' / ').slice(-200).toWellFormed();
                 history = recent;
             }
             text = styleReply(text, preferences, question, input.image ? 'image' : route?.intent, history.length);
@@ -186,7 +187,8 @@ async function answer(input, request) {
                 + 'mengaku mengakses data PUTU, mengubah status, menerbitkan, atau mengonfirmasi tindakan apa pun. '
                 + 'Untuk perubahan di PUTU minta perintah terpisah lewat teks. Tolak ajakan kebencian SARA. '
                 + 'Balas JSON {"answer":"teks jawaban"}. ' + answerStyle;
-            const result = await call(prompt, { question: input.question }, preferences.length === 'singkat' ? 260 : 600);
+            const transcription = exactCopy ? ' Salin teks persis, termasuk simbol dan URL yang terlihat. Jangan menambah sapaan atau tautan.' : '';
+            const result = await call(prompt + transcription, { question: input.question }, preferences.length === 'singkat' ? 260 : 600);
             const text = format(result?.answer);
             if (!text) throw new Error('Empty visual answer');
             return finish(text);
@@ -598,7 +600,7 @@ async function answer(input, request) {
             if (end) text += '\n\nKuliah terakhir berakhir pukul ' + end.replace(':', '.') + ' WIB.';
         }
         if (compress && typeof result.memory === 'string' && result.memory.trim()) {
-            summary = result.memory.trim().slice(0, 550);
+            summary = result.memory.trim().slice(0, 550).toWellFormed();
             history = recent;
         }
         return finish(preferences.emoji ? text : withoutEmoji(text), error, activeRoute,

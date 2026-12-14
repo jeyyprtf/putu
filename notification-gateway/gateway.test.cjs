@@ -16,6 +16,8 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         const load = Module._load;
         let client;
         let launches = 0;
+        const originalTimeout = global.setTimeout;
+        global.setTimeout = (fn, ms, ...args) => originalTimeout(fn, ms === 10000 ? 30 : ms, ...args);
         class Client extends EventEmitter {
             constructor() {
                 super();
@@ -46,7 +48,7 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
             }, end(text) {
                 this.writableEnded = true;
                 if (args[4] === 'image') {
-                    complete({ stdout: 'READY\\n' + JSON.stringify({ caption: this.caption, bytes: text.toString() }) });
+                    complete({ stdout: 'READY\\n' + JSON.stringify({ caption: this.caption, bytes: text?.toString() ?? '' }) });
                     return;
                 }
                 complete({ stdout: JSON.stringify({ chat: args[2], id: args[3], text }) });
@@ -76,6 +78,9 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client.emit('message', { ...photo, from: '123456@g.us' });
                 client.emit('message', { ...photo, fromMe: true });
                 client.emit('message', photo);
+            } else if (action === 'slow-photo') {
+                client.emit('message', { from: '123456@lid', type: 'image', hasMedia: true, body: '', id: { _serialized: 'slow' },
+                    downloadMediaStream: () => new Promise(() => {}) });
             } else if (action === 'native-qr') {
                 client.pupPage = { evaluate: async () => 'data:image/png;base64,ZmFrZQ==' };
                 client.emit('authenticated');
@@ -133,6 +138,9 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         await delay(25);
         child.off('message', record);
         assert.equal(replies.length, 2, 'Private incoming photo only, never view-once.');
+        const slow = once(child, 'message');
+        child.send('slow-photo');
+        assert.deepEqual((await slow)[0], { chat: '123456@lid', body: JSON.stringify({ caption: '', bytes: '' }) });
         const key = (await request('status')).publicKey;
         const nativeQr = once(child, 'message');
         child.send('native-qr');

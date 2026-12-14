@@ -158,21 +158,29 @@ function startWhatsApp() {
     });
     const maxImageBytes = 4 * 1024 * 1024;
     const sendPhoto = async (message, stdin) => {
+        // Leave time for PHP to settle the reservation and return a reply before its 36 s deadline.
+        let stream;
+        const timeout = setTimeout(() => {
+            if (!stdin.writableEnded) stdin.end();
+            stream?.destroy?.();
+        }, 10000);
         try {
             if (message.rawData?.size > maxImageBytes) return;
             const media = await message.downloadMediaStream({ chunkSize: 256 * 1024 });
             if (!media) return;
+            stream = media.stream;
             let size = 0;
             const chunks = [];
-            for await (const chunk of media.stream) {
+            for await (const chunk of stream) {
                 size += chunk.length;
-                if (size > maxImageBytes || stdin.destroyed) return;
+                if (size > maxImageBytes || stdin.destroyed || stdin.writableEnded) return;
                 chunks.push(chunk);
             }
-            stdin.end(Buffer.concat(chunks));
+            if (!stdin.writableEnded && !stdin.destroyed) stdin.end(Buffer.concat(chunks));
         } catch {
             // PHP returns the safe media error for an empty stream.
         } finally {
+            clearTimeout(timeout);
             if (!stdin.writableEnded) stdin.end();
         }
     };

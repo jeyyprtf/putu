@@ -567,6 +567,22 @@ test('emoji preference is honored even with inconsistent provider output and spe
     assert.match((await ask('Kamu bisa baca gambar?', 'tidak bisa')).answer, /caption/);
 });
 
+test('transcription keeps visible URLs and copyright marks without adding decorations', async () => {
+    const image = 'data:image/png;base64,AAAA';
+    const expected = '© 2026 Logo™\nhttps://example.test/panduan';
+    const copy = await answer({ ...input, image, question: 'Salin persis teks ini',
+        preferences: { preset: 'sweet', emoji_enabled: false, nickname: 'Jani' } },
+        async () => ({ usage: 47, text: JSON.stringify({ answer: expected }) }));
+    assert.equal(copy.answer, expected);
+});
+
+test('summary compression cannot split emoji into invalid UTF-16 for PHP', async () => {
+    const history = Array.from({length: 25}, () => ({ q: 'a'.repeat(64) + '😌', a: 'oke' }));
+    const result = await answer({ ...input, question: 'kamu bisa apa?', history }, async () => assert.fail());
+    assert.equal(result.summary.isWellFormed(), true);
+    assert.ok(result.summary.length > 0);
+});
+
 test('a photo is a single isolated read and its textual answer can be discussed later', async () => {
     const image = 'data:image/png;base64,AAAA';
     const photo = await answer({ ...input, image, config: { nativeTools: true }, question: 'Salin persis kodenya',
