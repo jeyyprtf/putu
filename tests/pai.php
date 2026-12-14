@@ -7,6 +7,7 @@ require __DIR__ . '/../app/paket.php';
 require __DIR__ . '/../app/telegram.php';
 require __DIR__ . '/../app/auth.php';
 require __DIR__ . '/../app/notifications.php';
+require_once __DIR__ . '/../app/profil.php';
 
 function expect(bool $condition, string $message): void
 {
@@ -51,6 +52,12 @@ db_exec('INSERT INTO putu_bot.accounts (id_user, chat_id, connected_at, wa_chat,
 expect(str_contains(pai_chat('telegram', '1001', '', '1', 'tugas'), 'Plus aktif'), 'Trial can use AI');
 rejected(fn () => pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true),
     'Trial can save Plus preferences');
+expect(profil_ambil($member)['user_gender'] === 'neutral', 'Missing neutral default');
+expect(profil_ubah($member, 'Member', '081234567890', 'female')
+    && pai_preferences($member)['user_gender'] === 'female'
+    && profil_ambil($other)['user_gender'] === 'neutral', 'Profile choice must stay private on trial');
+rejected(fn () => profil_ubah($member, 'Wrong', null, 'invalid'), 'Bad profile gender accepted');
+expect(profil_ambil($member)['no_hp'] === '081234567890', 'Invalid gender partially updated profile');
 expect(paket_demo_upgrade($class, $owner, 6, $nonce), 'Owner upgrade failed');
 expect(!paket_demo_upgrade($class, $owner, 6, $nonce), 'Duplicate upgrade processed');
 $payment = db_one('SELECT months, amount, payment_method FROM putu_bot.class_payments WHERE id_kelas = :class', ['class' => $class]);
@@ -67,7 +74,7 @@ rejected(fn () => pai_preferences_save($member, $class, 'bestie', '', 'normal', 
     'Invalid gender accepted');
 foreach (['female', 'male'] as $gender) {
     pai_preferences_save($member, $class, 'bestie', '', 'normal', true, true, $gender);
-    expect(pai_preferences($member)['user_gender'] === $gender && pai_preferences($other)['user_gender'] === 'neutral',
+    expect(profil_ambil($member)['user_gender'] === $gender && pai_preferences($member)['user_gender'] === $gender && pai_preferences($other)['user_gender'] === 'neutral',
         'Gender did not persist privately');
 }
 pai_preferences_save($member, $class, 'formal', 'Nara', 'singkat', false, true);
@@ -77,6 +84,10 @@ expect($personal['preset'] === 'formal' && $personal['nickname'] === 'Nara' && !
     'Personal preferences did not persist.');
 expect(pai_preferences($owner)['preset'] === 'default' && pai_preferences($other)['nickname'] === '',
     'Personal preference escaped the account');
+
+expect(profil_ubah($member, 'Member', null, 'male') && pai_preferences($member) === array_replace($personal, ['user_gender' => 'male']),
+    'Profile edit changed unrelated PAI preferences');
+expect(profil_ubah($member, 'Member', null, 'neutral') && pai_preferences($member) === $personal, 'Neutral reset failed');
 
 rejected(fn () => pai_topup_demo($class, $other, 500, $nonce), 'Other class topup accepted');
 rejected(fn () => pai_topup_demo($class, $member, 500, $nonce), 'Member topup accepted');

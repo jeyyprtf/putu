@@ -132,6 +132,7 @@ $profilOk = ($_GET['profil'] ?? '') === 'disimpan'
 $formProfil = [
     'nama' => $user['nama'],
     'no_hp' => '',
+    'user_gender' => 'neutral',
 ];
 
 if ($panel === 'akun') {
@@ -143,10 +144,12 @@ if ($panel === 'akun') {
         }
 
         $formProfil['no_hp'] = $dataProfil['no_hp'] ?? '';
+        $formProfil['user_gender'] = $dataProfil['user_gender'];
 
         if (is_post() && post_str('aksi') === 'profil_simpan') {
             $formProfil['nama'] = trim(post_str('nama'));
             $formProfil['no_hp'] = trim(post_str('no_hp'));
+            if (isset($_POST['user_gender'])) $formProfil['user_gender'] = post_str('user_gender');
 
             $panjangNama = text_length($formProfil['nama']);
 
@@ -163,7 +166,8 @@ if ($panel === 'akun') {
                 $berhasil = profil_ubah(
                     (int) $user['id_user'],
                     $formProfil['nama'],
-                    $formProfil['no_hp'] !== '' ? $formProfil['no_hp'] : null
+                    $formProfil['no_hp'] !== '' ? $formProfil['no_hp'] : null,
+                    $formProfil['user_gender']
                 );
 
                 if (!$berhasil) {
@@ -174,6 +178,8 @@ if ($panel === 'akun') {
                 exit;
             }
         }
+    } catch (DomainException $e) {
+        $profilError = $e->getMessage();
     } catch (Throwable $e) {
         error_log('[pengaturan/profil] ' . $e->getMessage());
         $profilError = 'Informasi pribadi belum bisa diproses. Coba lagi nanti.';
@@ -385,6 +391,18 @@ if ($panel === 'notifikasi') {
                                        value="<?= e($formProfil['no_hp']) ?>"
                                        maxlength="20" autocomplete="tel" placeholder="<?= e(tr('Contoh: 081234567890')) ?>"
                                        class="<?= e($settingField) ?>">
+                            </div>
+
+                            <div>
+                                <label for="profile-gender" class="mb-2 block text-xs font-semibold"><?= e(tr('Gender kamu (opsional)')) ?></label>
+                                <select id="profile-gender" name="user_gender" class="<?= e($settingField) ?>" aria-describedby="profile-gender-help">
+                                    <?php foreach (PAI_GENDERS as $value => $label): ?>
+                                        <option value="<?= e($value) ?>" <?= $formProfil['user_gender'] === $value ? 'selected' : '' ?>><?= e(tr($label)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <p id="profile-gender-help" class="mt-2 text-xs leading-5 text-stone-600 dark:text-stone-400">
+                                    <?= e(tr('Pilihan ini juga digunakan oleh putuAI untuk menyesuaikan gaya Bestie dan Sweet.')) ?>
+                                </p>
                             </div>
 
                             <?php if ($profilOk !== ''): ?>

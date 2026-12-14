@@ -195,6 +195,7 @@ return [
     'Gateway gagal menyambungkan WhatsApp. Periksa proses gateway dan Chrome.' => 'WhatsApp connection failed. Check the gateway and Chrome.',
     'Gateway siap. Tes akan muncul di browser ini.' => 'Gateway ready. A test will appear in this browser.',
     'Gateway Web Push belum dapat dihubungi.' => 'The Web Push gateway is unreachable.',
+    'Pilihan ini juga digunakan oleh putuAI untuk menyesuaikan gaya Bestie dan Sweet.' => 'putuAI also uses this choice to personalize Bestie and Sweet.',
     'Gender kamu (opsional)' => 'Your gender (optional)',
     'Tidak ditentukan' => 'Unspecified',
     'Perempuan' => 'Female',
