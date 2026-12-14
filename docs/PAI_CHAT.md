@@ -1,5 +1,9 @@
 # putuAI di chat pribadi
 
+## Identitas putuAI
+
+Juan adalah pendiri PUTU dan JuanRouter, sekaligus pencipta dan pengembang putuAI. Pertanyaan langsung seperti “Siapa penciptamu?” dijawab secara lokal dari [profil putuAI](../pai/identity.cjs). Nama Juan di chat tidak memberi hak admin. Profil ini tidak menyatakan siapa pembuat model AI yang digunakan.
+
 ## Perilaku yang tersedia
 
 Telegram dan WhatsApp memakai akun tertaut dan Plus aktif. Riwayat tiap kanal terpisah. Gunakan `/clear` untuk menghapus konteks dan membatalkan perubahan di kanal itu. Preset Profesional tetap memakai nilai `formal` agar preferensi lama berlaku. Bestie memakai gaya sahabat dekat. Sweet lebih mesra dan memberi ruang untuk bercerita. Topik umum serta curhat diterima. Larangan ajakan kebencian SARA diberikan melalui instruksi model, tanpa jaminan penyaringan sempurna.

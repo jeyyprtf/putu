@@ -292,6 +292,15 @@ echo "PASS: ownership and isolation, lifecycle, demo payments, Telegram and What
 
 putenv('PAI_MONTHLY_TOKENS=2000000');
 $resetCooldown = static fn() => db_exec("UPDATE putu_bot.pai_usage SET created_at = CURRENT_TIMESTAMP - INTERVAL '2 minutes'");
+foreach ([$chat, $wa] as $askIdentity) {
+    $resetCooldown();
+    $credit = $askIdentity('creator', 'Siapa penciptamu?');
+    expect(str_contains($credit, 'Juan ') && str_contains($credit, 'putuAI') && str_contains($credit, 'PUTU dan JuanRouter'),
+        'Creator attribution missing');
+    $askIdentity('after-creator', '/new');
+}
+expect(pai_wallet($class, pai_period())['used'] === 1340, 'Local attribution charged tokens');
+echo "PASS: public founder credit on Telegram and WhatsApp without provider usage.\n";
 $resetCooldown();
 putenv('PAI_NATIVE_TOOLS=1');
 expect(str_contains($chat('17', 'Apa yang masih perlu kukerjakan?') ?? '', 'Ini tugas yang tersisa.')
