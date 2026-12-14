@@ -277,17 +277,19 @@ function whatsappQrImage(value) {
 }
 
 async function whatsappStatus() {
-    let image = qrCode ? whatsappQrImage(qrCode) : null;
+    let image = null;
+    const pairingScreen = () => waState === 'starting' || waState === 'pairing';
     const client = whatsapp;
-    if (!image && waState === 'starting' && client?.pupPage) {
-        // The native pairing screen can show a QR before the library emits its event.
+    if (pairingScreen() && client?.pupPage) {
+        // Prefer the actual WhatsApp Web canvas even after the library emits a reconstructed QR.
         const nativeQr = await client.pupPage.evaluate(() =>
             document.querySelector('[data-ref] canvas')?.toDataURL('image/png') ?? null
         ).catch(() => null);
-        if (client === whatsapp && waState === 'starting' && nativeQr?.startsWith('data:image/png;base64,')) {
+        if (client === whatsapp && pairingScreen() && nativeQr?.startsWith('data:image/png;base64,')) {
             image = nativeQr;
         }
     }
+    if (!image && qrCode) image = whatsappQrImage(qrCode);
     return { code: 200, state: image ? 'pairing' : waState, sender, reconnect: !image && canReconnect(), image };
 }
 

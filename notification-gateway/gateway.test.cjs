@@ -85,6 +85,9 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client.pupPage = { evaluate: async fn => fn.toString().includes('getAttribute') ? 'native-qr-test' : 'data:image/png;base64,ZmFrZQ==' };
                 client.emit('authenticated');
                 process.send('native-qr-ready');
+            } else if (action === 'library-qr') {
+                client.emit('qr', 'reconstructed-test');
+                process.send('library-qr-ready');
             } else client.emit('disconnected');
         });
         require(${JSON.stringify(join(__dirname, 'gateway.cjs'))});
@@ -147,6 +150,10 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         assert.equal((await nativeQr)[0], 'native-qr-ready');
         assert.match((await until('pairing')).image, /^data:image\/png;base64,/);
         assert.equal((await request('status')).image, undefined);
+        const libraryQr = once(child, 'message');
+        child.send('library-qr');
+        assert.equal((await libraryQr)[0], 'library-qr-ready');
+        assert.equal((await request('wa_debug')).image, 'data:image/png;base64,ZmFrZQ==');
         assert.equal((await request('qr')).qr, 'native-qr-test');
         child.send('disconnect');
         assert.equal((await until('offline')).reconnect, true);
