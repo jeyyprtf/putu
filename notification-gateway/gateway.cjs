@@ -71,6 +71,18 @@ let waStartedAt = 0;
 let reconnecting = false;
 const whatsappFlag = join(stateDir, 'whatsapp.enabled');
 let whatsappEnabled = process.argv.includes('--whatsapp') || existsSync(whatsappFlag);
+// whatsapp-web.js 1.34 checks isConnected(), removed in Puppeteer 25.
+// Release the LocalAuth profile before the next browser starts, without logging out.
+async function closeWhatsApp(client) {
+    if (!client) return;
+    const browser = client.pupBrowser;
+    try {
+        await client.destroy();
+    } finally {
+        if (browser?.connected) await browser.close();
+    }
+}
+
 function startWhatsApp() {
     if (!whatsappEnabled) return;
     const { Client, LocalAuth } = require('whatsapp-web.js');
@@ -137,7 +149,7 @@ function startWhatsApp() {
         if (whatsapp !== client) return;
         console.warn(`WhatsApp terputus (${reason || 'unknown'}).`);
         markOffline();
-        client.destroy().catch(() => {});
+        closeWhatsApp(client).catch(() => {});
     });
     client.on('auth_failure', () => {
         if (whatsapp !== client) return;
@@ -211,7 +223,7 @@ function startWhatsApp() {
     client.initialize().catch(async error => {
         const reason = String(error?.message ?? error).match(/^(?:auth timeout|Waiting failed|net::ERR_[A-Z_]+|Navigation timeout|Failed to launch the browser process|Profile in use|Cannot read properties of undefined)/)?.[0] || error?.name || 'startup';
         console.error(`WhatsApp belum siap (${reason}). Web Push tetap berjalan.`);
-        await client.destroy().catch(() => {});
+        await closeWhatsApp(client).catch(() => {});
         markOffline();
     });
 }
@@ -228,7 +240,7 @@ async function reconnectWhatsApp() {
     waStartedAt = Date.now();
     qrCode = undefined;
     try {
-        if (whatsapp?.pupBrowser?.connected) await whatsapp.destroy();
+        if (whatsapp?.pupBrowser?.connected) await closeWhatsApp(whatsapp);
         if (!whatsappEnabled) {
             writeFileSync(whatsappFlag, '', { flag: 'a', mode: 0o600 });
             whatsappEnabled = true;
@@ -367,6 +379,6 @@ server.once('error', error => {
 });
 server.listen(socketPath);
 process.on('SIGTERM', async () => {
-    await whatsapp?.destroy().catch(() => {});
+    await closeWhatsApp(whatsapp).catch(() => {});
     process.exit(0);
 });

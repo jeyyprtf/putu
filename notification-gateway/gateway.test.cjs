@@ -19,8 +19,9 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         class Client extends EventEmitter {
             constructor() {
                 super();
+                if (client?.pupBrowser.connected) throw new Error('Browser profile is still open');
                 client = this;
-                this.pupBrowser = { connected: true };
+                this.pupBrowser = { connected: true, async close() { this.connected = false; } };
             }
             async initialize() {
                 if (++launches === 1) {
@@ -30,7 +31,7 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                     this.emit('qr', 'fake-qr-for-testing');
                 }
             }
-            async destroy() { this.pupBrowser.connected = false; }
+            async destroy() { if (this.pupBrowser.isConnected?.()) await this.pupBrowser.close(); }
             async sendMessage(chat, body) { process.send({ chat, body }); }
         }
         const execFile = () => {};
