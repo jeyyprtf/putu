@@ -82,7 +82,7 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client.emit('message', { from: '123456@lid', type: 'image', hasMedia: true, body: '', id: { _serialized: 'slow' },
                     downloadMediaStream: () => new Promise(() => {}) });
             } else if (action === 'native-qr') {
-                client.pupPage = { evaluate: async fn => fn.toString().includes('getAttribute') ? 'native-qr-test' : 'data:image/png;base64,ZmFrZQ==' };
+                client.pupPage = { evaluate: async fn => fn.toString().includes('refreshQR') ? 200 : fn.toString().includes('getAttribute') ? 'native-qr-test' : 'data:image/png;base64,ZmFrZQ==' };
                 client.emit('authenticated');
                 process.send('native-qr-ready');
             } else if (action === 'library-qr') {
@@ -145,6 +145,7 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         child.send('slow-photo');
         assert.deepEqual((await slow)[0], { chat: '123456@lid', body: JSON.stringify({ caption: '', bytes: '' }) });
         const key = (await request('status')).publicKey;
+        assert.equal((await request('wa_refresh_qr')).code, 409);
         const nativeQr = once(child, 'message');
         child.send('native-qr');
         assert.equal((await nativeQr)[0], 'native-qr-ready');
@@ -155,6 +156,8 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         assert.equal((await libraryQr)[0], 'library-qr-ready');
         assert.equal((await request('wa_debug')).image, 'data:image/png;base64,ZmFrZQ==');
         assert.equal((await request('qr')).qr, 'native-qr-test');
+        assert.equal((await request('wa_refresh_qr')).code, 200);
+        assert.equal((await request('wa_refresh_qr')).code, 429);
         child.send('disconnect');
         assert.equal((await until('offline')).reconnect, true);
         const results = await Promise.all([request('wa_reconnect'), request('wa_reconnect')]);

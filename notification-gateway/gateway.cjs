@@ -263,6 +263,31 @@ async function reconnectWhatsApp() {
     }
 }
 
+let nextQrRefresh = 0;
+async function refreshWhatsAppQr() {
+    const client = whatsapp;
+    if (!client?.pupPage || sender || reconnecting || !['starting', 'pairing'].includes(waState)) return { code: 409 };
+    if (Date.now() < nextQrRefresh) return { code: 429 };
+    nextQrRefresh = Date.now() + 10000;
+    try {
+        const code = await client.pupPage.evaluate(async () => {
+            const ref = () => document.querySelector('[data-ref] canvas')?.closest('[data-ref]')?.dataset.ref;
+            const previous = ref();
+            const state = window.require('WAWebSocketModel').Socket.state;
+            if (!previous || !['UNPAIRED', 'UNPAIRED_IDLE'].includes(state)) return 409;
+            window.require('WAWebLaunchSocketUtils').refreshQR();
+            for (let i = 0; i < 20; i++) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                if (ref() && ref() !== previous) return 200;
+            }
+            return 504;
+        });
+        return { code: client === whatsapp && !sender ? code : 409 };
+    } catch {
+        return { code: 503 };
+    }
+}
+
 function whatsappQrImage(value) {
     // qrcode-terminal already ships the QR encoder used by --show-qr.
     const QRCode = require('qrcode-terminal/vendor/QRCode');
@@ -334,6 +359,7 @@ async function handle(input) {
         return { code: 200, qr: client === whatsapp && painted ? painted : qrCode, sender };
     }
     if (input.action === 'wa_debug') return whatsappStatus();
+    if (input.action === 'wa_refresh_qr') return refreshWhatsAppQr();
     if (input.action === 'wa_reconnect') return reconnectWhatsApp();
     if (input.action === 'whatsapp' && chatId.test(input.target) && typeof input.text === 'string') {
         if (!sender) return { code: 503 };

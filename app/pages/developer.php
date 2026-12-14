@@ -31,7 +31,8 @@ $access = ($_SESSION['developer_until'] ?? 0) > time()
 $url = url('developer');
 $action = post_str('aksi');
 $feedback = $_SESSION['developer_feedback'] ?? '';
-unset($_SESSION['developer_feedback']);
+$qrFeedback = $_SESSION['qr_feedback'] ?? '';
+unset($_SESSION['developer_feedback'], $_SESSION['qr_feedback']);
 
 if (is_post()) {
     if (!csrf_verify()) {
@@ -64,6 +65,12 @@ if (is_post()) {
                     409 => 'WhatsApp sedang diproses atau sudah terhubung.',
                     default => 'Gateway gagal menyambungkan WhatsApp. Periksa proses gateway dan Chrome.',
                 },
+                'wa_refresh_qr' => match (notification_gateway(['action' => 'wa_refresh_qr'])['code']) {
+                    200 => 'QR baru sudah tersedia. Scan kode di bawah.',
+                    409 => 'Status WhatsApp berubah. Periksa koneksi di bawah.',
+                    429 => 'Tunggu 10 detik sebelum meminta QR lagi.',
+                    default => 'QR baru belum tersedia. Tunggu pembaruan otomatis atau coba lagi.',
+                },
                 'web_test' => '',
                 default => 'Aksi tidak tersedia.',
             };
@@ -93,6 +100,10 @@ if (is_post()) {
             };
         } catch (RuntimeException | InvalidArgumentException $error) {
             $feedback = $error->getMessage();
+        }
+        if ($action === 'wa_refresh_qr') {
+            $_SESSION['qr_feedback'] = $feedback;
+            redirect($url . '#whatsapp-title');
         }
         $_SESSION['developer_feedback'] = $feedback;
         redirect($url);
@@ -138,6 +149,7 @@ if ($access) {
         button.secondary { background: transparent; border-color: #78716c; color: #fafaf9; }
         button:disabled { opacity: .55; cursor: default; }
         img { display: block; max-width: 100%; height: auto; background: white; border-radius: .4rem; }
+        #wa-qr { width: 384px; padding: 28px; image-rendering: pixelated; }
         [hidden] { display: none; }
     </style>
 </head>
@@ -182,13 +194,20 @@ if ($access) {
         </section>
         <section aria-labelledby="whatsapp-title">
             <h2 id="whatsapp-title">WhatsApp</h2>
+            <?php if ($qrFeedback !== ''): ?>
+                <p class="notice" role="status"><?= e($qrFeedback) ?></p>
+            <?php endif; ?>
             <p id="wa-state" role="status"><?= e($wa['label']) ?></p>
             <p id="wa-sender" <?= $wa['sender'] !== '' ? '' : 'hidden' ?>><?= e(tr('Nomor pengirim')) ?> <span><?= e($wa['sender']) ?></span></p>
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
-                <button id="wa-reconnect" name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>><?= e(tr('Hubungkan WhatsApp')) ?></button>
+                <button id="wa-reconnect" <?= $wa['image'] ? 'hidden' : '' ?> name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>><?= e(tr('Hubungkan WhatsApp')) ?></button>
             </form>
             <div id="wa-pair" <?= $wa['image'] ? '' : 'hidden' ?>>
+                <form method="post" action="<?= e($url) ?>" id="wa-refresh">
+                    <?= csrf_field() ?>
+                    <button class="secondary" name="aksi" value="wa_refresh_qr">Perbarui QR</button>
+                </form>
                 <p><?= e(tr('Di HP nomor pengirim, buka')) ?> <strong><?= e(tr('WhatsApp → Perangkat tertaut → Tautkan perangkat')) ?></strong><?= e(tr(', lalu scan QR.')) ?></p>
                 <img id="wa-qr" width="280" height="280" alt="<?= e(tr('QR pairing WhatsApp PUTU')) ?>" <?php if ($wa['image']): ?>src="<?= e($wa['image']) ?>"<?php endif; ?>>
             </div>
@@ -216,6 +235,11 @@ if ($access) {
             const connect = document.getElementById('wa-reconnect');
             const pair = document.getElementById('wa-pair');
             const qr = document.getElementById('wa-qr');
+            const renew = document.getElementById('wa-refresh');
+            renew.addEventListener('submit', () => {
+                renew.querySelector('button').textContent = 'Meminta QR baru…';
+                qr.hidden = true;
+            });
             async function refresh() {
                 let status;
                 try {
@@ -236,6 +260,7 @@ if ($access) {
                 sender.hidden = !status?.sender;
                 sender.querySelector('span').textContent = status?.sender || '';
                 connect.disabled = !status?.reconnect;
+                connect.hidden = Boolean(status?.image);
                 const image = status?.image;
                 if (image && qr.getAttribute('src') !== image) qr.src = image;
                 if (!image) qr.removeAttribute('src');

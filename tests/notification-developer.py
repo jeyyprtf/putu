@@ -80,6 +80,9 @@ class Gateway(StreamRequestHandler):
         if action == "wa_reconnect":
             type(self).state = "pairing"
             result = {"code": 202}
+        elif action == "wa_refresh_qr":
+            assert self.state == "pairing"
+            result = {"code": 200}
         elif action == "wa_debug":
             result = {"code": 200, "state": self.state, "reconnect": self.state == "disabled",
                       "image": "data:image/svg+xml;base64,QUJD" if self.state == "pairing" else None}
@@ -143,6 +146,7 @@ with TemporaryDirectory(prefix="putu-dev-test-") as workdir:
             assert request(admin, form={"aksi": "login", "kode": CODE})[0] == 403
             assert request(admin, form={"aksi": "login", "kode": "f" * 32, "_csrf": csrf(html)})[0] == 403
             assert request(admin, form={"aksi": "wa_reconnect", "_csrf": csrf(html)})[0] == 403
+            assert request(admin, form={"aksi": "wa_refresh_qr", "_csrf": csrf(html)})[0] == 403
             assert not Gateway.actions
 
             status, page, _ = request(admin, form={"aksi": "login", "kode": CODE, "_csrf": csrf(html)})
@@ -169,6 +173,8 @@ with TemporaryDirectory(prefix="putu-dev-test-") as workdir:
             assert json.loads(saved.read_text())["TELEGRAM_BOT_TOKEN"] == "123:rotated"
 
             assert "WhatsApp sedang menyambungkan" in action("wa_reconnect")
+            assert request(admin, form={"aksi": "wa_refresh_qr"})[0] == 403
+            assert "QR baru sudah tersedia" in action("wa_refresh_qr")
             assert "data:image" in request(admin, URL + "?status=1")[1]
             assert request(client(), URL + "?status=1")[0] == 403
             assert "Layanan push menerima tes" in action("web_test", subscription='{"endpoint":"fixture"}')
