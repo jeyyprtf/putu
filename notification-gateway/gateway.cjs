@@ -94,7 +94,18 @@ function startWhatsApp() {
     waState = 'starting';
     waStartedAt = Date.now();
     syncProgress = null;
-    const client = new Client({
+    // 1.34.8 waits for WAWebSocketModel even on the standalone login page,
+    // where it is unavailable. The library calls inject again on main-frame navigation.
+    class PutuClient extends Client {
+        async inject() {
+            if (new URL(this.pupPage.url()).pathname.startsWith('/login')) {
+                this._injectAbort?.abort();
+                return;
+            }
+            return super.inject();
+        }
+    }
+    const client = new PutuClient({
         authStrategy: new LocalAuth({ dataPath: join(stateDir, 'whatsapp') }),
         authTimeoutMs: 180000,
         userAgent: false,
@@ -280,9 +291,14 @@ async function refreshWhatsAppQr() {
         const code = await client.pupPage.evaluate(async () => {
             const ref = () => document.querySelector('[data-ref] canvas')?.closest('[data-ref]')?.dataset.ref;
             const previous = ref();
-            const state = window.require('WAWebSocketModel').Socket.state;
-            if (!previous || !['UNPAIRED', 'UNPAIRED_IDLE'].includes(state)) return 409;
-            window.require('WAWebLaunchSocketUtils').refreshQR();
+            if (!previous) return 409;
+            if (location.pathname.startsWith('/login')) {
+                window.require('WAWebBackendEventBus').BackendEventBus.triggerRefreshQR();
+            } else {
+                const state = window.require('WAWebSocketModel').Socket.state;
+                if (!['UNPAIRED', 'UNPAIRED_IDLE'].includes(state)) return 409;
+                window.require('WAWebLaunchSocketUtils').refreshQR();
+            }
             for (let i = 0; i < 20; i++) {
                 await new Promise(resolve => setTimeout(resolve, 200));
                 if (ref() && ref() !== previous) return 200;

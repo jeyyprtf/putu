@@ -25,7 +25,17 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client = this;
                 this.pupBrowser = { connected: true, async close() { this.connected = false; } };
             }
+            async inject() {
+                if (this.pupPage.url().endsWith('/login/')) throw new Error('Socket model unavailable');
+                this.injected = true;
+            }
             async initialize() {
+                this.pupPage = { url: () => 'https://web.whatsapp.com/login/' };
+                await this.inject();
+                this.pupPage.url = () => 'https://web.whatsapp.com/';
+                await this.inject();
+                if (!this.injected) throw new Error('Missing post-login injection');
+                this.pupPage = null;
                 if (++launches === 1) {
                     this.info = { wid: { server: 'c.us', user: '628000000000' } };
                     this.emit('ready');
@@ -93,7 +103,20 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
                 client.emit('message', { from: '123456@lid', type: 'image', hasMedia: true, body: '', id: { _serialized: 'slow' },
                     downloadMediaStream: () => new Promise(() => {}) });
             } else if (action === 'native-qr') {
-                client.pupPage = { evaluate: async fn => fn.toString().includes('refreshQR') ? 200 : fn.toString().includes('getAttribute') ? 'native-qr-test' : 'data:image/png;base64,ZmFrZQ==' };
+                client.pupPage = { evaluate: async fn => {
+                    if (!fn.toString().includes('triggerRefreshQR')) {
+                        return fn.toString().includes('getAttribute') ? 'native-qr-test' : 'data:image/png;base64,ZmFrZQ==';
+                    }
+                    const holder = { dataset: { ref: 'old' } };
+                    const document = { querySelector: () => ({ closest: () => holder }) };
+                    const window = { require(name) {
+                        if (name !== 'WAWebBackendEventBus') throw new Error('Unavailable on login route');
+                        return { BackendEventBus: { triggerRefreshQR() { holder.dataset.ref = 'new'; } } };
+                    } };
+                    return require('node:vm').runInNewContext('(' + fn + ')()', {
+                        window, document, location: { pathname: '/login/' }, setTimeout
+                    });
+                } };
                 client.emit('authenticated');
                 process.send('native-qr-ready');
             } else if (action === 'library-qr') {
