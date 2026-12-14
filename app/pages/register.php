@@ -7,8 +7,10 @@ require_guest();
 
 $error = '';
 $old = ['nama' => '', 'email' => ''];
+$agreed = true;
 
 if (is_post()) {
+    $agreed = post_str('persetujuan') === '1';
     $old['nama'] = post_str('nama');
     $old['email'] = strtolower(post_str('email'));
     // Password sengaja tidak di-trim: spasi di tepi boleh jadi bagian password.
@@ -18,6 +20,8 @@ if (is_post()) {
 
     if (!csrf_verify()) {
         $error = 'Sesi form kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+    } elseif (!$agreed) {
+        $error = 'Setujui Ketentuan Layanan dan Kebijakan Privasi untuk membuat akun.';
     } elseif ($namaLen === null || $namaLen < 2 || $namaLen > 100) {
         $error = 'Nama lengkap harus 2–100 karakter.';
     } elseif (strlen($old['email']) > 254 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
@@ -116,6 +120,18 @@ if (is_post()) {
                         <p id="password-help" class="mt-2 text-xs text-[#57534E] dark:text-stone-400">
                             <?= e(tr('Gunakan minimal 8 karakter.')) ?>
                         </p>
+                    </div>
+                    <div class="flex items-start gap-2.5 text-xs leading-5 text-[#57534E] dark:text-stone-400">
+                        <input id="persetujuan" name="persetujuan" type="checkbox" value="1" required <?= $agreed ? 'checked' : '' ?>
+                            aria-labelledby="persetujuan-label" class="mt-0.5 size-4 shrink-0 cursor-pointer accent-lime-600 dark:accent-lime-400">
+                        <span id="persetujuan-label" class="text-balance">
+                            <label for="persetujuan" class="cursor-pointer"><?= e(tr('Saya menyetujui')) ?></label>
+                            <a href="<?= e(url('', ['page' => 'bantuan', 'topik' => 'ketentuan'])) ?>" target="_blank" rel="noopener"
+                                class="font-semibold text-[#365314] underline underline-offset-2 hover:text-[#1E240E] dark:text-lime-300 dark:hover:text-lime-200"><?= e(tr('Ketentuan Layanan')) ?></a>
+                            <?= e(tr('dan')) ?>
+                            <a href="<?= e(url('', ['page' => 'bantuan', 'topik' => 'privasi'])) ?>" target="_blank" rel="noopener"
+                                class="font-semibold text-[#365314] underline underline-offset-2 hover:text-[#1E240E] dark:text-lime-300 dark:hover:text-lime-200"><?= e(tr('Kebijakan Privasi')) ?></a>.
+                        </span>
                     </div>
                     <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#7CCF00] px-5 py-3 text-sm font-bold text-[#1E240E] transition-colors hover:bg-[#BBF451] dark:bg-lime-500 dark:text-lime-950 dark:hover:bg-lime-300">
                         <?= e(tr('Buat akun PUTU')) ?> <?= icon('arrow', 'size-4') ?>

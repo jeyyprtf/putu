@@ -41,6 +41,17 @@ for path in ("/", "/index.php?page=login", "/app/pages/login.php", "/app/pages/r
     assert f'rel="manifest" href="{manifest_link}"'.encode() in body, path
     assert b'rel="apple-touch-icon" sizes="180x180" href="/public/assets/icons/putu-180.png"' in body, path
 
+path = "/app/pages/register.php"
+_, _, body = request(path)
+checkbox = re.search(rb'<input[^>]*name="persetujuan"[^>]*>', body)[0]
+assert b'type="checkbox"' in checkbox and b"checked" in checkbox and b"required" in checkbox
+for topic in ("ketentuan", "privasi"):
+    assert f'href="/index.php?page=bantuan&amp;topik={topic}"'.encode() in body
+csrf = re.search(rb'name="_csrf" value="([^"]+)"', body)[1]
+code, _, body = request(path, "POST", urlencode({"_csrf": csrf}).encode())
+assert code == 200 and b"Setujui Ketentuan Layanan dan Kebijakan Privasi" in body
+assert not re.search(rb'name="persetujuan"[^>]*checked', body)
+
 for topic, heading in (("pusat", "Help center"), ("privasi", "Privacy policy"), ("ketentuan", "Terms of service")):
     req = Request(base + "/index.php?page=bantuan&topik=" + topic, headers={"Cookie": "putu-lang=en"})
     with client.open(req) as response:

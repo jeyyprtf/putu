@@ -45,7 +45,7 @@ browser = client()
 _, html, _ = request(browser, '/app/pages/register.php')
 email = 'telegram-http-' + uuid.uuid4().hex[:10] + '@example.test'
 _, html, _ = request(browser, '/app/pages/register.php', {
-    '_csrf': csrf(html), 'nama': 'Telegram HTTP Test', 'email': email, 'password': 'Test-local-only-1729'
+    '_csrf': csrf(html), 'nama': 'Telegram HTTP Test', 'email': email, 'password': 'Test-local-only-1729', 'persetujuan': '1'
 })
 _, login, _ = request(browser, '/app/pages/login.php')
 request(browser, '/app/pages/login.php', {
@@ -83,7 +83,7 @@ assert not re.search(r'name="news_enabled"[^>]*checked', html)
 second = client()
 _, other, _ = request(second, '/app/pages/register.php')
 request(second, '/app/pages/register.php', {'_csrf': csrf(other), 'nama': 'Other User',
-    'email': 'other-' + email, 'password': 'Test-local-only-1729'})
+    'email': 'other-' + email, 'password': 'Test-local-only-1729', 'persetujuan': '1'})
 _, login, _ = request(second, '/app/pages/login.php')
 request(second, '/app/pages/login.php', {
     '_csrf': csrf(login), 'email': 'other-' + email, 'password': 'Test-local-only-1729'
