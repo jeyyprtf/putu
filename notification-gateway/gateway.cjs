@@ -55,8 +55,10 @@ const runPhp = promisify(execFile);
 const chatId = /^\d{5,30}@(c\.us|lid)$/;
 // whatsapp-web.js re-injects on navigation; the old frame can reject outside initialize().
 process.on('unhandledRejection', error => {
-    if (error?.message === 'Execution context was destroyed, most likely because of a navigation.'
-        && error?.stack?.includes('/whatsapp-web.js/src/Client.js:')) {
+    const navigating = error?.message === 'Execution context was destroyed, most likely because of a navigation.';
+    // After LOGOUT the library may still evaluate the page we just closed.
+    const closedAfterDisconnect = waState === 'offline' && error?.message?.startsWith?.('Attempted to use detached Frame ');
+    if ((navigating || closedAfterDisconnect) && error?.stack?.includes('/whatsapp-web.js/src/Client.js:')) {
         console.warn('Halaman WhatsApp sedang berpindah. Gateway tetap berjalan.');
         return;
     }
@@ -68,6 +70,7 @@ let sender = '';
 let qrCode;
 let waState = 'disabled';
 let waStartedAt = 0;
+let syncProgress = null;
 let reconnecting = false;
 const whatsappFlag = join(stateDir, 'whatsapp.enabled');
 let whatsappEnabled = process.argv.includes('--whatsapp') || existsSync(whatsappFlag);
@@ -90,6 +93,7 @@ function startWhatsApp() {
     qrCode = undefined;
     waState = 'starting';
     waStartedAt = Date.now();
+    syncProgress = null;
     const client = new Client({
         authStrategy: new LocalAuth({ dataPath: join(stateDir, 'whatsapp') }),
         authTimeoutMs: 180000,
@@ -113,6 +117,7 @@ function startWhatsApp() {
         watchPageErrors();
         sender = '';
         qrCode = qr;
+        syncProgress = null;
         waState = 'pairing';
         console.log('QR WhatsApp siap. Buka terminal lokal dengan --show-qr.');
     });
@@ -121,6 +126,7 @@ function startWhatsApp() {
         qrCode = undefined;
         waState = 'starting';
         waStartedAt = Date.now();
+        syncProgress = Number.isFinite(Number(percent)) ? Math.max(0, Math.min(100, Math.round(Number(percent)))) : 0;
         console.log(`WhatsApp memuat sesi (${percent}%).`);
     });
     client.on('ready', () => {
@@ -137,6 +143,7 @@ function startWhatsApp() {
         qrCode = undefined;
         waState = 'starting';
         waStartedAt = Date.now();
+        syncProgress = 100;
         console.log('WhatsApp terautentikasi, menunggu sesi siap.');
     });
     const markOffline = () => {
@@ -238,7 +245,7 @@ function startWhatsApp() {
 
 function canReconnect() {
     return !reconnecting && (waState === 'disabled' || waState === 'offline'
-        || (waState === 'starting' && Date.now() - waStartedAt > 60000));
+        || (waState === 'starting' && Date.now() - waStartedAt > (syncProgress === null ? 60000 : 300000)));
 }
 
 async function reconnectWhatsApp() {
@@ -315,7 +322,8 @@ async function whatsappStatus() {
         }
     }
     if (!image && qrCode) image = whatsappQrImage(qrCode);
-    return { code: 200, state: image ? 'pairing' : waState, sender, reconnect: !image && canReconnect(), image };
+    const progress = !image && waState === 'starting' ? syncProgress : null;
+    return { code: 200, state: image ? 'pairing' : waState, progress, sender, reconnect: !image && canReconnect(), image };
 }
 
 function validSubscription(subscription) {

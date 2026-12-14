@@ -201,7 +201,7 @@ if ($access) {
             <p id="wa-sender" <?= $wa['sender'] !== '' ? '' : 'hidden' ?>><?= e(tr('Nomor pengirim')) ?> <span><?= e($wa['sender']) ?></span></p>
             <form method="post" action="<?= e($url) ?>">
                 <?= csrf_field() ?>
-                <button id="wa-reconnect" <?= $wa['image'] ? 'hidden' : '' ?> name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>><?= e(tr('Hubungkan WhatsApp')) ?></button>
+                <button id="wa-reconnect" <?= $wa['image'] ? 'hidden' : '' ?> name="aksi" value="wa_reconnect" <?= $wa['reconnect'] ? '' : 'disabled' ?>><?= $wa['syncing'] ? 'Mulai ulang koneksi' : e(tr('Hubungkan WhatsApp')) ?></button>
             </form>
             <div id="wa-pair" <?= $wa['image'] ? '' : 'hidden' ?>>
                 <form method="post" action="<?= e($url) ?>" id="wa-refresh">
@@ -261,6 +261,7 @@ if ($access) {
                 sender.querySelector('span').textContent = status?.sender || '';
                 connect.disabled = !status?.reconnect;
                 connect.hidden = Boolean(status?.image);
+                connect.textContent = status?.syncing ? 'Mulai ulang koneksi' : 'Hubungkan WhatsApp';
                 const image = status?.image;
                 if (image && qr.getAttribute('src') !== image) qr.src = image;
                 if (!image) qr.removeAttribute('src');

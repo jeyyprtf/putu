@@ -60,7 +60,18 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
             return id === 'whatsapp-web.js' ? { Client, LocalAuth: class {} } : load.call(this, id, ...args);
         };
         process.on('message', action => {
-            if (action === 'navigate') {
+            if (action === 'sync') {
+                client.pupPage = null;
+                client.emit('loading_screen', 99);
+                const now = Date.now();
+                Date.now = () => now + 90000;
+                process.send('syncing');
+            } else if (action === 'logout') {
+                client.emit('disconnected', 'LOGOUT');
+                const error = new Error("Attempted to use detached Frame 'fixture'.");
+                error.stack += '\\n    at /test/whatsapp-web.js/src/Client.js:558:55';
+                Promise.reject(error);
+            } else if (action === 'navigate') {
                 const error = new Error('Execution context was destroyed, most likely because of a navigation.');
                 error.stack += '\\n    at /test/whatsapp-web.js/src/Client.js:558:36';
                 Promise.reject(error);
@@ -158,7 +169,14 @@ test('WA can reconnect after disconnect, and its QR and status stay scoped to de
         assert.equal((await request('qr')).qr, 'native-qr-test');
         assert.equal((await request('wa_refresh_qr')).code, 200);
         assert.equal((await request('wa_refresh_qr')).code, 429);
-        child.send('disconnect');
+        const sync = once(child, 'message');
+        child.send('sync');
+        assert.equal((await sync)[0], 'syncing');
+        const syncing = await until('starting');
+        assert.equal(syncing.progress, 99);
+        assert.equal(syncing.reconnect, false);
+        assert.equal((await request('wa_reconnect')).code, 409);
+        child.send('logout');
         assert.equal((await until('offline')).reconnect, true);
         const results = await Promise.all([request('wa_reconnect'), request('wa_reconnect')]);
         assert.deepEqual(results.map(result => result.code).sort(), [202, 409]);

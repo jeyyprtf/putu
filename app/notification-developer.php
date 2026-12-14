@@ -71,10 +71,16 @@ function notification_save_telegram(string $token): string
 function notification_developer_status(): array
 {
     $wa = notification_gateway(['action' => 'wa_debug']);
+    $syncing = is_int($wa['progress'] ?? null);
     return [
+        'syncing' => $syncing,
         'label' => match ($wa['state'] ?? '') {
             'ready' => 'Terhubung',
-            'starting' => 'Sedang menyambungkan…',
+            'starting' => $syncing
+                ? 'Sinkronisasi WhatsApp ' . $wa['progress'] . '% · ' . (!empty($wa['reconnect'])
+                    ? 'Progres belum berubah selama 5 menit. Mulai ulang akan menghentikan sesi ini.'
+                    : 'Tunggu sampai status Terhubung. Tidak perlu scan ulang.')
+                : 'Sedang menyambungkan…',
             'pairing' => 'Menunggu scan QR',
             'offline' => 'Koneksi terputus',
             'disabled' => 'Belum diaktifkan',
