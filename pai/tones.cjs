@@ -37,7 +37,7 @@ function openTasksIntro({ preset, userGender, nickname }) {
     })[preset] || 'Ini tugas yang belum selesai.';
 }
 
-function tone(preferences = {}) {
+function tone(preferences = {}, question = '') {
     const preset = Object.hasOwn(presets, preferences.preset) ? preferences.preset : 'default';
     const userGender = ['male', 'female'].includes(preferences.user_gender) ? preferences.user_gender : 'neutral';
     let style = presets[preset];
@@ -46,10 +46,13 @@ function tone(preferences = {}) {
         style += ' Jaga peran ini walau gaya di riwayat berbeda. Tunjukkan lewat cara bicara. Kalau ditanya soal identitas, jelaskan kamu AI dengan gaya peran ini. Sesuaikan dengan cerita, jangan salin contoh. Hormati batas dan sapaan yang diminta.';
         if (preferences.nickname) style += ' Sapaan diatur aplikasi, jangan tambah panggilan lain.';
     }
+    // Apply turn-specific limits to both the model prompt and the local fallback.
+    const noEmoji = /\b(?:tanpa|no|(?:jangan|(?:tidak|nggak?|gak?)\s+usah)(?:\s+(?:pakai|pake|gunakan))?)\s+emoji\b/i.test(question)
+        || /\b(?:meninggal|berduka|bunuh diri|darurat|pelecehan|kekerasan)\b/i.test(question);
     return {
         preset, userGender, style,
         length: ['singkat', 'normal', 'detail'].includes(preferences.answer_length) ? preferences.answer_length : 'normal',
-        emoji: preferences.emoji_enabled !== false,
+        emoji: preferences.emoji_enabled !== false && !noEmoji,
         nickname: typeof preferences.nickname === 'string'
             && /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} '’-]{0,23}$/u.test(preferences.nickname) ? preferences.nickname : '',
     };
@@ -74,13 +77,10 @@ function withoutEmoji(text) {
 
 // Lists and many short answers never go through a model. Style the final reply once.
 function styleReply(text, preferences, question, intent, turn) {
-    if (!preferences.emoji || /\b(?:tanpa|jangan(?: pakai| pake| gunakan)?|no)\s+emoji\b/i.test(question)
-        || /\b(?:meninggal|berduka|bunuh diri|darurat|pelecehan|kekerasan)\b/i.test(question)) {
-        return withoutEmoji(text).trim();
-    }
-    if (/[\p{Extended_Pictographic}\p{Regional_Indicator}]|[0-9#*]\uFE0F?\u20E3/u.test(text)
+    if (!preferences.emoji) return withoutEmoji(text).trim();
+    if (withoutEmoji(text) !== text
         || /\b(?:salin|transkrip|persis|apa adanya|ocr|json)\b/i.test(question)
-        || /^(?:\d+\. |\x60)/.test(text)) return text;
+        || /^(?:\x60|\{|\[)/.test(text)) return text;
     const icons = {
         jadwal: '📅', tugas: '📚', prioritas: '⏳', progres: '📊', pengumuman: '📢', briefing: '🗓️', image: '🔎',
     };

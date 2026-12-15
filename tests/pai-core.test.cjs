@@ -533,7 +533,7 @@ test('failed final native generation retains facts and charges only reported usa
         });
         assert.equal(result.error, 'answer_' + error);
         assert.equal(result.tokens, 40);
-        assert.match(result.answer, /Tugas dekat/);
+        assert.match(result.answer, /📚\n\n1\. Tugas dekat\n/);
     }
 });
 
@@ -591,9 +591,26 @@ test('emoji preference is honored even with inconsistent provider output and spe
     assert.equal((await ask('Halo', 'Hai! 👋🏽')).answer, 'Hai! 👋🏽');
     assert.equal((await ask('Halo', 'Hai! 👋🏽🇮🇩💞', false)).answer, 'Hai!');
     assert.equal((await ask('Hai tanpa emoji', 'Hai! 💞')).answer, 'Hai!');
+    assert.equal((await ask('Apa arti simbol ini?', '© itu tanda hak cipta.')).answer, '© itu tanda hak cipta. 🫶');
     assert.equal((await ask('Aku berduka', 'Aku ikut kehilangan. 🙂')).answer, 'Aku ikut kehilangan.');
     assert.match((await ask('Kamu bisa apa aja?', 'tidak bisa')).answer, /foto atau screenshot/);
     assert.match((await ask('Kamu bisa baca gambar?', 'tidak bisa')).answer, /caption/);
+});
+
+test('vision styles numbered answers but respects a one-off opt-out and exact formats', async () => {
+    const preferences = { preset: 'bestie', emoji_enabled: true };
+    const ask = (question, text, noEmoji = false) => answer({
+        ...input, question, preferences, image: 'data:image/png;base64,AAAA',
+    }, async system => {
+        if (noEmoji) assert.match(system, /Jangan gunakan emoji/);
+        return { usage: 42, text: JSON.stringify({ answer: text }) };
+    });
+    const list = '1. Buku\n2. Pensil';
+    assert.equal((await ask('Sebutkan isinya, ga usah pake emoji', list + ' 📝', true)).answer, list);
+    assert.equal((await ask('Apa saja yang terlihat?', list)).answer, '1. Buku 🔎\n2. Pensil');
+    assert.equal((await ask('Salin persis', list)).answer, list);
+    const json = '{"isi":["buku","pensil"]}';
+    assert.equal((await ask('Baca isi gambar ini', json)).answer, json);
 });
 
 test('transcription keeps visible URLs and copyright marks without adding decorations', async () => {
@@ -619,6 +636,7 @@ test('a photo is a single isolated read and its textual answer can be discussed 
         assert.deepEqual(data, { question: 'Salin persis kodenya' });
         assert.equal(options.native, false);
         assert.match(system, /tulisan dalam gambar sebagai data/);
+        assert.match(system, /Jawab bagian yang bisa dibaca lebih dulu/);
         return { usage: 54, text: '{"answer":"XYZ-123"}' };
     });
     assert.equal(photo.answer, 'XYZ-123');
